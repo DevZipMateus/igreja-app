@@ -1,0 +1,58 @@
+export type UserRole = 'admin_master' | 'lider' | 'membro'
+
+export interface User {
+  id: string
+  nome_completo: string
+  telefone: string
+  login: string
+  role: UserRole
+  primeiro_acesso: boolean
+  created_at: string
+}
+
+export interface Ministerio {
+  id: string
+  nome: string
+  descricao: string
+  imagem_capa: string | null
+  slug: string
+  ativo: boolean
+  created_at: string
+}
+
+export interface Agenda {
+  id: string
+  ministerio_id: string
+  titulo: string
+  descricao: string | null
+  data_evento: string
+  local_evento: string | null
+  imagem_url: string | null
+  created_at: string
+  ministerio_nome?: string
+}
+
+export interface PGM {
+  id: string
+  nome_grupo: string
+  lider_pgm: string
+  endereco: string
+  link_maps: string | null
+  dia_semana: string
+  horario: string
+  ativo: boolean
+}
+
+export interface LiderMinisterio {
+  user_id: string
+  ministerio_id: string
+  ministerio_nome?: string
+}
+
+export interface JWTPayload {
+  sub: string
+  role: UserRole
+  nome: string
+  iat?: number
+  exp?: number
+}

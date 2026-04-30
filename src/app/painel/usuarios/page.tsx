@@ -1,0 +1,302 @@
+'use client'
+
+import { useState, useEffect, useCallback } from 'react'
+import { Plus, Pencil, Trash2, Shield, X, Check } from 'lucide-react'
+import Modal from '@/components/Modal'
+import UserForm from '@/components/UserForm'
+import type { User, UserRole, Ministerio } from '@/types'
+
+const roleLabel: Record<UserRole, string> = {
+  admin_master: 'Admin',
+  lider: 'Líder',
+  membro: 'Membro',
+}
+
+const roleBadge: Record<UserRole, string> = {
+  admin_master: 'bg-purple-100 text-purple-700',
+  lider: 'bg-blue-100 text-blue-700',
+  membro: 'bg-slate-100 text-slate-600',
+}
+
+export default function UsuariosPage() {
+  const [users, setUsers] = useState<User[]>([])
+  const [ministerios, setMinisterios] = useState<Ministerio[]>([])
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [modalOpen, setModalOpen] = useState(false)
+  const [editingUser, setEditingUser] = useState<User | null>(null)
+  const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null)
+  const [minModal, setMinModal] = useState<string | null>(null)
+  const [userMins, setUserMins] = useState<string[]>([])
+  const [error, setError] = useState('')
+
+  const fetchUsers = useCallback(async () => {
+    const res = await fetch('/api/users')
+    const data = await res.json()
+    setUsers(data.users || [])
+    setLoading(false)
+  }, [])
+
+  const fetchMinisterios = useCallback(async () => {
+    const res = await fetch('/api/ministerios')
+    const data = await res.json()
+    setMinisterios(data.ministerios || [])
+  }, [])
+
+  useEffect(() => {
+    fetchUsers()
+    fetchMinisterios()
+  }, [fetchUsers, fetchMinisterios])
+
+  const handleCreate = async (data: Partial<User>) => {
+    setSaving(true)
+    setError('')
+    try {
+      const res = await fetch('/api/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      })
+      const json = await res.json()
+      if (!res.ok) { setError(json.error); return }
+      await fetchUsers()
+      setModalOpen(false)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleEdit = async (data: Partial<User>) => {
+    if (!editingUser) return
+    setSaving(true)
+    setError('')
+    try {
+      const res = await fetch(`/api/users/${editingUser.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      })
+      const json = await res.json()
+      if (!res.ok) { setError(json.error); return }
+      await fetchUsers()
+      setEditingUser(null)
+      setModalOpen(false)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleDelete = async (id: string) => {
+    try {
+      const res = await fetch(`/api/users/${id}`, { method: 'DELETE' })
+      if (res.ok) {
+        await fetchUsers()
+        setDeleteConfirm(null)
+      }
+    } catch {}
+  }
+
+  const openMinModal = async (userId: string) => {
+    setMinModal(userId)
+    const res = await fetch(`/api/users/${userId}/ministerios`)
+    const data = await res.json()
+    setUserMins((data.ministerios || []).map((m: { ministerio_id: string }) => m.ministerio_id))
+  }
+
+  const saveMinisterios = async (userId: string) => {
+    // Busca atuais
+    const res = await fetch(`/api/users/${userId}/ministerios`)
+    const data = await res.json()
+    const atuais: string[] = (data.ministerios || []).map((m: { ministerio_id: string }) => m.ministerio_id)
+
+    // Remove os que saíram
+    for (const id of atuais) {
+      if (!userMins.includes(id)) {
+        await fetch(`/api/users/${userId}/ministerios?ministerio_id=${id}`, { method: 'DELETE' })
+      }
+    }
+    // Adiciona os novos
+    for (const id of userMins) {
+      if (!atuais.includes(id)) {
+        await fetch(`/api/users/${userId}/ministerios`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ministerio_id: id }),
+        })
+      }
+    }
+    setMinModal(null)
+  }
+
+  return (
+    <div className="p-6 max-w-5xl mx-auto">
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h1 className="section-title">Usuários</h1>
+          <p className="text-slate-500 text-sm">Gerencie todos os usuários do sistema</p>
+        </div>
+        <button
+          onClick={() => { setEditingUser(null); setError(''); setModalOpen(true) }}
+          className="btn-primary"
+        >
+          <Plus className="w-4 h-4" />
+          Novo Usuário
+        </button>
+      </div>
+
+      {loading ? (
+        <div className="text-center py-12 text-slate-400">Carregando...</div>
+      ) : (
+        <div className="card overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="bg-slate-50 text-left">
+                <th className="px-5 py-3 font-semibold text-slate-600">Nome</th>
+                <th className="px-5 py-3 font-semibold text-slate-600">Login</th>
+                <th className="px-5 py-3 font-semibold text-slate-600">Telefone</th>
+                <th className="px-5 py-3 font-semibold text-slate-600">Função</th>
+                <th className="px-5 py-3 font-semibold text-slate-600">1º Acesso</th>
+                <th className="px-5 py-3 font-semibold text-slate-600">Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              {users.map((user) => (
+                <tr key={user.id} className="border-t border-slate-50 hover:bg-slate-50">
+                  <td className="px-5 py-3 font-medium text-slate-800">{user.nome_completo}</td>
+                  <td className="px-5 py-3 text-slate-500">{user.login}</td>
+                  <td className="px-5 py-3 text-slate-500">{user.telefone || '-'}</td>
+                  <td className="px-5 py-3">
+                    <span className={`badge ${roleBadge[user.role]}`}>{roleLabel[user.role]}</span>
+                  </td>
+                  <td className="px-5 py-3">
+                    {user.primeiro_acesso ? (
+                      <span className="badge bg-amber-100 text-amber-700">Pendente</span>
+                    ) : (
+                      <span className="badge bg-green-100 text-green-700">OK</span>
+                    )}
+                  </td>
+                  <td className="px-5 py-3">
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => { setEditingUser(user); setError(''); setModalOpen(true) }}
+                        className="p-1.5 rounded text-slate-400 hover:text-primary-600 hover:bg-primary-50"
+                        title="Editar"
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
+                      {user.role === 'lider' && (
+                        <button
+                          onClick={() => openMinModal(user.id)}
+                          className="p-1.5 rounded text-slate-400 hover:text-indigo-600 hover:bg-indigo-50"
+                          title="Ministérios"
+                        >
+                          <Shield className="w-4 h-4" />
+                        </button>
+                      )}
+                      {deleteConfirm === user.id ? (
+                        <div className="flex items-center gap-1">
+                          <button
+                            onClick={() => handleDelete(user.id)}
+                            className="p-1.5 rounded text-red-600 hover:bg-red-50"
+                            title="Confirmar exclusão"
+                          >
+                            <Check className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => setDeleteConfirm(null)}
+                            className="p-1.5 rounded text-slate-400 hover:bg-slate-100"
+                            title="Cancelar"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          onClick={() => setDeleteConfirm(user.id)}
+                          className="p-1.5 rounded text-slate-400 hover:text-red-600 hover:bg-red-50"
+                          title="Excluir"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+              {users.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="px-5 py-8 text-center text-slate-400">
+                    Nenhum usuário cadastrado
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* Modal criar/editar usuário */}
+      <Modal
+        isOpen={modalOpen}
+        onClose={() => { setModalOpen(false); setEditingUser(null) }}
+        title={editingUser ? 'Editar Usuário' : 'Novo Usuário'}
+      >
+        {error && (
+          <div className="mb-4 bg-red-50 border border-red-200 rounded-lg px-3 py-2 text-sm text-red-600">
+            {error}
+          </div>
+        )}
+        <UserForm
+          user={editingUser || undefined}
+          onSubmit={editingUser ? handleEdit : handleCreate}
+          onCancel={() => { setModalOpen(false); setEditingUser(null) }}
+          loading={saving}
+        />
+      </Modal>
+
+      {/* Modal ministérios do líder */}
+      <Modal
+        isOpen={!!minModal}
+        onClose={() => setMinModal(null)}
+        title="Ministérios do Líder"
+      >
+        <p className="text-sm text-slate-500 mb-4">
+          Selecione os ministérios que este líder irá gerenciar:
+        </p>
+        <div className="space-y-2 mb-6">
+          {ministerios.map((m) => (
+            <label
+              key={m.id}
+              className="flex items-center gap-3 p-3 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer"
+            >
+              <input
+                type="checkbox"
+                checked={userMins.includes(m.id)}
+                onChange={(e) => {
+                  if (e.target.checked) {
+                    setUserMins((prev) => [...prev, m.id])
+                  } else {
+                    setUserMins((prev) => prev.filter((id) => id !== m.id))
+                  }
+                }}
+                className="w-4 h-4 accent-primary-700"
+              />
+              <span className="text-sm font-medium text-slate-700">{m.nome}</span>
+            </label>
+          ))}
+        </div>
+        <div className="flex gap-3">
+          <button onClick={() => setMinModal(null)} className="btn-secondary flex-1">
+            Cancelar
+          </button>
+          <button
+            onClick={() => minModal && saveMinisterios(minModal)}
+            className="btn-primary flex-1"
+          >
+            Salvar
+          </button>
+        </div>
+      </Modal>
+    </div>
+  )
+}

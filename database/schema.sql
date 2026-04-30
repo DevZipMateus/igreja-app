@@ -1,0 +1,149 @@
+-- ============================================================
+-- Schema do Sistema de Gestão Eclesiástica
+-- ============================================================
+
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+
+-- ============================================================
+-- ENUM: Roles de usuário
+-- ============================================================
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'user_role') THEN
+    CREATE TYPE user_role AS ENUM ('admin_master', 'lider', 'membro');
+  END IF;
+END$$;
+
+-- ============================================================
+-- Função para atualizar updated_at automaticamente
+-- ============================================================
+CREATE OR REPLACE FUNCTION update_updated_at_column()
+RETURNS TRIGGER AS $$
+BEGIN
+  NEW.updated_at = NOW();
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+-- ============================================================
+-- Tabela: users
+-- Armazena todos os usuários do sistema (membros, líderes, admins)
+-- ============================================================
+CREATE TABLE IF NOT EXISTS users (
+  id             UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  nome_completo  VARCHAR(200) NOT NULL,
+  telefone       VARCHAR(20),
+  login          VARCHAR(100) NOT NULL UNIQUE,
+  senha_hash     TEXT NOT NULL,
+  role           user_role NOT NULL DEFAULT 'membro',
+  primeiro_acesso BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at     TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+COMMENT ON TABLE users IS 'Usuários do sistema: membros, líderes e administradores';
+COMMENT ON COLUMN users.login IS 'Login único do usuário (não é email obrigatoriamente)';
+COMMENT ON COLUMN users.primeiro_acesso IS 'TRUE enquanto o usuário não trocou a senha padrão';
+COMMENT ON COLUMN users.role IS 'Papel do usuário: admin_master, lider ou membro';
+
+CREATE INDEX IF NOT EXISTS idx_users_login ON users(login);
+CREATE INDEX IF NOT EXISTS idx_users_role ON users(role);
+
+CREATE TRIGGER trg_users_updated_at
+  BEFORE UPDATE ON users
+  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+-- ============================================================
+-- Tabela: ministerios
+-- Ministérios da igreja (jovens, mulheres, homens, etc.)
+-- ============================================================
+CREATE TABLE IF NOT EXISTS ministerios (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  nome        VARCHAR(150) NOT NULL,
+  descricao   TEXT,
+  imagem_capa TEXT,
+  slug        VARCHAR(100) NOT NULL UNIQUE,
+  ativo       BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+COMMENT ON TABLE ministerios IS 'Ministérios da igreja com suas informações públicas';
+COMMENT ON COLUMN ministerios.slug IS 'Identificador amigável para URL (ex: jovens, mulheres)';
+COMMENT ON COLUMN ministerios.imagem_capa IS 'URL da imagem de capa do ministério';
+
+CREATE INDEX IF NOT EXISTS idx_ministerios_slug ON ministerios(slug);
+CREATE INDEX IF NOT EXISTS idx_ministerios_ativo ON ministerios(ativo);
+
+CREATE TRIGGER trg_ministerios_updated_at
+  BEFORE UPDATE ON ministerios
+  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+-- ============================================================
+-- Tabela: agendas
+-- Eventos e atividades dos ministérios
+-- ============================================================
+CREATE TABLE IF NOT EXISTS agendas (
+  id            UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  ministerio_id UUID NOT NULL REFERENCES ministerios(id) ON DELETE CASCADE,
+  titulo        VARCHAR(200) NOT NULL,
+  descricao     TEXT,
+  data_evento   TIMESTAMPTZ NOT NULL,
+  local_evento  VARCHAR(300),
+  imagem_url    TEXT,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+COMMENT ON TABLE agendas IS 'Agenda de eventos dos ministérios';
+COMMENT ON COLUMN agendas.ministerio_id IS 'Ministério ao qual o evento pertence';
+COMMENT ON COLUMN agendas.data_evento IS 'Data e hora do evento com timezone';
+
+CREATE INDEX IF NOT EXISTS idx_agendas_ministerio_id ON agendas(ministerio_id);
+CREATE INDEX IF NOT EXISTS idx_agendas_data_evento ON agendas(data_evento);
+
+CREATE TRIGGER trg_agendas_updated_at
+  BEFORE UPDATE ON agendas
+  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+-- ============================================================
+-- Tabela: pgms
+-- Grupos de comunidade (PGMs - Pequenos Grupos ou similar)
+-- ============================================================
+CREATE TABLE IF NOT EXISTS pgms (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  nome_grupo  VARCHAR(150) NOT NULL,
+  lider_pgm   VARCHAR(150) NOT NULL,
+  endereco    VARCHAR(300) NOT NULL,
+  link_maps   TEXT,
+  dia_semana  VARCHAR(20) NOT NULL,
+  horario     TIME NOT NULL,
+  ativo       BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+COMMENT ON TABLE pgms IS 'Pequenos Grupos de Membros - reuniões semanais em casas';
+COMMENT ON COLUMN pgms.lider_pgm IS 'Nome do líder responsável pelo PGM';
+COMMENT ON COLUMN pgms.link_maps IS 'Link para Google Maps ou similar';
+COMMENT ON COLUMN pgms.dia_semana IS 'Dia da semana (Segunda, Terça, etc.)';
+
+CREATE INDEX IF NOT EXISTS idx_pgms_ativo ON pgms(ativo);
+
+-- ============================================================
+-- Tabela: lideres_ministerios
+-- Relacionamento N:N entre líderes e ministérios que gerenciam
+-- ============================================================
+CREATE TABLE IF NOT EXISTS lideres_ministerios (
+  id            UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  user_id       UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  ministerio_id UUID NOT NULL REFERENCES ministerios(id) ON DELETE CASCADE,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE(user_id, ministerio_id)
+);
+
+COMMENT ON TABLE lideres_ministerios IS 'Associação de líderes aos ministérios que gerenciam';
+COMMENT ON COLUMN lideres_ministerios.user_id IS 'Referência ao usuário com role=lider';
+COMMENT ON COLUMN lideres_ministerios.ministerio_id IS 'Ministério que este líder gerencia';
+
+CREATE INDEX IF NOT EXISTS idx_lideres_ministerios_user_id ON lideres_ministerios(user_id);
+CREATE INDEX IF NOT EXISTS idx_lideres_ministerios_ministerio_id ON lideres_ministerios(ministerio_id);
