@@ -147,3 +147,32 @@ COMMENT ON COLUMN lideres_ministerios.ministerio_id IS 'Ministério que este lí
 
 CREATE INDEX IF NOT EXISTS idx_lideres_ministerios_user_id ON lideres_ministerios(user_id);
 CREATE INDEX IF NOT EXISTS idx_lideres_ministerios_ministerio_id ON lideres_ministerios(ministerio_id);
+
+-- ============================================================
+-- Tabela: banners
+-- Banners de eventos exibidos no carrossel da página inicial
+-- Gerenciados exclusivamente pelo admin master
+-- ============================================================
+CREATE TABLE IF NOT EXISTS banners (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  titulo      VARCHAR(200) NOT NULL,
+  descricao   TEXT,
+  imagem_url  TEXT NOT NULL,
+  link_url    TEXT,
+  ordem       INTEGER NOT NULL DEFAULT 0,
+  ativo       BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+COMMENT ON TABLE banners IS 'Banners de eventos exibidos no carrossel da página inicial';
+COMMENT ON COLUMN banners.imagem_url IS 'URL da imagem do banner (formato wide recomendado: 1600x600)';
+COMMENT ON COLUMN banners.link_url IS 'URL opcional para onde o banner direciona ao ser clicado';
+COMMENT ON COLUMN banners.ordem IS 'Ordem de exibição no carrossel (menor primeiro)';
+
+CREATE INDEX IF NOT EXISTS idx_banners_ativo ON banners(ativo);
+CREATE INDEX IF NOT EXISTS idx_banners_ordem ON banners(ordem);
+
+CREATE TRIGGER trg_banners_updated_at
+  BEFORE UPDATE ON banners
+  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();

@@ -1,15 +1,20 @@
-import Link from 'next/link'
-import { Church, BookOpen, Users } from 'lucide-react'
+import { Church } from 'lucide-react'
 import { query } from '@/lib/db'
 import { getSession } from '@/lib/auth'
 import MinisterioCard from '@/components/MinisterioCard'
+import BannerCarousel from '@/components/BannerCarousel'
 import Navbar from '@/components/Navbar'
-import type { Ministerio } from '@/types'
+import type { Ministerio, Banner } from '@/types'
 
 export default async function HomePage() {
-  const [session, ministerios] = await Promise.all([
+  const [session, ministerios, banners] = await Promise.all([
     getSession(),
-    query<Ministerio>('SELECT * FROM ministerios WHERE ativo = TRUE ORDER BY nome ASC').catch(() => [] as Ministerio[]),
+    query<Ministerio>('SELECT * FROM ministerios WHERE ativo = TRUE ORDER BY nome ASC').catch(
+      () => [] as Ministerio[]
+    ),
+    query<Banner>(
+      'SELECT * FROM banners WHERE ativo = TRUE ORDER BY ordem ASC, created_at DESC'
+    ).catch(() => [] as Banner[]),
   ])
 
   const appName = process.env.NEXT_PUBLIC_APP_NAME || 'Sistema Igreja'
@@ -18,31 +23,8 @@ export default async function HomePage() {
     <div className="min-h-screen flex flex-col">
       <Navbar session={session} />
 
-      {/* Hero */}
-      <section className="bg-gradient-to-br from-primary-800 via-primary-700 to-primary-900 text-white py-16 px-4">
-        <div className="max-w-4xl mx-auto text-center">
-          <div className="flex justify-center mb-4">
-            <Church className="w-16 h-16 text-gold-400" />
-          </div>
-          <h1 className="text-3xl sm:text-4xl font-bold mb-4">{appName}</h1>
-          <p className="text-primary-100 text-lg max-w-2xl mx-auto mb-8">
-            Fique por dentro de tudo que acontece nos ministérios, eventos e pequenos grupos.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-3 justify-center">
-            {!session ? (
-              <Link href="/login" className="btn-gold">
-                <BookOpen className="w-5 h-5" />
-                Entrar no sistema
-              </Link>
-            ) : (
-              <Link href="/pgms" className="btn-gold">
-                <Users className="w-5 h-5" />
-                Ver PGMs
-              </Link>
-            )}
-          </div>
-        </div>
-      </section>
+      {/* Carrossel de banners de eventos */}
+      <BannerCarousel banners={banners} />
 
       {/* Ministérios */}
       <main className="flex-1 py-12 px-4">

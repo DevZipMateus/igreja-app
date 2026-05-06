@@ -43,6 +43,17 @@ export interface PGM {
   ativo: boolean
 }
 
+export interface Banner {
+  id: string
+  titulo: string
+  descricao: string | null
+  imagem_url: string
+  link_url: string | null
+  ordem: number
+  ativo: boolean
+  created_at: string
+}
+
 export interface LiderMinisterio {
   user_id: string
   ministerio_id: string
