@@ -7,6 +7,7 @@ import {
   Church,
   BookOpen,
   Image as ImageIcon,
+  Info,
   LogOut,
   ChevronRight,
 } from 'lucide-react'
@@ -16,7 +17,8 @@ const navItems = [
   { href: '/painel', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/painel/usuarios', label: 'Usuários', icon: Users },
   { href: '/painel/ministerios', label: 'Ministérios', icon: Church },
-  { href: '/painel/banners', label: 'Banners', icon: ImageIcon },
+  { href: '/painel/banners', label: 'Banners e Eventos', icon: ImageIcon },
+  { href: '/painel/sobre', label: 'Sobre a Igreja', icon: Info },
   { href: '/painel/pgms', label: 'PGMs', icon: BookOpen },
 ]
 

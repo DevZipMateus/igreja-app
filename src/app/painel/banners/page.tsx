@@ -13,6 +13,12 @@ interface BannerForm {
   link_url: string
   ordem: number
   ativo: boolean
+  data_evento: string
+  local_evento: string
+  valor: string
+  vestimenta: string
+  o_que_levar: string
+  link_inscricao: string
 }
 
 const emptyForm: BannerForm = {
@@ -22,6 +28,12 @@ const emptyForm: BannerForm = {
   link_url: '',
   ordem: 0,
   ativo: true,
+  data_evento: '',
+  local_evento: '',
+  valor: '',
+  vestimenta: '',
+  o_que_levar: '',
+  link_inscricao: '',
 }
 
 export default function BannersPage() {
@@ -60,6 +72,12 @@ export default function BannersPage() {
       link_url: b.link_url || '',
       ordem: b.ordem,
       ativo: b.ativo,
+      data_evento: b.data_evento ? b.data_evento.slice(0, 16) : '',
+      local_evento: b.local_evento || '',
+      valor: b.valor === null || b.valor === undefined ? '' : String(b.valor),
+      vestimenta: b.vestimenta || '',
+      o_que_levar: b.o_que_levar || '',
+      link_inscricao: b.link_inscricao || '',
     })
     setError('')
     setModalOpen(true)
@@ -83,10 +101,21 @@ export default function BannersPage() {
       const url = editing ? `/api/banners/${editing.id}` : '/api/banners'
       const method = editing ? 'PUT' : 'POST'
 
+      const payload = {
+        ...form,
+        descricao: form.descricao || null,
+        link_url: form.link_url || null,
+        data_evento: form.data_evento || null,
+        local_evento: form.local_evento || null,
+        valor: form.valor === '' ? null : Number(form.valor),
+        vestimenta: form.vestimenta || null,
+        o_que_levar: form.o_que_levar || null,
+        link_inscricao: form.link_inscricao || null,
+      }
       const res = await fetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
+        body: JSON.stringify(payload),
       })
       const data = await res.json()
 
@@ -252,7 +281,7 @@ export default function BannersPage() {
           />
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">
-              Link de destino (opcional)
+              Link de destino do banner (opcional)
             </label>
             <input
               name="link_url"
@@ -262,6 +291,105 @@ export default function BannersPage() {
               className="input-field"
               placeholder="/ministerio/jovens ou https://..."
             />
+            <p className="text-xs text-slate-400 mt-1">
+              Se preenchido, clicar no banner abre este link em vez de mostrar os detalhes
+            </p>
+          </div>
+
+          <div className="border-t border-slate-100 pt-4 mt-4">
+            <h3 className="text-sm font-bold text-slate-800 mb-1">
+              Detalhes do evento (opcional)
+            </h3>
+            <p className="text-xs text-slate-500 mb-3">
+              Preencha para que apareça também na página de Eventos com modal de detalhes.
+            </p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">
+                  Data e hora
+                </label>
+                <input
+                  name="data_evento"
+                  type="datetime-local"
+                  value={form.data_evento}
+                  onChange={handleChange}
+                  className="input-field"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">
+                  Valor (R$)
+                </label>
+                <input
+                  name="valor"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={form.valor}
+                  onChange={handleChange}
+                  className="input-field"
+                  placeholder="0 = gratuito"
+                />
+              </div>
+            </div>
+
+            <div className="mt-3">
+              <label className="block text-sm font-medium text-slate-700 mb-1">Local</label>
+              <input
+                name="local_evento"
+                type="text"
+                value={form.local_evento}
+                onChange={handleChange}
+                className="input-field"
+                placeholder="Ex: Templo principal"
+              />
+            </div>
+
+            <div className="mt-3">
+              <label className="block text-sm font-medium text-slate-700 mb-1">
+                Vestimenta sugerida
+              </label>
+              <input
+                name="vestimenta"
+                type="text"
+                value={form.vestimenta}
+                onChange={handleChange}
+                className="input-field"
+                placeholder="Ex: Roupa branca, esporte fino..."
+              />
+            </div>
+
+            <div className="mt-3">
+              <label className="block text-sm font-medium text-slate-700 mb-1">
+                O que levar
+              </label>
+              <input
+                name="o_que_levar"
+                type="text"
+                value={form.o_que_levar}
+                onChange={handleChange}
+                className="input-field"
+                placeholder="Ex: Bíblia, água, lanche..."
+              />
+            </div>
+
+            <div className="mt-3">
+              <label className="block text-sm font-medium text-slate-700 mb-1">
+                Link de inscrição (Google Forms etc.)
+              </label>
+              <input
+                name="link_inscricao"
+                type="url"
+                value={form.link_inscricao}
+                onChange={handleChange}
+                className="input-field"
+                placeholder="https://docs.google.com/forms/..."
+              />
+              <p className="text-xs text-slate-400 mt-1">
+                Aparece como botão verde no modal do evento
+              </p>
+            </div>
           </div>
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">Ordem</label>

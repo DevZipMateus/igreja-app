@@ -29,14 +29,20 @@ export async function PUT(request: NextRequest, { params }: Params) {
     }
 
     const body = await request.json()
-    const { titulo, descricao, imagem_url, link_url, ordem, ativo } = body as {
-      titulo?: string
-      descricao?: string
-      imagem_url?: string
-      link_url?: string
-      ordem?: number
-      ativo?: boolean
-    }
+    const {
+      titulo,
+      descricao,
+      imagem_url,
+      link_url,
+      ordem,
+      ativo,
+      data_evento,
+      local_evento,
+      valor,
+      vestimenta,
+      o_que_levar,
+      link_inscricao,
+    } = body as Partial<Banner>
 
     const existing = await queryOne<Banner>(
       'SELECT * FROM banners WHERE id = $1',
@@ -48,14 +54,20 @@ export async function PUT(request: NextRequest, { params }: Params) {
 
     const [updated] = await query<Banner>(
       `UPDATE banners SET
-        titulo = COALESCE($1, titulo),
-        descricao = COALESCE($2, descricao),
-        imagem_url = COALESCE($3, imagem_url),
-        link_url = COALESCE($4, link_url),
-        ordem = COALESCE($5, ordem),
-        ativo = COALESCE($6, ativo),
-        updated_at = NOW()
-       WHERE id = $7
+        titulo         = COALESCE($1, titulo),
+        descricao      = $2,
+        imagem_url     = COALESCE($3, imagem_url),
+        link_url       = $4,
+        ordem          = COALESCE($5, ordem),
+        ativo          = COALESCE($6, ativo),
+        data_evento    = $7,
+        local_evento   = $8,
+        valor          = $9,
+        vestimenta     = $10,
+        o_que_levar    = $11,
+        link_inscricao = $12,
+        updated_at     = NOW()
+       WHERE id = $13
        RETURNING *`,
       [
         titulo ?? null,
@@ -64,6 +76,12 @@ export async function PUT(request: NextRequest, { params }: Params) {
         link_url ?? null,
         ordem ?? null,
         ativo ?? null,
+        data_evento ?? null,
+        local_evento ?? null,
+        valor === '' || valor === undefined || valor === null ? null : valor,
+        vestimenta ?? null,
+        o_que_levar ?? null,
+        link_inscricao ?? null,
         params.id,
       ]
     )

@@ -233,6 +233,53 @@ COMMENT ON COLUMN banners.ordem IS 'Ordem de exibição no carrossel (menor prim
 CREATE INDEX IF NOT EXISTS idx_banners_ativo ON banners(ativo);
 CREATE INDEX IF NOT EXISTS idx_banners_ordem ON banners(ordem);
 
+-- Colunas extras: cada banner pode ser também um evento
+ALTER TABLE banners
+  ADD COLUMN IF NOT EXISTS data_evento     TIMESTAMPTZ,
+  ADD COLUMN IF NOT EXISTS local_evento    VARCHAR(300),
+  ADD COLUMN IF NOT EXISTS valor           NUMERIC(10,2),
+  ADD COLUMN IF NOT EXISTS vestimenta      TEXT,
+  ADD COLUMN IF NOT EXISTS o_que_levar     TEXT,
+  ADD COLUMN IF NOT EXISTS link_inscricao  TEXT;
+
+COMMENT ON COLUMN banners.data_evento IS 'Data/hora do evento (NULL = somente banner promocional)';
+COMMENT ON COLUMN banners.link_inscricao IS 'URL externa para inscrição (Google Forms, etc.)';
+
+-- ============================================================
+-- Tabela: pagina_sobre
+-- Conteúdo da página "Sobre a Igreja" (singleton, gerenciado pelo admin master)
+-- ============================================================
+CREATE TABLE IF NOT EXISTS pagina_sobre (
+  id          SMALLINT PRIMARY KEY DEFAULT 1,
+  titulo      VARCHAR(200) NOT NULL DEFAULT 'Sobre a Igreja',
+  subtitulo   VARCHAR(300),
+  historia    TEXT,
+  missao      TEXT,
+  visao       TEXT,
+  valores     TEXT,
+  endereco    VARCHAR(300),
+  telefone    VARCHAR(50),
+  email       VARCHAR(150),
+  instagram   VARCHAR(150),
+  facebook    VARCHAR(150),
+  youtube     VARCHAR(150),
+  imagem_url  TEXT,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT pagina_sobre_singleton CHECK (id = 1)
+);
+
+-- Garante que existe sempre 1 registro
+INSERT INTO pagina_sobre (id, titulo) VALUES (1, 'Sobre a Igreja') ON CONFLICT (id) DO NOTHING;
+
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'trg_pagina_sobre_updated_at') THEN
+    CREATE TRIGGER trg_pagina_sobre_updated_at
+      BEFORE UPDATE ON pagina_sobre
+      FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+  END IF;
+END $$;
+
 -- ============================================================
 -- Tabela: login_attempts
 -- Registra tentativas de login para rate limiting

@@ -73,7 +73,32 @@ export interface Banner {
   link_url: string | null
   ordem: number
   ativo: boolean
+  data_evento: string | null
+  local_evento: string | null
+  valor: number | string | null
+  vestimenta: string | null
+  o_que_levar: string | null
+  link_inscricao: string | null
   created_at: string
+}
+
+export interface PaginaSobre {
+  id: number
+  titulo: string
+  subtitulo: string | null
+  historia: string | null
+  missao: string | null
+  visao: string | null
+  valores: string | null
+  endereco: string | null
+  telefone: string | null
+  email: string | null
+  instagram: string | null
+  facebook: string | null
+  youtube: string | null
+  imagem_url: string | null
+  created_at: string
+  updated_at: string
 }
 
 export interface LiderMinisterio {

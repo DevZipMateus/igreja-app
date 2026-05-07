@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Church, BookOpen } from 'lucide-react'
+import { Church, BookOpen, Info, Calendar } from 'lucide-react'
 import { query } from '@/lib/db'
 import { getSession } from '@/lib/auth'
 import MinisterioCard from '@/components/MinisterioCard'
@@ -28,11 +28,41 @@ export default async function HomePage() {
 
       <main className="flex-1 px-4 py-5">
         <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3 lg:grid-cols-4">
+          {/* Cards especiais (sempre presentes) */}
+          <Link
+            href="/eventos"
+            className="group block rounded-2xl overflow-hidden shadow-sm border border-slate-100 bg-white active:scale-[0.97] transition-transform"
+          >
+            <div className="relative aspect-square overflow-hidden bg-gradient-to-br from-amber-500 via-orange-500 to-rose-600 flex flex-col items-center justify-center p-3 text-white">
+              <Calendar className="w-10 h-10 mb-2 text-white drop-shadow group-hover:scale-110 transition-transform" />
+              <p className="font-bold text-base sm:text-lg leading-tight text-center drop-shadow">
+                Eventos
+              </p>
+              <p className="text-[10px] uppercase tracking-wide text-white/90 mt-0.5">
+                Próximos & destaques
+              </p>
+            </div>
+          </Link>
+
+          <Link
+            href="/sobre"
+            className="group block rounded-2xl overflow-hidden shadow-sm border border-slate-100 bg-white active:scale-[0.97] transition-transform"
+          >
+            <div className="relative aspect-square overflow-hidden bg-gradient-to-br from-emerald-600 via-teal-700 to-cyan-800 flex flex-col items-center justify-center p-3 text-white">
+              <Info className="w-10 h-10 mb-2 text-white drop-shadow group-hover:scale-110 transition-transform" />
+              <p className="font-bold text-base sm:text-lg leading-tight text-center drop-shadow">
+                Sobre
+              </p>
+              <p className="text-[10px] uppercase tracking-wide text-white/90 mt-0.5">
+                Conheça a igreja
+              </p>
+            </div>
+          </Link>
+
           {ministerios.map((m) => (
             <MinisterioCard key={m.id} ministerio={m} />
           ))}
 
-          {/* Card especial PGMs (sempre presente) */}
           <Link
             href="/pgms"
             className="group block rounded-2xl overflow-hidden shadow-sm border border-slate-100 bg-white active:scale-[0.97] transition-transform"
@@ -52,9 +82,9 @@ export default async function HomePage() {
           </Link>
 
           {ministerios.length === 0 && (
-            <div className="col-span-2 sm:col-span-3 lg:col-span-4 text-center py-12 text-slate-400">
-              <Church className="w-14 h-14 mx-auto mb-3 opacity-30" />
-              <p className="text-base font-medium">Nenhum ministério cadastrado ainda</p>
+            <div className="col-span-2 sm:col-span-3 lg:col-span-4 text-center py-8 text-slate-400">
+              <Church className="w-12 h-12 mx-auto mb-2 opacity-30" />
+              <p className="text-sm">Os ministérios aparecerão aqui</p>
             </div>
           )}
         </div>

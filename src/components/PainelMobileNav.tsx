@@ -14,13 +14,15 @@ import {
   LogOut,
   Home,
   ChevronRight,
+  Info,
 } from 'lucide-react'
 
 const navItems = [
   { href: '/painel', label: 'Dashboard', icon: LayoutDashboard, exact: true },
   { href: '/painel/usuarios', label: 'Usuários', icon: Users },
   { href: '/painel/ministerios', label: 'Ministérios', icon: Church },
-  { href: '/painel/banners', label: 'Banners', icon: ImageIcon },
+  { href: '/painel/banners', label: 'Banners e Eventos', icon: ImageIcon },
+  { href: '/painel/sobre', label: 'Sobre a Igreja', icon: Info },
   { href: '/painel/pgms', label: 'PGMs', icon: BookOpen },
 ]
 
