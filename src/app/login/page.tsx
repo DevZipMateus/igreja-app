@@ -43,14 +43,9 @@ export default function LoginPage() {
         return
       }
 
-      const role = data.user?.role
-      if (role === 'admin_master') {
-        router.push('/painel')
-      } else if (role === 'lider') {
-        router.push('/lider')
-      } else {
-        router.push('/')
-      }
+      // Após login, todos os perfis (membro, líder, admin) vão para a home.
+      // O líder/admin acessa sua área pelo menu do usuário no header.
+      router.push('/')
       router.refresh()
     } catch {
       setError('Erro de conexão. Tente novamente.')
