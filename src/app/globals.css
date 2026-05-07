@@ -7,12 +7,19 @@
     @apply scroll-smooth;
     -webkit-tap-highlight-color: transparent;
     -webkit-text-size-adjust: 100%;
+    overflow-x: hidden;
   }
   body {
     @apply bg-slate-50 text-slate-800 antialiased;
     overscroll-behavior-y: contain;
+    overflow-x: hidden;
     /* min-w para evitar quebra horizontal em telas muito pequenas */
     min-width: 320px;
+  }
+  /* impede que palavras longas (URLs, e-mails) gerem scroll horizontal */
+  p, span, h1, h2, h3, h4, h5, h6, a, label {
+    overflow-wrap: anywhere;
+    word-break: break-word;
   }
   /* iOS evita zoom no foco de inputs com font-size < 16px */
   input,

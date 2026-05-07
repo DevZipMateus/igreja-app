@@ -11,7 +11,7 @@ interface BannerCarouselProps {
   intervalMs?: number
 }
 
-export default function BannerCarousel({ banners, intervalMs = 3000 }: BannerCarouselProps) {
+export default function BannerCarousel({ banners, intervalMs = 6000 }: BannerCarouselProps) {
   const [current, setCurrent] = useState(0)
   const [paused, setPaused] = useState(false)
   const [lightbox, setLightbox] = useState<Banner | null>(null)
@@ -86,15 +86,10 @@ export default function BannerCarousel({ banners, intervalMs = 3000 }: BannerCar
                   className="object-cover"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-                <div className="absolute inset-x-0 bottom-0 px-4 sm:px-6 pb-4 sm:pb-6 pointer-events-none">
-                  <h2 className="text-white text-lg sm:text-2xl md:text-3xl font-bold drop-shadow-lg leading-tight">
+                <div className="absolute inset-x-0 bottom-0 px-4 sm:px-6 pb-6 sm:pb-7 pointer-events-none">
+                  <h2 className="text-white text-lg sm:text-2xl md:text-3xl font-bold drop-shadow-lg leading-tight line-clamp-2">
                     {banner.titulo}
                   </h2>
-                  {banner.descricao && (
-                    <p className="text-white/90 text-xs sm:text-sm max-w-2xl drop-shadow line-clamp-2 mt-1">
-                      {banner.descricao}
-                    </p>
-                  )}
                 </div>
               </>
             )

@@ -262,8 +262,10 @@ export default function LiderMinisterioSection({ ministerio, agendas: initialAge
 
   return (
     <div className="card overflow-hidden">
-      <div className="bg-primary-700 px-5 py-4 flex items-center justify-between">
-        <h2 className="font-bold text-white text-lg truncate">{ministerio.nome}</h2>
+      <div className="bg-primary-700 px-4 sm:px-5 py-3 sm:py-4 flex items-center justify-between">
+        <h2 className="font-bold text-white text-base sm:text-lg truncate">
+          {ministerio.nome}
+        </h2>
       </div>
 
       {/* Tabs */}
@@ -295,7 +297,7 @@ export default function LiderMinisterioSection({ ministerio, agendas: initialAge
       {/* ====== Tab Eventos ====== */}
       {tab === 'eventos' && (
         <div>
-          <div className="px-5 py-3 bg-white border-b border-slate-100 flex justify-end">
+          <div className="px-3 sm:px-5 py-3 bg-white border-b border-slate-100 flex justify-end">
             <button onClick={openCreateAgenda} className="btn-gold text-sm py-2">
               <Plus className="w-4 h-4" />
               Novo evento
@@ -303,14 +305,14 @@ export default function LiderMinisterioSection({ ministerio, agendas: initialAge
           </div>
           <div className="divide-y divide-slate-50">
             {agendas.length === 0 ? (
-              <div className="px-5 py-8 text-center text-slate-400 text-sm">
+              <div className="px-4 sm:px-5 py-8 text-center text-slate-400 text-sm">
                 Nenhum evento cadastrado para este ministério
               </div>
             ) : (
               agendas.map((a) => (
                 <div
                   key={a.id}
-                  className="px-5 py-4 flex items-start justify-between gap-4 hover:bg-slate-50"
+                  className="px-3 sm:px-5 py-3 sm:py-4 flex items-start justify-between gap-2 sm:gap-4 hover:bg-slate-50"
                 >
                   <div className="flex-1 min-w-0">
                     <p className="font-semibold text-slate-800 truncate">{a.titulo}</p>
@@ -380,7 +382,7 @@ export default function LiderMinisterioSection({ ministerio, agendas: initialAge
       {/* ====== Tab Horários ====== */}
       {tab === 'horarios' && (
         <div>
-          <div className="px-5 py-3 bg-white border-b border-slate-100 flex justify-end">
+          <div className="px-3 sm:px-5 py-3 bg-white border-b border-slate-100 flex justify-end">
             <button onClick={openCreateHorario} className="btn-gold text-sm py-2">
               <Plus className="w-4 h-4" />
               Novo horário
@@ -388,14 +390,14 @@ export default function LiderMinisterioSection({ ministerio, agendas: initialAge
           </div>
           <div className="divide-y divide-slate-50">
             {horarios.length === 0 ? (
-              <div className="px-5 py-8 text-center text-slate-400 text-sm">
+              <div className="px-4 sm:px-5 py-8 text-center text-slate-400 text-sm">
                 Nenhum horário fixo cadastrado para este ministério
               </div>
             ) : (
               horarios.map((h) => (
                 <div
                   key={h.id}
-                  className="px-5 py-4 flex items-start justify-between gap-4 hover:bg-slate-50"
+                  className="px-3 sm:px-5 py-3 sm:py-4 flex items-start justify-between gap-2 sm:gap-4 hover:bg-slate-50"
                 >
                   <div className="flex-1 min-w-0">
                     <p className="font-semibold text-slate-800 truncate">{h.titulo}</p>

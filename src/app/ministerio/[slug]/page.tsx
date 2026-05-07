@@ -59,19 +59,20 @@ export default async function MinisterioPage({ params }: PageProps) {
   return (
     <div className="min-h-screen flex flex-col bg-slate-50">
       {/* Header com capa */}
-      <div className="relative h-52 sm:h-64 bg-primary-800 overflow-hidden safe-pt">
+      <div className="relative h-48 sm:h-64 bg-primary-800 overflow-hidden safe-pt">
         {ministerio.imagem_capa ? (
           <Image
             src={ministerio.imagem_capa}
             alt={ministerio.nome}
             fill
+            sizes="100vw"
             className="object-cover"
             priority
           />
         ) : null}
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-black/30" />
 
-        <div className="absolute top-0 left-0 right-0 px-4 pt-4 safe-pt">
+        <div className="absolute top-0 left-0 right-0 px-3 pt-3 safe-pt">
           <Link
             href="/"
             className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-white/20 backdrop-blur-sm text-white hover:bg-white/30 active:scale-95 transition"
@@ -81,12 +82,12 @@ export default async function MinisterioPage({ params }: PageProps) {
           </Link>
         </div>
 
-        <div className="absolute bottom-0 left-0 right-0 p-5">
-          <h1 className="text-2xl sm:text-3xl font-bold text-white drop-shadow-lg">
+        <div className="absolute bottom-0 left-0 right-0 p-4 sm:p-5">
+          <h1 className="text-xl sm:text-3xl font-bold text-white drop-shadow-lg leading-tight">
             {ministerio.nome}
           </h1>
           {ministerio.descricao && (
-            <p className="text-white/80 text-sm mt-1 line-clamp-2 max-w-2xl">
+            <p className="text-white/80 text-xs sm:text-sm mt-1 line-clamp-2 max-w-2xl">
               {ministerio.descricao}
             </p>
           )}
