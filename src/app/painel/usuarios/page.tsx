@@ -129,15 +129,15 @@ export default function UsuariosPage() {
   }
 
   return (
-    <div className="p-6 max-w-5xl mx-auto">
-      <div className="flex items-center justify-between mb-6">
+    <div className="p-4 sm:p-6 max-w-5xl mx-auto">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5 sm:mb-6">
         <div>
           <h1 className="section-title">Usuários</h1>
           <p className="text-slate-500 text-sm">Gerencie todos os usuários do sistema</p>
         </div>
         <button
           onClick={() => { setEditingUser(null); setError(''); setModalOpen(true) }}
-          className="btn-primary"
+          className="btn-primary w-full sm:w-auto"
         >
           <Plus className="w-4 h-4" />
           Novo Usuário
@@ -147,92 +147,175 @@ export default function UsuariosPage() {
       {loading ? (
         <div className="text-center py-12 text-slate-400">Carregando...</div>
       ) : (
-        <div className="card overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="bg-slate-50 text-left">
-                <th className="px-5 py-3 font-semibold text-slate-600">Nome</th>
-                <th className="px-5 py-3 font-semibold text-slate-600">Login</th>
-                <th className="px-5 py-3 font-semibold text-slate-600">Telefone</th>
-                <th className="px-5 py-3 font-semibold text-slate-600">Função</th>
-                <th className="px-5 py-3 font-semibold text-slate-600">1º Acesso</th>
-                <th className="px-5 py-3 font-semibold text-slate-600">Ações</th>
-              </tr>
-            </thead>
-            <tbody>
-              {users.map((user) => (
-                <tr key={user.id} className="border-t border-slate-50 hover:bg-slate-50">
-                  <td className="px-5 py-3 font-medium text-slate-800">{user.nome_completo}</td>
-                  <td className="px-5 py-3 text-slate-500">{user.login}</td>
-                  <td className="px-5 py-3 text-slate-500">{user.telefone || '-'}</td>
-                  <td className="px-5 py-3">
-                    <span className={`badge ${roleBadge[user.role]}`}>{roleLabel[user.role]}</span>
-                  </td>
-                  <td className="px-5 py-3">
-                    {user.primeiro_acesso ? (
-                      <span className="badge bg-amber-100 text-amber-700">Pendente</span>
-                    ) : (
-                      <span className="badge bg-green-100 text-green-700">OK</span>
-                    )}
-                  </td>
-                  <td className="px-5 py-3">
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => { setEditingUser(user); setError(''); setModalOpen(true) }}
-                        className="p-1.5 rounded text-slate-400 hover:text-primary-600 hover:bg-primary-50"
-                        title="Editar"
-                      >
-                        <Pencil className="w-4 h-4" />
-                      </button>
-                      {user.role === 'lider' && (
-                        <button
-                          onClick={() => openMinModal(user.id)}
-                          className="p-1.5 rounded text-slate-400 hover:text-indigo-600 hover:bg-indigo-50"
-                          title="Ministérios"
-                        >
-                          <Shield className="w-4 h-4" />
-                        </button>
-                      )}
-                      {deleteConfirm === user.id ? (
-                        <div className="flex items-center gap-1">
-                          <button
-                            onClick={() => handleDelete(user.id)}
-                            className="p-1.5 rounded text-red-600 hover:bg-red-50"
-                            title="Confirmar exclusão"
-                          >
-                            <Check className="w-4 h-4" />
-                          </button>
-                          <button
-                            onClick={() => setDeleteConfirm(null)}
-                            className="p-1.5 rounded text-slate-400 hover:bg-slate-100"
-                            title="Cancelar"
-                          >
-                            <X className="w-4 h-4" />
-                          </button>
-                        </div>
+        <>
+          {/* Tabela em desktop */}
+          <div className="hidden md:block card overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="bg-slate-50 text-left">
+                  <th className="px-5 py-3 font-semibold text-slate-600">Nome</th>
+                  <th className="px-5 py-3 font-semibold text-slate-600">Login</th>
+                  <th className="px-5 py-3 font-semibold text-slate-600">Telefone</th>
+                  <th className="px-5 py-3 font-semibold text-slate-600">Função</th>
+                  <th className="px-5 py-3 font-semibold text-slate-600">1º Acesso</th>
+                  <th className="px-5 py-3 font-semibold text-slate-600">Ações</th>
+                </tr>
+              </thead>
+              <tbody>
+                {users.map((user) => (
+                  <tr key={user.id} className="border-t border-slate-50 hover:bg-slate-50">
+                    <td className="px-5 py-3 font-medium text-slate-800">{user.nome_completo}</td>
+                    <td className="px-5 py-3 text-slate-500">{user.login}</td>
+                    <td className="px-5 py-3 text-slate-500">{user.telefone || '-'}</td>
+                    <td className="px-5 py-3">
+                      <span className={`badge ${roleBadge[user.role]}`}>{roleLabel[user.role]}</span>
+                    </td>
+                    <td className="px-5 py-3">
+                      {user.primeiro_acesso ? (
+                        <span className="badge bg-amber-100 text-amber-700">Pendente</span>
                       ) : (
+                        <span className="badge bg-green-100 text-green-700">OK</span>
+                      )}
+                    </td>
+                    <td className="px-5 py-3">
+                      <div className="flex items-center gap-2">
                         <button
-                          onClick={() => setDeleteConfirm(user.id)}
-                          className="p-1.5 rounded text-slate-400 hover:text-red-600 hover:bg-red-50"
-                          title="Excluir"
+                          onClick={() => { setEditingUser(user); setError(''); setModalOpen(true) }}
+                          className="p-1.5 rounded text-slate-400 hover:text-primary-600 hover:bg-primary-50"
+                          title="Editar"
                         >
-                          <Trash2 className="w-4 h-4" />
+                          <Pencil className="w-4 h-4" />
                         </button>
+                        {user.role === 'lider' && (
+                          <button
+                            onClick={() => openMinModal(user.id)}
+                            className="p-1.5 rounded text-slate-400 hover:text-indigo-600 hover:bg-indigo-50"
+                            title="Ministérios"
+                          >
+                            <Shield className="w-4 h-4" />
+                          </button>
+                        )}
+                        {deleteConfirm === user.id ? (
+                          <div className="flex items-center gap-1">
+                            <button
+                              onClick={() => handleDelete(user.id)}
+                              className="p-1.5 rounded text-red-600 hover:bg-red-50"
+                              title="Confirmar exclusão"
+                            >
+                              <Check className="w-4 h-4" />
+                            </button>
+                            <button
+                              onClick={() => setDeleteConfirm(null)}
+                              className="p-1.5 rounded text-slate-400 hover:bg-slate-100"
+                              title="Cancelar"
+                            >
+                              <X className="w-4 h-4" />
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            onClick={() => setDeleteConfirm(user.id)}
+                            className="p-1.5 rounded text-slate-400 hover:text-red-600 hover:bg-red-50"
+                            title="Excluir"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+                {users.length === 0 && (
+                  <tr>
+                    <td colSpan={6} className="px-5 py-8 text-center text-slate-400">
+                      Nenhum usuário cadastrado
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Cards em mobile */}
+          <div className="md:hidden space-y-3">
+            {users.length === 0 && (
+              <div className="card p-6 text-center text-slate-400 text-sm">
+                Nenhum usuário cadastrado
+              </div>
+            )}
+            {users.map((user) => (
+              <div key={user.id} className="card p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2 flex-wrap mb-1">
+                      <h3 className="font-bold text-slate-800 text-sm truncate">
+                        {user.nome_completo}
+                      </h3>
+                      <span className={`badge ${roleBadge[user.role]}`}>
+                        {roleLabel[user.role]}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-500 truncate">@{user.login}</p>
+                    {user.telefone && (
+                      <p className="text-xs text-slate-500 truncate mt-0.5">{user.telefone}</p>
+                    )}
+                    <div className="mt-2">
+                      {user.primeiro_acesso ? (
+                        <span className="badge bg-amber-100 text-amber-700">
+                          Trocar senha pendente
+                        </span>
+                      ) : (
+                        <span className="badge bg-green-100 text-green-700">Ativo</span>
                       )}
                     </div>
-                  </td>
-                </tr>
-              ))}
-              {users.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="px-5 py-8 text-center text-slate-400">
-                    Nenhum usuário cadastrado
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 mt-3 pt-3 border-t border-slate-100">
+                  <button
+                    onClick={() => { setEditingUser(user); setError(''); setModalOpen(true) }}
+                    className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-primary-700 hover:bg-primary-50 active:bg-primary-100 text-sm font-medium"
+                  >
+                    <Pencil className="w-4 h-4" /> Editar
+                  </button>
+                  {user.role === 'lider' && (
+                    <button
+                      onClick={() => openMinModal(user.id)}
+                      className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-indigo-700 hover:bg-indigo-50 active:bg-indigo-100 text-sm font-medium"
+                    >
+                      <Shield className="w-4 h-4" /> Minist.
+                    </button>
+                  )}
+                  {deleteConfirm === user.id ? (
+                    <div className="flex gap-1">
+                      <button
+                        onClick={() => handleDelete(user.id)}
+                        className="btn-icon text-white bg-red-600 hover:bg-red-700"
+                        aria-label="Confirmar exclusão"
+                      >
+                        <Check className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => setDeleteConfirm(null)}
+                        className="btn-icon text-slate-500 bg-slate-100 hover:bg-slate-200"
+                        aria-label="Cancelar"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      onClick={() => setDeleteConfirm(user.id)}
+                      className="btn-icon text-red-600 hover:bg-red-50"
+                      aria-label="Excluir usuário"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
       )}
 
       {/* Modal criar/editar usuário */}

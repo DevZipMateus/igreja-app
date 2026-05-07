@@ -109,15 +109,15 @@ export default function BannersPage() {
   }
 
   return (
-    <div className="p-6 max-w-5xl mx-auto">
-      <div className="flex items-center justify-between mb-6">
+    <div className="p-4 sm:p-6 max-w-5xl mx-auto">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5 sm:mb-6">
         <div>
           <h1 className="section-title">Banners</h1>
           <p className="text-slate-500 text-sm">
-            Gerencie os banners de eventos exibidos no carrossel da página inicial
+            Gerencie os banners de eventos exibidos no carrossel da home
           </p>
         </div>
-        <button onClick={openCreate} className="btn-primary">
+        <button onClick={openCreate} className="btn-primary w-full sm:w-auto">
           <Plus className="w-4 h-4" />
           Novo Banner
         </button>

@@ -111,13 +111,13 @@ export default function MinisteriosPage() {
   }
 
   return (
-    <div className="p-6 max-w-5xl mx-auto">
-      <div className="flex items-center justify-between mb-6">
+    <div className="p-4 sm:p-6 max-w-5xl mx-auto">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5 sm:mb-6">
         <div>
           <h1 className="section-title">Ministérios</h1>
           <p className="text-slate-500 text-sm">Gerencie os ministérios da igreja</p>
         </div>
-        <button onClick={openCreate} className="btn-primary">
+        <button onClick={openCreate} className="btn-primary w-full sm:w-auto">
           <Plus className="w-4 h-4" />
           Novo Ministério
         </button>
@@ -126,7 +126,7 @@ export default function MinisteriosPage() {
       {loading ? (
         <div className="text-center py-12 text-slate-400">Carregando...</div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
           {ministerios.map((m) => (
             <div key={m.id} className="card p-5">
               <div className="flex items-start justify-between gap-3">

@@ -4,7 +4,7 @@ import { query } from '@/lib/db'
 import { isLider } from '@/lib/auth'
 import type { Ministerio, Agenda } from '@/types'
 import LiderMinisterioSection from './LiderMinisterioSection'
-import Navbar from '@/components/Navbar'
+import HomeHeader from '@/components/HomeHeader'
 
 export const metadata = {
   title: 'Área do Líder',
@@ -54,25 +54,27 @@ export default async function LiderPage() {
     ministeriosComAgendas.push({ ...ministerio, agendas })
   }
 
-  return (
-    <div className="min-h-screen flex flex-col">
-      <Navbar session={session} />
+  const appName = process.env.NEXT_PUBLIC_APP_NAME || 'Sistema Igreja'
 
-      <div className="bg-gradient-to-br from-primary-800 to-primary-900 text-white py-10 px-4">
+  return (
+    <div className="min-h-screen flex flex-col bg-slate-50">
+      <HomeHeader session={session} appName={appName} />
+
+      <div className="bg-gradient-to-br from-primary-800 to-primary-900 text-white px-4 py-5 sm:py-8">
         <div className="max-w-4xl mx-auto">
-          <h1 className="text-2xl font-bold mb-1">Área do Líder</h1>
-          <p className="text-primary-200 text-sm">
-            Bem-vindo(a), {session.nome}. Gerencie a agenda dos seus ministérios.
+          <h1 className="text-xl sm:text-2xl font-bold mb-1">Área do Líder</h1>
+          <p className="text-primary-200 text-xs sm:text-sm">
+            Olá {session.nome}, gerencie a agenda dos seus ministérios.
           </p>
         </div>
       </div>
 
-      <main className="flex-1 py-8 px-4">
-        <div className="max-w-4xl mx-auto space-y-8">
+      <main className="flex-1 px-4 py-5 sm:py-8">
+        <div className="max-w-4xl mx-auto space-y-5 sm:space-y-8">
           {ministeriosComAgendas.length === 0 ? (
-            <div className="text-center py-12 text-slate-400">
-              <p className="font-medium">Você não gerencia nenhum ministério ainda.</p>
-              <p className="text-sm mt-1">Solicite ao administrador a atribuição de um ministério.</p>
+            <div className="text-center py-10 px-4 text-slate-400 bg-white rounded-2xl border border-dashed border-slate-200">
+              <p className="font-medium text-sm">Você ainda não gerencia ministérios.</p>
+              <p className="text-xs mt-1">Solicite ao administrador a atribuição.</p>
             </div>
           ) : (
             ministeriosComAgendas.map((m) => (

@@ -114,13 +114,13 @@ export default function PGMsAdminPage() {
   }
 
   return (
-    <div className="p-6 max-w-5xl mx-auto">
-      <div className="flex items-center justify-between mb-6">
+    <div className="p-4 sm:p-6 max-w-5xl mx-auto">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5 sm:mb-6">
         <div>
           <h1 className="section-title">PGMs</h1>
           <p className="text-slate-500 text-sm">Gerencie os pequenos grupos de membros</p>
         </div>
-        <button onClick={openCreate} className="btn-primary">
+        <button onClick={openCreate} className="btn-primary w-full sm:w-auto">
           <Plus className="w-4 h-4" />
           Novo PGM
         </button>
@@ -129,7 +129,7 @@ export default function PGMsAdminPage() {
       {loading ? (
         <div className="text-center py-12 text-slate-400">Carregando...</div>
       ) : (
-        <div className="card overflow-x-auto">
+        <div className="card overflow-x-auto hidden md:block">
           <table className="w-full text-sm">
             <thead>
               <tr className="bg-slate-50 text-left">
@@ -201,6 +201,81 @@ export default function PGMsAdminPage() {
               )}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {/* Cards mobile */}
+      {!loading && (
+        <div className="md:hidden space-y-3">
+          {pgms.length === 0 && (
+            <div className="card p-6 text-center text-slate-400 text-sm">
+              Nenhum PGM cadastrado
+            </div>
+          )}
+          {pgms.map((p) => (
+            <div key={p.id} className="card p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="font-bold text-slate-800 text-sm truncate">
+                      {p.nome_grupo}
+                    </h3>
+                    <span
+                      className={`badge ${
+                        p.ativo
+                          ? 'bg-green-100 text-green-700'
+                          : 'bg-slate-100 text-slate-500'
+                      }`}
+                    >
+                      {p.ativo ? 'Ativo' : 'Inativo'}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 mt-1">Líder: {p.lider_pgm}</p>
+                  <p className="text-xs text-slate-500">
+                    {p.dia_semana} • {p.horario}
+                  </p>
+                  <p className="flex items-start gap-1 text-xs text-slate-400 mt-1">
+                    <MapPin className="w-3 h-3 mt-0.5 flex-shrink-0" />
+                    <span className="line-clamp-2">{p.endereco}</span>
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 mt-3 pt-3 border-t border-slate-100">
+                <button
+                  onClick={() => openEdit(p)}
+                  className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-primary-700 hover:bg-primary-50 active:bg-primary-100 text-sm font-medium"
+                >
+                  <Pencil className="w-4 h-4" /> Editar
+                </button>
+                {deleteConfirm === p.id ? (
+                  <div className="flex gap-1">
+                    <button
+                      onClick={() => handleDelete(p.id)}
+                      className="btn-icon text-white bg-red-600 hover:bg-red-700"
+                      aria-label="Confirmar"
+                    >
+                      <Check className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => setDeleteConfirm(null)}
+                      className="btn-icon text-slate-500 bg-slate-100 hover:bg-slate-200"
+                      aria-label="Cancelar"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    onClick={() => setDeleteConfirm(p.id)}
+                    className="btn-icon text-red-600 hover:bg-red-50"
+                    aria-label="Excluir"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
         </div>
       )}
 
