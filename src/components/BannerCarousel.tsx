@@ -34,12 +34,12 @@ export default function BannerCarousel({ banners, intervalMs = 6000 }: BannerCar
 
   if (total === 0) {
     return (
-      <section className="bg-gradient-to-br from-primary-800 via-primary-700 to-primary-900 text-white py-16 px-4">
-        <div className="max-w-4xl mx-auto text-center">
-          <Calendar className="w-12 h-12 mx-auto mb-3 text-gold-400 opacity-70" />
-          <h2 className="text-2xl sm:text-3xl font-bold mb-2">Nenhum evento em destaque</h2>
-          <p className="text-primary-100 text-sm">
-            Em breve novidades sobre eventos da igreja serão exibidas aqui.
+      <section className="px-4 pt-4">
+        <div className="rounded-2xl bg-gradient-to-br from-primary-800 via-primary-700 to-primary-900 text-white p-6 text-center">
+          <Calendar className="w-10 h-10 mx-auto mb-2 text-gold-400 opacity-80" />
+          <p className="font-semibold">Nenhum evento em destaque</p>
+          <p className="text-primary-100 text-xs mt-1">
+            Em breve novidades aparecerão por aqui.
           </p>
         </div>
       </section>
@@ -48,11 +48,11 @@ export default function BannerCarousel({ banners, intervalMs = 6000 }: BannerCar
 
   return (
     <section
-      className="relative w-full bg-slate-900"
+      className="relative w-full px-4 pt-4"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
-      <div className="relative w-full h-[260px] sm:h-[380px] md:h-[460px] lg:h-[520px] overflow-hidden">
+      <div className="relative w-full aspect-[16/9] sm:aspect-[21/9] md:aspect-[5/2] rounded-2xl overflow-hidden bg-slate-900 shadow-sm">
         {banners.map((banner, idx) => {
           const isActive = idx === current
           const content = (
@@ -65,13 +65,13 @@ export default function BannerCarousel({ banners, intervalMs = 6000 }: BannerCar
                 sizes="100vw"
                 className="object-cover"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent" />
-              <div className="absolute inset-x-0 bottom-0 px-6 sm:px-12 pb-10 sm:pb-14 max-w-5xl mx-auto">
-                <h2 className="text-white text-2xl sm:text-3xl md:text-4xl font-bold drop-shadow-lg mb-2">
+              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+              <div className="absolute inset-x-0 bottom-0 px-4 sm:px-6 pb-4 sm:pb-6">
+                <h2 className="text-white text-lg sm:text-2xl md:text-3xl font-bold drop-shadow-lg leading-tight">
                   {banner.titulo}
                 </h2>
                 {banner.descricao && (
-                  <p className="text-white/90 text-sm sm:text-base max-w-2xl drop-shadow line-clamp-2">
+                  <p className="text-white/90 text-xs sm:text-sm max-w-2xl drop-shadow line-clamp-2 mt-1">
                     {banner.descricao}
                   </p>
                 )}
@@ -104,7 +104,7 @@ export default function BannerCarousel({ banners, intervalMs = 6000 }: BannerCar
               type="button"
               onClick={prev}
               aria-label="Banner anterior"
-              className="absolute left-3 sm:left-5 top-1/2 -translate-y-1/2 z-20 p-2 sm:p-3 rounded-full bg-black/40 hover:bg-black/60 text-white transition-colors backdrop-blur-sm"
+              className="hidden sm:block absolute left-3 sm:left-5 top-1/2 -translate-y-1/2 z-20 p-2 sm:p-3 rounded-full bg-black/40 hover:bg-black/60 text-white transition-colors backdrop-blur-sm"
             >
               <ChevronLeft className="w-5 h-5 sm:w-6 sm:h-6" />
             </button>
@@ -112,20 +112,20 @@ export default function BannerCarousel({ banners, intervalMs = 6000 }: BannerCar
               type="button"
               onClick={next}
               aria-label="Próximo banner"
-              className="absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 z-20 p-2 sm:p-3 rounded-full bg-black/40 hover:bg-black/60 text-white transition-colors backdrop-blur-sm"
+              className="hidden sm:block absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 z-20 p-2 sm:p-3 rounded-full bg-black/40 hover:bg-black/60 text-white transition-colors backdrop-blur-sm"
             >
               <ChevronRight className="w-5 h-5 sm:w-6 sm:h-6" />
             </button>
 
-            <div className="absolute bottom-3 sm:bottom-5 left-1/2 -translate-x-1/2 z-20 flex gap-2">
+            <div className="absolute bottom-2 sm:bottom-4 left-1/2 -translate-x-1/2 z-20 flex gap-1.5">
               {banners.map((b, idx) => (
                 <button
                   key={b.id}
                   type="button"
                   onClick={() => goTo(idx)}
                   aria-label={`Ir para banner ${idx + 1}`}
-                  className={`h-2 rounded-full transition-all ${
-                    idx === current ? 'w-8 bg-white' : 'w-2 bg-white/50 hover:bg-white/80'
+                  className={`h-1.5 rounded-full transition-all ${
+                    idx === current ? 'w-6 bg-white' : 'w-1.5 bg-white/60 hover:bg-white/80'
                   }`}
                 />
               ))}

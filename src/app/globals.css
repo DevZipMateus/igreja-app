@@ -5,9 +5,20 @@
 @layer base {
   html {
     @apply scroll-smooth;
+    -webkit-tap-highlight-color: transparent;
   }
   body {
     @apply bg-slate-50 text-slate-800 antialiased;
+    overscroll-behavior-y: contain;
+  }
+}
+
+@layer utilities {
+  .safe-pt {
+    padding-top: env(safe-area-inset-top);
+  }
+  .safe-pb {
+    padding-bottom: env(safe-area-inset-bottom);
   }
 }
 
