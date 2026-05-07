@@ -9,6 +9,7 @@ interface ImageUploadProps {
   label?: string
   aspectRatio?: 'video' | 'square' | 'wide' | 'portrait'
   helperText?: string
+  onUploadingChange?: (uploading: boolean) => void
 }
 
 const aspectClasses: Record<NonNullable<ImageUploadProps['aspectRatio']>, string> = {
@@ -24,12 +25,18 @@ export default function ImageUpload({
   label = 'Imagem',
   aspectRatio = 'video',
   helperText,
+  onUploadingChange,
 }: ImageUploadProps) {
   const [dragOver, setDragOver] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState('')
   const [showUrlField, setShowUrlField] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
+
+  const setUploadingState = (b: boolean) => {
+    setUploading(b)
+    onUploadingChange?.(b)
+  }
 
   const handleFile = async (file: File | null | undefined) => {
     if (!file) return
@@ -42,21 +49,33 @@ export default function ImageUpload({
       return
     }
     setError('')
-    setUploading(true)
+    setUploadingState(true)
     try {
       const fd = new FormData()
       fd.append('file', file)
       const res = await fetch('/api/upload', { method: 'POST', body: fd })
-      const data = await res.json()
-      if (!res.ok) {
-        setError(data.error || 'Erro ao enviar imagem')
+      let data: { url?: string; error?: string } = {}
+      try {
+        data = await res.json()
+      } catch {
+        // resposta sem JSON
+      }
+      if (!res.ok || !data.url) {
+        if (res.status === 401) {
+          setError('Sessão expirada. Faça login novamente.')
+        } else if (res.status === 403) {
+          setError('Sem permissão para enviar imagens.')
+        } else {
+          setError(data.error || `Erro ${res.status} ao enviar imagem`)
+        }
         return
       }
       onChange(data.url)
-    } catch {
-      setError('Erro ao enviar imagem')
+    } catch (err) {
+      console.error('upload erro', err)
+      setError('Erro de conexão ao enviar imagem')
     } finally {
-      setUploading(false)
+      setUploadingState(false)
     }
   }
 

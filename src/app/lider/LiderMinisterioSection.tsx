@@ -73,6 +73,7 @@ export default function LiderMinisterioSection({ ministerio, agendas: initialAge
   const [editingAgenda, setEditingAgenda] = useState<Agenda | null>(null)
   const [agendaForm, setAgendaForm] = useState<AgendaForm>(emptyAgenda)
   const [savingAgenda, setSavingAgenda] = useState(false)
+  const [uploadingAgenda, setUploadingAgenda] = useState(false)
   const [deleteAgendaId, setDeleteAgendaId] = useState<string | null>(null)
   const [errorAgenda, setErrorAgenda] = useState('')
 
@@ -561,6 +562,7 @@ export default function LiderMinisterioSection({ ministerio, agendas: initialAge
             label="Imagem do evento (opcional)"
             value={agendaForm.imagem_url}
             onChange={(url) => setAgendaForm((p) => ({ ...p, imagem_url: url }))}
+            onUploadingChange={setUploadingAgenda}
             aspectRatio="video"
             helperText="Aparece em destaque no modal de detalhes"
           />
@@ -623,8 +625,18 @@ export default function LiderMinisterioSection({ ministerio, agendas: initialAge
             >
               Cancelar
             </button>
-            <button type="submit" disabled={savingAgenda} className="btn-primary flex-1">
-              {savingAgenda ? 'Salvando...' : editingAgenda ? 'Salvar' : 'Criar evento'}
+            <button
+              type="submit"
+              disabled={savingAgenda || uploadingAgenda}
+              className="btn-primary flex-1"
+            >
+              {uploadingAgenda
+                ? 'Aguarde a imagem...'
+                : savingAgenda
+                ? 'Salvando...'
+                : editingAgenda
+                ? 'Salvar'
+                : 'Criar evento'}
             </button>
           </div>
         </form>

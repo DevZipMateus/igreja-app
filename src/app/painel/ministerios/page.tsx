@@ -20,6 +20,7 @@ export default function MinisteriosPage() {
   const [ministerios, setMinisterios] = useState<Ministerio[]>([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [uploading, setUploading] = useState(false)
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState<Ministerio | null>(null)
   const [form, setForm] = useState<MinisterioForm>(emptyForm)
@@ -239,6 +240,7 @@ export default function MinisteriosPage() {
             label="Imagem de capa"
             value={form.imagem_capa}
             onChange={(url) => setForm((p) => ({ ...p, imagem_capa: url }))}
+            onUploadingChange={setUploading}
             aspectRatio="square"
             helperText="Aparece no card do ministério na home"
           />
@@ -256,8 +258,8 @@ export default function MinisteriosPage() {
             <button type="button" onClick={() => setModalOpen(false)} className="btn-secondary flex-1">
               Cancelar
             </button>
-            <button type="submit" disabled={saving} className="btn-primary flex-1">
-              {saving ? 'Salvando...' : editing ? 'Salvar' : 'Criar'}
+            <button type="submit" disabled={saving || uploading} className="btn-primary flex-1">
+              {uploading ? 'Aguarde a imagem...' : saving ? 'Salvando...' : editing ? 'Salvar' : 'Criar'}
             </button>
           </div>
         </form>

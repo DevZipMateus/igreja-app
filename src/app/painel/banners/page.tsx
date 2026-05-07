@@ -28,6 +28,7 @@ export default function BannersPage() {
   const [banners, setBanners] = useState<Banner[]>([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [uploading, setUploading] = useState(false)
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState<Banner | null>(null)
   const [form, setForm] = useState<BannerForm>(emptyForm)
@@ -245,6 +246,7 @@ export default function BannersPage() {
             label="Imagem do banner *"
             value={form.imagem_url}
             onChange={(url) => setForm((p) => ({ ...p, imagem_url: url }))}
+            onUploadingChange={setUploading}
             aspectRatio="video"
             helperText="Recomendado: imagem horizontal 16:9"
           />
@@ -287,8 +289,8 @@ export default function BannersPage() {
             <button type="button" onClick={() => setModalOpen(false)} className="btn-secondary flex-1">
               Cancelar
             </button>
-            <button type="submit" disabled={saving} className="btn-primary flex-1">
-              {saving ? 'Salvando...' : editing ? 'Salvar' : 'Criar'}
+            <button type="submit" disabled={saving || uploading} className="btn-primary flex-1">
+              {uploading ? 'Aguarde a imagem...' : saving ? 'Salvando...' : editing ? 'Salvar' : 'Criar'}
             </button>
           </div>
         </form>
