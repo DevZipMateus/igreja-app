@@ -20,6 +20,11 @@ export interface Ministerio {
   created_at: string
 }
 
+export interface ExtraField {
+  label: string
+  valor: string
+}
+
 export interface Agenda {
   id: string
   ministerio_id: string
@@ -28,8 +33,24 @@ export interface Agenda {
   data_evento: string
   local_evento: string | null
   imagem_url: string | null
+  valor: number | string | null
+  vestimenta: string | null
+  o_que_levar: string | null
+  extras: ExtraField[] | null
   created_at: string
   ministerio_nome?: string
+}
+
+export interface HorarioMinisterio {
+  id: string
+  ministerio_id: string
+  titulo: string
+  dia_semana: string
+  horario: string
+  local_evento: string | null
+  observacao: string | null
+  ativo: boolean
+  created_at: string
 }
 
 export interface PGM {

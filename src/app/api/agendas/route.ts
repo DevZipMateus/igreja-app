@@ -45,13 +45,28 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json()
-    const { ministerio_id, titulo, descricao, data_evento, local_evento, imagem_url } = body as {
+    const {
+      ministerio_id,
+      titulo,
+      descricao,
+      data_evento,
+      local_evento,
+      imagem_url,
+      valor,
+      vestimenta,
+      o_que_levar,
+      extras,
+    } = body as {
       ministerio_id?: string
       titulo?: string
       descricao?: string
       data_evento?: string
       local_evento?: string
       imagem_url?: string
+      valor?: number | string | null
+      vestimenta?: string | null
+      o_que_levar?: string | null
+      extras?: { label: string; valor: string }[] | null
     }
 
     if (!ministerio_id || !titulo || !data_evento) {
@@ -76,11 +91,29 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    const cleanExtras = Array.isArray(extras)
+      ? extras.filter((e) => e && (e.label?.trim() || e.valor?.trim()))
+      : null
+
     const [agenda] = await query<Agenda>(
-      `INSERT INTO agendas (ministerio_id, titulo, descricao, data_evento, local_evento, imagem_url)
-       VALUES ($1, $2, $3, $4, $5, $6)
+      `INSERT INTO agendas (
+         ministerio_id, titulo, descricao, data_evento, local_evento, imagem_url,
+         valor, vestimenta, o_que_levar, extras
+       )
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
        RETURNING *`,
-      [ministerio_id, titulo, descricao || null, data_evento, local_evento || null, imagem_url || null]
+      [
+        ministerio_id,
+        titulo,
+        descricao || null,
+        data_evento,
+        local_evento || null,
+        imagem_url || null,
+        valor === '' || valor === undefined || valor === null ? null : valor,
+        vestimenta || null,
+        o_que_levar || null,
+        cleanExtras && cleanExtras.length ? JSON.stringify(cleanExtras) : null,
+      ]
     )
 
     return NextResponse.json({ agenda }, { status: 201 })

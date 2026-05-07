@@ -49,9 +49,13 @@ COMMENT ON COLUMN users.role IS 'Papel do usuário: admin_master, lider ou membr
 CREATE INDEX IF NOT EXISTS idx_users_login ON users(login);
 CREATE INDEX IF NOT EXISTS idx_users_role ON users(role);
 
-CREATE TRIGGER trg_users_updated_at
-  BEFORE UPDATE ON users
-  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'trg_users_updated_at') THEN
+    CREATE TRIGGER trg_users_updated_at
+      BEFORE UPDATE ON users
+      FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+  END IF;
+END $$;
 
 -- ============================================================
 -- Tabela: ministerios
@@ -75,9 +79,13 @@ COMMENT ON COLUMN ministerios.imagem_capa IS 'URL da imagem de capa do ministér
 CREATE INDEX IF NOT EXISTS idx_ministerios_slug ON ministerios(slug);
 CREATE INDEX IF NOT EXISTS idx_ministerios_ativo ON ministerios(ativo);
 
-CREATE TRIGGER trg_ministerios_updated_at
-  BEFORE UPDATE ON ministerios
-  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'trg_ministerios_updated_at') THEN
+    CREATE TRIGGER trg_ministerios_updated_at
+      BEFORE UPDATE ON ministerios
+      FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+  END IF;
+END $$;
 
 -- ============================================================
 -- Tabela: agendas
@@ -102,9 +110,58 @@ COMMENT ON COLUMN agendas.data_evento IS 'Data e hora do evento com timezone';
 CREATE INDEX IF NOT EXISTS idx_agendas_ministerio_id ON agendas(ministerio_id);
 CREATE INDEX IF NOT EXISTS idx_agendas_data_evento ON agendas(data_evento);
 
-CREATE TRIGGER trg_agendas_updated_at
-  BEFORE UPDATE ON agendas
-  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'trg_agendas_updated_at') THEN
+    CREATE TRIGGER trg_agendas_updated_at
+      BEFORE UPDATE ON agendas
+      FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+  END IF;
+END $$;
+
+-- Colunas extras para a tabela agendas (eventos com mais detalhes)
+ALTER TABLE agendas
+  ADD COLUMN IF NOT EXISTS valor          NUMERIC(10,2),
+  ADD COLUMN IF NOT EXISTS vestimenta     TEXT,
+  ADD COLUMN IF NOT EXISTS o_que_levar    TEXT,
+  ADD COLUMN IF NOT EXISTS extras         JSONB;
+
+COMMENT ON COLUMN agendas.valor IS 'Valor da inscrição/contribuição (NULL = gratuito)';
+COMMENT ON COLUMN agendas.vestimenta IS 'Roupa apropriada / dress code do evento';
+COMMENT ON COLUMN agendas.o_que_levar IS 'Itens que os participantes devem levar';
+COMMENT ON COLUMN agendas.extras IS 'Campos personalizados: [{"label":"...","valor":"..."}]';
+
+-- ============================================================
+-- Tabela: horarios_ministerios
+-- Horários fixos / reuniões recorrentes de cada ministério
+-- ============================================================
+CREATE TABLE IF NOT EXISTS horarios_ministerios (
+  id            UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  ministerio_id UUID NOT NULL REFERENCES ministerios(id) ON DELETE CASCADE,
+  titulo        VARCHAR(150) NOT NULL,
+  dia_semana    VARCHAR(20) NOT NULL,
+  horario       TIME NOT NULL,
+  local_evento  VARCHAR(300),
+  observacao    TEXT,
+  ativo         BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+COMMENT ON TABLE horarios_ministerios IS 'Horários fixos (reuniões recorrentes) de cada ministério';
+COMMENT ON COLUMN horarios_ministerios.dia_semana IS 'Segunda, Terça, Quarta, Quinta, Sexta, Sábado, Domingo';
+
+CREATE INDEX IF NOT EXISTS idx_horarios_min_id ON horarios_ministerios(ministerio_id);
+CREATE INDEX IF NOT EXISTS idx_horarios_ativo ON horarios_ministerios(ativo);
+
+DO $$ BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger WHERE tgname = 'trg_horarios_min_updated_at'
+  ) THEN
+    CREATE TRIGGER trg_horarios_min_updated_at
+      BEFORE UPDATE ON horarios_ministerios
+      FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+  END IF;
+END $$;
 
 -- ============================================================
 -- Tabela: pgms
@@ -173,6 +230,10 @@ COMMENT ON COLUMN banners.ordem IS 'Ordem de exibição no carrossel (menor prim
 CREATE INDEX IF NOT EXISTS idx_banners_ativo ON banners(ativo);
 CREATE INDEX IF NOT EXISTS idx_banners_ordem ON banners(ordem);
 
-CREATE TRIGGER trg_banners_updated_at
-  BEFORE UPDATE ON banners
-  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'trg_banners_updated_at') THEN
+    CREATE TRIGGER trg_banners_updated_at
+      BEFORE UPDATE ON banners
+      FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+  END IF;
+END $$;

@@ -20,6 +20,20 @@
   .safe-pb {
     padding-bottom: env(safe-area-inset-bottom);
   }
+  .animate-slideUp {
+    animation: slideUp 0.28s ease-out;
+  }
+}
+
+@keyframes slideUp {
+  from {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
 }
 
 @layer components {

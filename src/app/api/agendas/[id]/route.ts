@@ -55,23 +55,45 @@ export async function PUT(request: NextRequest, { params }: Params) {
     }
 
     const body = await request.json()
-    const { titulo, descricao, data_evento, local_evento, imagem_url } = body as {
+    const {
+      titulo,
+      descricao,
+      data_evento,
+      local_evento,
+      imagem_url,
+      valor,
+      vestimenta,
+      o_que_levar,
+      extras,
+    } = body as {
       titulo?: string
-      descricao?: string
+      descricao?: string | null
       data_evento?: string
-      local_evento?: string
-      imagem_url?: string
+      local_evento?: string | null
+      imagem_url?: string | null
+      valor?: number | string | null
+      vestimenta?: string | null
+      o_que_levar?: string | null
+      extras?: { label: string; valor: string }[] | null
     }
+
+    const cleanExtras = Array.isArray(extras)
+      ? extras.filter((e) => e && (e.label?.trim() || e.valor?.trim()))
+      : null
 
     const [updated] = await query<Agenda>(
       `UPDATE agendas SET
-        titulo = COALESCE($1, titulo),
-        descricao = COALESCE($2, descricao),
-        data_evento = COALESCE($3, data_evento),
-        local_evento = COALESCE($4, local_evento),
-        imagem_url = COALESCE($5, imagem_url),
-        updated_at = NOW()
-       WHERE id = $6
+        titulo       = COALESCE($1, titulo),
+        descricao    = $2,
+        data_evento  = COALESCE($3, data_evento),
+        local_evento = $4,
+        imagem_url   = $5,
+        valor        = $6,
+        vestimenta   = $7,
+        o_que_levar  = $8,
+        extras       = $9,
+        updated_at   = NOW()
+       WHERE id = $10
        RETURNING *`,
       [
         titulo ?? null,
@@ -79,6 +101,10 @@ export async function PUT(request: NextRequest, { params }: Params) {
         data_evento ?? null,
         local_evento ?? null,
         imagem_url ?? null,
+        valor === '' || valor === undefined || valor === null ? null : valor,
+        vestimenta ?? null,
+        o_que_levar ?? null,
+        cleanExtras && cleanExtras.length ? JSON.stringify(cleanExtras) : null,
         params.id,
       ]
     )
