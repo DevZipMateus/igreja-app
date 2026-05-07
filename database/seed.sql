@@ -3,7 +3,7 @@
 -- ============================================================
 -- Senha padrão: Igreja2026
 -- Hash bcrypt (rounds=12) de 'Igreja2026':
--- $2a$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewdBPj4J/9VkWmOe
+-- $2b$12$aA10Zd1zdl/Ep1vnhHcdfOV3k8raSemh/4LRu29n5hABAffAyH2Gy
 -- ============================================================
 
 -- Admin Master
@@ -12,7 +12,7 @@ VALUES (
   'Administrador Master',
   '(11) 99999-0000',
   'admin',
-  '$2a$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewdBPj4J/9VkWmOe',
+  '$2b$12$aA10Zd1zdl/Ep1vnhHcdfOV3k8raSemh/4LRu29n5hABAffAyH2Gy',
   'admin_master',
   FALSE
 )
@@ -24,7 +24,7 @@ VALUES (
   'João Silva',
   '(11) 98888-1111',
   'joao.lider',
-  '$2a$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewdBPj4J/9VkWmOe',
+  '$2b$12$aA10Zd1zdl/Ep1vnhHcdfOV3k8raSemh/4LRu29n5hABAffAyH2Gy',
   'lider',
   TRUE
 )
@@ -36,7 +36,7 @@ VALUES (
   'Maria Oliveira',
   '(11) 97777-2222',
   'maria.membro',
-  '$2a$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewdBPj4J/9VkWmOe',
+  '$2b$12$aA10Zd1zdl/Ep1vnhHcdfOV3k8raSemh/4LRu29n5hABAffAyH2Gy',
   'membro',
   TRUE
 )
