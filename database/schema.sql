@@ -36,6 +36,7 @@ CREATE TABLE IF NOT EXISTS users (
   login          VARCHAR(100) NOT NULL UNIQUE,
   senha_hash     TEXT NOT NULL,
   senha_visivel  VARCHAR(200),
+  foto_url       TEXT,
   role           user_role NOT NULL DEFAULT 'membro',
   primeiro_acesso BOOLEAN NOT NULL DEFAULT TRUE,
   created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -43,6 +44,7 @@ CREATE TABLE IF NOT EXISTS users (
 );
 
 ALTER TABLE users ADD COLUMN IF NOT EXISTS senha_visivel VARCHAR(200);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS foto_url      TEXT;
 
 COMMENT ON TABLE users IS 'Usuários do sistema: membros, líderes e administradores';
 COMMENT ON COLUMN users.login IS 'Login único do usuário (não é email obrigatoriamente)';

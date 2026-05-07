@@ -8,6 +8,7 @@ export interface User {
   role: UserRole
   primeiro_acesso: boolean
   senha_visivel?: string | null
+  foto_url?: string | null
   created_at: string
 }
 
