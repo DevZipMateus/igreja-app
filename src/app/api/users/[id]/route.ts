@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import bcrypt from 'bcryptjs'
 import { getSession } from '@/lib/auth'
 import { query, queryOne } from '@/lib/db'
+import { encrypt } from '@/lib/crypto'
+import { audit, getClientIp, isSameOrigin } from '@/lib/security'
 import type { User } from '@/types'
 
 type Params = { params: { id: string } }
@@ -31,7 +33,11 @@ export async function GET(_request: NextRequest, { params }: Params) {
 }
 
 export async function PUT(request: NextRequest, { params }: Params) {
+  const ip = getClientIp(request)
   try {
+    if (!isSameOrigin(request)) {
+      return NextResponse.json({ error: 'Requisição inválida' }, { status: 403 })
+    }
     const session = await getSession()
     if (!session || session.role !== 'admin_master') {
       return NextResponse.json({ error: 'Acesso negado' }, { status: 403 })
@@ -60,10 +66,14 @@ export async function PUT(request: NextRequest, { params }: Params) {
     }
 
     let senhaHash: string | null = null
-    let senhaPlain: string | null = null
+    let senhaPlainEncrypted: string | null = null
     if (senha && senha.trim().length >= 4) {
-      senhaPlain = senha.trim()
-      senhaHash = await bcrypt.hash(senhaPlain, 12)
+      const plain = senha.trim()
+      if (plain.length > 100) {
+        return NextResponse.json({ error: 'Senha muito longa' }, { status: 400 })
+      }
+      senhaHash = await bcrypt.hash(plain, 12)
+      senhaPlainEncrypted = encrypt(plain)
     }
 
     const [user] = await query<User>(
@@ -84,7 +94,7 @@ export async function PUT(request: NextRequest, { params }: Params) {
         login ?? null,
         role ?? null,
         senhaHash,
-        senhaPlain,
+        senhaPlainEncrypted,
         params.id,
       ]
     )
@@ -105,6 +115,21 @@ export async function PUT(request: NextRequest, { params }: Params) {
       await query('DELETE FROM lideres_ministerios WHERE user_id = $1', [params.id])
     }
 
+    await audit({
+      action: senhaHash ? 'user.update_with_password' : 'user.update',
+      user_id: session.sub,
+      user_login: session.nome,
+      target: params.id,
+      meta: {
+        changes: Object.fromEntries(
+          Object.entries({ nome_completo, telefone, login, role }).filter(
+            ([, v]) => v !== undefined && v !== null
+          )
+        ),
+      },
+      ip,
+    })
+
     return NextResponse.json({ user })
   } catch (err: unknown) {
     if (
@@ -121,7 +146,11 @@ export async function PUT(request: NextRequest, { params }: Params) {
 }
 
 export async function DELETE(_request: NextRequest, { params }: Params) {
+  const ip = getClientIp(_request)
   try {
+    if (!isSameOrigin(_request)) {
+      return NextResponse.json({ error: 'Requisição inválida' }, { status: 403 })
+    }
     const session = await getSession()
     if (!session || session.role !== 'admin_master') {
       return NextResponse.json({ error: 'Acesso negado' }, { status: 403 })
@@ -141,6 +170,14 @@ export async function DELETE(_request: NextRequest, { params }: Params) {
     }
 
     await query('DELETE FROM users WHERE id = $1', [params.id])
+
+    await audit({
+      action: 'user.delete',
+      user_id: session.sub,
+      user_login: session.nome,
+      target: params.id,
+      ip,
+    })
 
     return NextResponse.json({ message: 'Usuário excluído com sucesso' })
   } catch (err) {

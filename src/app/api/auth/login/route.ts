@@ -2,17 +2,47 @@ import { NextRequest, NextResponse } from 'next/server'
 import bcrypt from 'bcryptjs'
 import { queryOne } from '@/lib/db'
 import { signToken } from '@/lib/auth'
+import {
+  audit,
+  checkLoginRateLimit,
+  getClientIp,
+  isSameOrigin,
+  recordLoginAttempt,
+} from '@/lib/security'
 import type { User } from '@/types'
 
 export async function POST(request: NextRequest) {
+  const ip = getClientIp(request)
+
   try {
-    const body = await request.json()
+    if (!isSameOrigin(request)) {
+      return NextResponse.json({ error: 'Requisição inválida' }, { status: 403 })
+    }
+
+    const body = await request.json().catch(() => ({}))
     const { login, senha } = body as { login?: string; senha?: string }
 
-    if (!login || !senha) {
+    if (!login || !senha || typeof login !== 'string' || typeof senha !== 'string') {
       return NextResponse.json(
         { error: 'Login e senha são obrigatórios' },
         { status: 400 }
+      )
+    }
+    if (login.length > 100 || senha.length > 200) {
+      return NextResponse.json({ error: 'Dados inválidos' }, { status: 400 })
+    }
+
+    // Rate limit anti-brute-force
+    const limit = await checkLoginRateLimit(ip, login)
+    if (limit.blocked) {
+      const minutos = Math.ceil((limit.remainingSeconds || 60) / 60)
+      return NextResponse.json(
+        {
+          error: `Muitas tentativas. Tente novamente em ${minutos} ${
+            minutos === 1 ? 'minuto' : 'minutos'
+          }.`,
+        },
+        { status: 429 }
       )
     }
 
@@ -22,6 +52,8 @@ export async function POST(request: NextRequest) {
     )
 
     if (!user) {
+      await recordLoginAttempt(ip, login, false)
+      // resposta genérica para não vazar enum de logins
       return NextResponse.json(
         { error: 'Login ou senha inválidos' },
         { status: 401 }
@@ -30,11 +62,26 @@ export async function POST(request: NextRequest) {
 
     const senhaCorreta = await bcrypt.compare(senha, user.senha_hash)
     if (!senhaCorreta) {
+      await recordLoginAttempt(ip, login, false)
+      await audit({
+        action: 'login.fail',
+        user_id: user.id,
+        user_login: user.login,
+        ip,
+      })
       return NextResponse.json(
         { error: 'Login ou senha inválidos' },
         { status: 401 }
       )
     }
+
+    await recordLoginAttempt(ip, login, true)
+    await audit({
+      action: 'login.success',
+      user_id: user.id,
+      user_login: user.login,
+      ip,
+    })
 
     const token = await signToken({
       sub: user.id,
@@ -58,7 +105,7 @@ export async function POST(request: NextRequest) {
     response.cookies.set('auth_token', token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
+      sameSite: 'strict',
       maxAge: 60 * 60 * 24 * 7, // 7 dias
       path: '/',
     })

@@ -233,6 +233,39 @@ COMMENT ON COLUMN banners.ordem IS 'Ordem de exibição no carrossel (menor prim
 CREATE INDEX IF NOT EXISTS idx_banners_ativo ON banners(ativo);
 CREATE INDEX IF NOT EXISTS idx_banners_ordem ON banners(ordem);
 
+-- ============================================================
+-- Tabela: login_attempts
+-- Registra tentativas de login para rate limiting
+-- ============================================================
+CREATE TABLE IF NOT EXISTS login_attempts (
+  id         BIGSERIAL PRIMARY KEY,
+  ip         VARCHAR(64) NOT NULL,
+  login      VARCHAR(100),
+  sucesso    BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_login_attempts_ip_ts ON login_attempts(ip, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_login_attempts_login_ts ON login_attempts(login, created_at DESC);
+
+-- ============================================================
+-- Tabela: audit_log
+-- Registra ações sensíveis (login, criação/edição/exclusão de usuário, etc.)
+-- ============================================================
+CREATE TABLE IF NOT EXISTS audit_log (
+  id         BIGSERIAL PRIMARY KEY,
+  user_id    UUID,
+  user_login VARCHAR(100),
+  action     VARCHAR(50) NOT NULL,
+  target     VARCHAR(200),
+  meta       JSONB,
+  ip         VARCHAR(64),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_audit_user_ts ON audit_log(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_audit_action_ts ON audit_log(action, created_at DESC);
+
 DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'trg_banners_updated_at') THEN
     CREATE TRIGGER trg_banners_updated_at

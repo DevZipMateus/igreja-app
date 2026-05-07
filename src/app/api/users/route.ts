@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import bcrypt from 'bcryptjs'
 import { getSession } from '@/lib/auth'
 import { query } from '@/lib/db'
+import { encrypt, decrypt } from '@/lib/crypto'
+import { audit, getClientIp, isSameOrigin } from '@/lib/security'
 import type { User } from '@/types'
 
 export async function GET() {
@@ -17,7 +19,13 @@ export async function GET() {
        ORDER BY created_at DESC`
     )
 
-    return NextResponse.json({ users })
+    // Decripta senha_visivel ao retornar
+    const decrypted = users.map((u) => ({
+      ...u,
+      senha_visivel: decrypt(u.senha_visivel),
+    }))
+
+    return NextResponse.json({ users: decrypted })
   } catch (err) {
     console.error('Erro ao buscar usuários:', err)
     return NextResponse.json({ error: 'Erro interno do servidor' }, { status: 500 })
@@ -25,7 +33,12 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  const ip = getClientIp(request)
   try {
+    if (!isSameOrigin(request)) {
+      return NextResponse.json({ error: 'Requisição inválida' }, { status: 403 })
+    }
+
     const session = await getSession()
     if (!session || session.role !== 'admin_master') {
       return NextResponse.json({ error: 'Acesso negado' }, { status: 403 })
@@ -60,6 +73,9 @@ export async function POST(request: NextRequest) {
 
     const senhaPlaintext =
       senha && senha.trim().length >= 4 ? senha.trim() : 'Igreja2026'
+    if (senhaPlaintext.length < 4 || senhaPlaintext.length > 100) {
+      return NextResponse.json({ error: 'Senha inválida' }, { status: 400 })
+    }
     const senhaHash = await bcrypt.hash(senhaPlaintext, 12)
     // Se admin definiu uma senha personalizada, não força primeiro acesso (já está pronta para uso)
     const primeiroAcesso = !senha || senha.trim().length < 4
@@ -74,11 +90,20 @@ export async function POST(request: NextRequest) {
         telefone || null,
         login.trim().toLowerCase(),
         senhaHash,
-        senhaPlaintext,
+        encrypt(senhaPlaintext),
         role,
         primeiroAcesso,
       ]
     )
+
+    await audit({
+      action: 'user.create',
+      user_id: session.sub,
+      user_login: session.nome,
+      target: user.id,
+      meta: { login: user.login, role: user.role },
+      ip,
+    })
 
     return NextResponse.json({ user }, { status: 201 })
   } catch (err: unknown) {

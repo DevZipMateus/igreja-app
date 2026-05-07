@@ -2,28 +2,39 @@ services:
   postgres:
     image: postgres:16-alpine
     container_name: igreja_postgres
+    restart: unless-stopped
     environment:
-      POSTGRES_DB: igreja_db
-      POSTGRES_USER: igreja_user
-      POSTGRES_PASSWORD: igreja_pass
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    # Expor porta apenas no localhost (não na internet)
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./database/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql
       - ./database/seed.sql:/docker-entrypoint-initdb.d/02_seed.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   app:
     build: .
     container_name: igreja_app
+    restart: unless-stopped
     environment:
-      DATABASE_URL: postgresql://igreja_user:igreja_pass@postgres:5432/igreja_db
-      JWT_SECRET: troque-esta-chave-em-producao
-      NODE_ENV: production
+      DATABASE_URL: ${DATABASE_URL}
+      JWT_SECRET: ${JWT_SECRET}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY}
+      NODE_ENV: ${NODE_ENV:-production}
+      NEXT_PUBLIC_APP_NAME: ${NEXT_PUBLIC_APP_NAME:-Sistema Igreja}
     ports:
       - "3000:3000"
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
     volumes:
       - uploads_data:/app/public/uploads
 
