@@ -264,10 +264,13 @@ CREATE TABLE IF NOT EXISTS pagina_sobre (
   facebook    VARCHAR(150),
   youtube     VARCHAR(150),
   imagem_url  TEXT,
+  galeria     TEXT[] NOT NULL DEFAULT '{}'::TEXT[],
   created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   CONSTRAINT pagina_sobre_singleton CHECK (id = 1)
 );
+
+ALTER TABLE pagina_sobre ADD COLUMN IF NOT EXISTS galeria TEXT[] NOT NULL DEFAULT '{}'::TEXT[];
 
 -- Garante que existe sempre 1 registro
 INSERT INTO pagina_sobre (id, titulo) VALUES (1, 'Sobre a Igreja') ON CONFLICT (id) DO NOTHING;

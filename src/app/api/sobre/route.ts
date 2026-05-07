@@ -48,7 +48,12 @@ export async function PUT(request: NextRequest) {
       facebook,
       youtube,
       imagem_url,
+      galeria,
     } = body as Partial<PaginaSobre>
+
+    const galeriaArray = Array.isArray(galeria)
+      ? galeria.filter((u) => typeof u === 'string' && u.trim().length > 0)
+      : null
 
     const [pagina] = await query<PaginaSobre>(
       `UPDATE pagina_sobre SET
@@ -65,6 +70,7 @@ export async function PUT(request: NextRequest) {
         facebook = $11,
         youtube = $12,
         imagem_url = $13,
+        galeria = COALESCE($14, galeria),
         updated_at = NOW()
        WHERE id = 1
        RETURNING *`,
@@ -82,6 +88,7 @@ export async function PUT(request: NextRequest) {
         facebook ?? null,
         youtube ?? null,
         imagem_url ?? null,
+        galeriaArray,
       ]
     )
 

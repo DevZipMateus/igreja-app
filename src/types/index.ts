@@ -97,6 +97,7 @@ export interface PaginaSobre {
   facebook: string | null
   youtube: string | null
   imagem_url: string | null
+  galeria: string[]
   created_at: string
   updated_at: string
 }

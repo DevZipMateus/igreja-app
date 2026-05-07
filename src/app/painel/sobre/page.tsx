@@ -1,8 +1,9 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import { Save, Check, Info } from 'lucide-react'
+import { Save, Check, Info, Images } from 'lucide-react'
 import ImageUpload from '@/components/ImageUpload'
+import GaleriaUpload from '@/components/GaleriaUpload'
 import type { PaginaSobre } from '@/types'
 
 const empty: Partial<PaginaSobre> = {
@@ -19,6 +20,7 @@ const empty: Partial<PaginaSobre> = {
   facebook: '',
   youtube: '',
   imagem_url: '',
+  galeria: [],
 }
 
 export default function SobreAdminPage() {
@@ -135,6 +137,22 @@ export default function SobreAdminPage() {
             onUploadingChange={setUploading}
             aspectRatio="wide"
             helperText="Aparece no topo da página /sobre. Recomendado: imagem horizontal."
+          />
+        </div>
+
+        <div className="card p-4 sm:p-5 space-y-3">
+          <div className="flex items-center gap-2">
+            <Images className="w-5 h-5 text-primary-700" />
+            <h2 className="font-bold text-slate-800">Galeria de fotos</h2>
+          </div>
+          <p className="text-xs text-slate-500">
+            Aparece como carrossel automático (3 segundos) na página &quot;Sobre&quot;. Toque
+            em uma foto pra expandir. Use as setas para reordenar.
+          </p>
+          <GaleriaUpload
+            value={form.galeria || []}
+            onChange={(urls) => setForm((p) => ({ ...p, galeria: urls }))}
+            onUploadingChange={setUploading}
           />
         </div>
 

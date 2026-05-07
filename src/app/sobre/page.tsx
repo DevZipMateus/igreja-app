@@ -16,6 +16,7 @@ import {
 import { queryOne } from '@/lib/db'
 import { getSession } from '@/lib/auth'
 import HomeHeader from '@/components/HomeHeader'
+import SobreGaleriaCarousel from '@/components/SobreGaleriaCarousel'
 import type { PaginaSobre } from '@/types'
 
 export const metadata = {
@@ -93,6 +94,10 @@ export default async function SobrePage() {
             <Bloco titulo="Nossa história" icon={<Clock className="w-5 h-5" />}>
               <p className="whitespace-pre-line">{pagina.historia}</p>
             </Bloco>
+          )}
+
+          {pagina?.galeria && pagina.galeria.length > 0 && (
+            <SobreGaleriaCarousel imagens={pagina.galeria} />
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
