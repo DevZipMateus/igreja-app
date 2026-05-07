@@ -1,4 +1,5 @@
-import { Church } from 'lucide-react'
+import Link from 'next/link'
+import { Church, BookOpen } from 'lucide-react'
 import { query } from '@/lib/db'
 import { getSession } from '@/lib/auth'
 import MinisterioCard from '@/components/MinisterioCard'
@@ -26,18 +27,37 @@ export default async function HomePage() {
       <BannerCarousel banners={banners} />
 
       <main className="flex-1 px-4 py-5">
-        {ministerios.length > 0 ? (
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3 lg:grid-cols-4">
-            {ministerios.map((m) => (
-              <MinisterioCard key={m.id} ministerio={m} />
-            ))}
-          </div>
-        ) : (
-          <div className="text-center py-16 text-slate-400">
-            <Church className="w-14 h-14 mx-auto mb-4 opacity-30" />
-            <p className="text-base font-medium">Nenhum ministério cadastrado ainda</p>
-          </div>
-        )}
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3 lg:grid-cols-4">
+          {ministerios.map((m) => (
+            <MinisterioCard key={m.id} ministerio={m} />
+          ))}
+
+          {/* Card especial PGMs (sempre presente) */}
+          <Link
+            href="/pgms"
+            className="group block rounded-2xl overflow-hidden shadow-sm border border-slate-100 bg-white active:scale-[0.97] transition-transform"
+          >
+            <div className="relative aspect-square overflow-hidden bg-gradient-to-br from-primary-700 via-primary-800 to-primary-900 flex flex-col items-center justify-center p-3 text-white">
+              <BookOpen className="w-10 h-10 mb-2 text-gold-300 group-hover:scale-110 transition-transform" />
+              <p className="font-bold text-base sm:text-lg leading-tight text-center drop-shadow">
+                PGMs
+              </p>
+              <p className="text-[10px] uppercase tracking-wide text-primary-200 mt-0.5">
+                Pequenos Grupos
+              </p>
+              <span className="absolute top-2 right-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gold-500/90 text-[10px] font-bold text-white">
+                Membros
+              </span>
+            </div>
+          </Link>
+
+          {ministerios.length === 0 && (
+            <div className="col-span-2 sm:col-span-3 lg:col-span-4 text-center py-12 text-slate-400">
+              <Church className="w-14 h-14 mx-auto mb-3 opacity-30" />
+              <p className="text-base font-medium">Nenhum ministério cadastrado ainda</p>
+            </div>
+          )}
+        </div>
       </main>
     </div>
   )

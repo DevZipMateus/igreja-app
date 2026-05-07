@@ -7,6 +7,7 @@ export interface User {
   login: string
   role: UserRole
   primeiro_acesso: boolean
+  senha_visivel?: string | null
   created_at: string
 }
 

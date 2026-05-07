@@ -1,12 +1,12 @@
 'use client'
 
 import { useState } from 'react'
-import { Info } from 'lucide-react'
+import { Info, Eye, EyeOff, KeyRound } from 'lucide-react'
 import type { User, UserRole } from '@/types'
 
 interface UserFormProps {
   user?: Partial<User>
-  onSubmit: (data: Partial<User>) => Promise<void>
+  onSubmit: (data: Partial<User> & { senha?: string }) => Promise<void>
   onCancel: () => void
   loading?: boolean
 }
@@ -23,32 +23,44 @@ export default function UserForm({ user, onSubmit, onCancel, loading }: UserForm
     telefone: user?.telefone || '',
     login: user?.login || '',
     role: user?.role || ('membro' as UserRole),
+    senha: user?.senha_visivel || '',
   })
+  const [showSenha, setShowSenha] = useState(false)
+  const [resetSenha, setResetSenha] = useState(false)
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+  ) => {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }))
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    await onSubmit(form)
+    const payload: Partial<User> & { senha?: string } = {
+      nome_completo: form.nome_completo,
+      telefone: form.telefone,
+      login: form.login,
+      role: form.role,
+    }
+    // No create, sempre envia senha (se vazia → backend usa Igreja2026 padrão)
+    // No edit, só envia se admin alterou
+    if (!isEditing) {
+      payload.senha = form.senha
+    } else if (resetSenha && form.senha) {
+      payload.senha = form.senha
+    }
+    await onSubmit(payload)
   }
 
   const isEditing = !!user?.id
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      {!isEditing && (
-        <div className="flex items-start gap-2 bg-blue-50 text-blue-700 rounded-lg p-3 text-sm">
-          <Info className="w-4 h-4 mt-0.5 flex-shrink-0" />
-          <span>
-            A senha padrão do novo usuário será <strong>Igreja2026</strong>. Ele será solicitado a trocar no primeiro acesso.
-          </span>
-        </div>
-      )}
-
       <div>
-        <label className="block text-sm font-medium text-slate-700 mb-1" htmlFor="nome_completo">
+        <label
+          className="block text-sm font-medium text-slate-700 mb-1"
+          htmlFor="nome_completo"
+        >
           Nome completo *
         </label>
         <input
@@ -97,6 +109,94 @@ export default function UserForm({ user, onSubmit, onCancel, loading }: UserForm
           <p className="text-xs text-slate-400 mt-1">O login não pode ser alterado</p>
         )}
       </div>
+
+      {/* Senha */}
+      {!isEditing ? (
+        <div>
+          <label className="block text-sm font-medium text-slate-700 mb-1" htmlFor="senha">
+            Senha {form.senha ? '*' : '(opcional)'}
+          </label>
+          <div className="relative">
+            <input
+              id="senha"
+              name="senha"
+              type={showSenha ? 'text' : 'password'}
+              value={form.senha}
+              onChange={handleChange}
+              minLength={4}
+              className="input-field pr-10"
+              placeholder="Mínimo 4 caracteres"
+              autoComplete="new-password"
+            />
+            <button
+              type="button"
+              onClick={() => setShowSenha((v) => !v)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+              aria-label={showSenha ? 'Ocultar senha' : 'Mostrar senha'}
+            >
+              {showSenha ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            </button>
+          </div>
+          <p className="text-xs text-slate-500 mt-1 flex items-start gap-1">
+            <Info className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
+            {form.senha
+              ? 'O membro poderá entrar com essa senha imediatamente.'
+              : 'Se vazia, será usada a senha padrão Igreja2026 (membro deverá trocá-la no 1º acesso).'}
+          </p>
+        </div>
+      ) : (
+        <div>
+          <label className="block text-sm font-medium text-slate-700 mb-1">
+            <KeyRound className="w-4 h-4 inline mr-1 -mt-0.5" />
+            Senha atual
+          </label>
+          <div className="relative">
+            <input
+              type={showSenha ? 'text' : 'password'}
+              value={form.senha}
+              onChange={(e) => setForm((p) => ({ ...p, senha: e.target.value }))}
+              disabled={!resetSenha}
+              minLength={4}
+              className="input-field pr-20 font-mono"
+              placeholder="(senha não disponível)"
+            />
+            <button
+              type="button"
+              onClick={() => setShowSenha((v) => !v)}
+              className="absolute right-10 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+              aria-label="Mostrar/ocultar senha"
+            >
+              {showSenha ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            </button>
+          </div>
+
+          {!resetSenha ? (
+            <button
+              type="button"
+              onClick={() => setResetSenha(true)}
+              className="text-xs text-primary-700 hover:text-primary-800 font-semibold mt-2"
+            >
+              Definir nova senha →
+            </button>
+          ) : (
+            <div className="flex gap-2 mt-2">
+              <p className="text-xs text-amber-600 font-medium flex-1">
+                A senha será atualizada ao salvar.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setResetSenha(false)
+                  setForm((p) => ({ ...p, senha: user?.senha_visivel || '' }))
+                }}
+                className="text-xs text-slate-500 hover:text-slate-700"
+              >
+                Cancelar
+              </button>
+            </div>
+          )}
+        </div>
+      )}
 
       <div>
         <label className="block text-sm font-medium text-slate-700 mb-1" htmlFor="role">

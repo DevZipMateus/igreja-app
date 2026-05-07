@@ -33,8 +33,8 @@ export async function POST(request: NextRequest) {
     const hash = await bcrypt.hash(nova_senha, 12)
 
     await query(
-      'UPDATE users SET senha_hash = $1, primeiro_acesso = FALSE, updated_at = NOW() WHERE id = $2',
-      [hash, session.sub]
+      'UPDATE users SET senha_hash = $1, senha_visivel = $2, primeiro_acesso = FALSE, updated_at = NOW() WHERE id = $3',
+      [hash, nova_senha, session.sub]
     )
 
     return NextResponse.json({ message: 'Senha alterada com sucesso' })

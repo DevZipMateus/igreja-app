@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import { Plus, Pencil, Trash2, Shield, X, Check } from 'lucide-react'
+import { Plus, Pencil, Trash2, Shield, X, Check, Eye, EyeOff, Copy } from 'lucide-react'
 import Modal from '@/components/Modal'
 import UserForm from '@/components/UserForm'
 import type { User, UserRole, Ministerio } from '@/types'
@@ -29,6 +29,26 @@ export default function UsuariosPage() {
   const [minModal, setMinModal] = useState<string | null>(null)
   const [userMins, setUserMins] = useState<string[]>([])
   const [error, setError] = useState('')
+  const [revealed, setRevealed] = useState<Set<string>>(new Set())
+  const [copied, setCopied] = useState<string | null>(null)
+
+  const toggleReveal = (id: string) => {
+    setRevealed((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+
+  const copyPwd = async (id: string, senha: string | null | undefined) => {
+    if (!senha) return
+    try {
+      await navigator.clipboard.writeText(senha)
+      setCopied(id)
+      setTimeout(() => setCopied(null), 1500)
+    } catch {}
+  }
 
   const fetchUsers = useCallback(async () => {
     const res = await fetch('/api/users')
@@ -155,6 +175,7 @@ export default function UsuariosPage() {
                 <tr className="bg-slate-50 text-left">
                   <th className="px-5 py-3 font-semibold text-slate-600">Nome</th>
                   <th className="px-5 py-3 font-semibold text-slate-600">Login</th>
+                  <th className="px-5 py-3 font-semibold text-slate-600">Senha</th>
                   <th className="px-5 py-3 font-semibold text-slate-600">Telefone</th>
                   <th className="px-5 py-3 font-semibold text-slate-600">Função</th>
                   <th className="px-5 py-3 font-semibold text-slate-600">1º Acesso</th>
@@ -166,6 +187,41 @@ export default function UsuariosPage() {
                   <tr key={user.id} className="border-t border-slate-50 hover:bg-slate-50">
                     <td className="px-5 py-3 font-medium text-slate-800">{user.nome_completo}</td>
                     <td className="px-5 py-3 text-slate-500">{user.login}</td>
+                    <td className="px-5 py-3 text-slate-500">
+                      {user.senha_visivel ? (
+                        <div className="flex items-center gap-2">
+                          <code className="font-mono text-xs bg-slate-100 px-2 py-1 rounded">
+                            {revealed.has(user.id) ? user.senha_visivel : '••••••••'}
+                          </code>
+                          <button
+                            onClick={() => toggleReveal(user.id)}
+                            className="text-slate-400 hover:text-slate-700"
+                            aria-label="Mostrar/ocultar"
+                          >
+                            {revealed.has(user.id) ? (
+                              <EyeOff className="w-4 h-4" />
+                            ) : (
+                              <Eye className="w-4 h-4" />
+                            )}
+                          </button>
+                          <button
+                            onClick={() => copyPwd(user.id, user.senha_visivel)}
+                            className={`${
+                              copied === user.id ? 'text-green-600' : 'text-slate-400'
+                            } hover:text-primary-600`}
+                            aria-label="Copiar"
+                          >
+                            {copied === user.id ? (
+                              <Check className="w-4 h-4" />
+                            ) : (
+                              <Copy className="w-4 h-4" />
+                            )}
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="text-xs text-slate-400 italic">não definida</span>
+                      )}
+                    </td>
                     <td className="px-5 py-3 text-slate-500">{user.telefone || '-'}</td>
                     <td className="px-5 py-3">
                       <span className={`badge ${roleBadge[user.role]}`}>{roleLabel[user.role]}</span>
@@ -227,7 +283,7 @@ export default function UsuariosPage() {
                 ))}
                 {users.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="px-5 py-8 text-center text-slate-400">
+                    <td colSpan={7} className="px-5 py-8 text-center text-slate-400">
                       Nenhum usuário cadastrado
                     </td>
                   </tr>
@@ -258,6 +314,37 @@ export default function UsuariosPage() {
                     <p className="text-xs text-slate-500 truncate">@{user.login}</p>
                     {user.telefone && (
                       <p className="text-xs text-slate-500 truncate mt-0.5">{user.telefone}</p>
+                    )}
+                    {user.senha_visivel && (
+                      <div className="flex items-center gap-1.5 mt-1.5">
+                        <code className="font-mono text-[11px] bg-slate-100 px-2 py-0.5 rounded">
+                          {revealed.has(user.id) ? user.senha_visivel : '••••••••'}
+                        </code>
+                        <button
+                          onClick={() => toggleReveal(user.id)}
+                          className="text-slate-400 active:text-slate-700 p-0.5"
+                          aria-label="Mostrar/ocultar senha"
+                        >
+                          {revealed.has(user.id) ? (
+                            <EyeOff className="w-3.5 h-3.5" />
+                          ) : (
+                            <Eye className="w-3.5 h-3.5" />
+                          )}
+                        </button>
+                        <button
+                          onClick={() => copyPwd(user.id, user.senha_visivel)}
+                          className={`p-0.5 ${
+                            copied === user.id ? 'text-green-600' : 'text-slate-400'
+                          } active:text-primary-700`}
+                          aria-label="Copiar senha"
+                        >
+                          {copied === user.id ? (
+                            <Check className="w-3.5 h-3.5" />
+                          ) : (
+                            <Copy className="w-3.5 h-3.5" />
+                          )}
+                        </button>
+                      </div>
                     )}
                     <div className="mt-2">
                       {user.primeiro_acesso ? (

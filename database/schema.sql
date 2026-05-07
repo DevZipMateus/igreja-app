@@ -35,11 +35,14 @@ CREATE TABLE IF NOT EXISTS users (
   telefone       VARCHAR(20),
   login          VARCHAR(100) NOT NULL UNIQUE,
   senha_hash     TEXT NOT NULL,
+  senha_visivel  VARCHAR(200),
   role           user_role NOT NULL DEFAULT 'membro',
   primeiro_acesso BOOLEAN NOT NULL DEFAULT TRUE,
   created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at     TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE users ADD COLUMN IF NOT EXISTS senha_visivel VARCHAR(200);
 
 COMMENT ON TABLE users IS 'Usuários do sistema: membros, líderes e administradores';
 COMMENT ON COLUMN users.login IS 'Login único do usuário (não é email obrigatoriamente)';

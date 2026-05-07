@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { Church, Eye, EyeOff, LogIn } from 'lucide-react'
+import { Church, Eye, EyeOff, LogIn, MessageCircle } from 'lucide-react'
 
 export default function LoginPage() {
   const router = useRouter()
@@ -145,6 +145,16 @@ export default function LoginPage() {
             </button>
           </form>
         </div>
+
+        <a
+          href="https://wa.me/555597046505?text=Ol%C3%A1%2C%20gostaria%20de%20solicitar%20um%20login%20de%20membro%20do%20app%20da%20igreja."
+          target="_blank"
+          rel="noopener"
+          className="mt-4 flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-600 active:bg-emerald-700 text-white font-semibold rounded-xl py-3 px-4 shadow-lg transition-colors"
+        >
+          <MessageCircle className="w-5 h-5" />
+          <span className="text-sm">Não tem login? Solicite no WhatsApp</span>
+        </a>
 
         <div className="text-center mt-4">
           <Link href="/" className="text-primary-200 hover:text-white text-sm transition-colors">

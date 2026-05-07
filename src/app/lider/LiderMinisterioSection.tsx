@@ -14,6 +14,7 @@ import {
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import Modal from '@/components/Modal'
+import ImageUpload from '@/components/ImageUpload'
 import type { Ministerio, Agenda, HorarioMinisterio, ExtraField } from '@/types'
 
 const DIAS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo']
@@ -556,19 +557,13 @@ export default function LiderMinisterioSection({ ministerio, agendas: initialAge
               placeholder="Detalhes do evento, programação..."
             />
           </div>
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
-              URL da imagem (opcional)
-            </label>
-            <input
-              name="imagem_url"
-              type="url"
-              value={agendaForm.imagem_url}
-              onChange={handleAgendaChange}
-              className="input-field"
-              placeholder="https://..."
-            />
-          </div>
+          <ImageUpload
+            label="Imagem do evento (opcional)"
+            value={agendaForm.imagem_url}
+            onChange={(url) => setAgendaForm((p) => ({ ...p, imagem_url: url }))}
+            aspectRatio="video"
+            helperText="Aparece em destaque no modal de detalhes"
+          />
 
           {/* Campos extras */}
           <div className="border-t border-slate-100 pt-4">

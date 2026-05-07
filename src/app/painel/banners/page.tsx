@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { Plus, Pencil, Trash2, X, Check, ToggleLeft, ToggleRight, Image as ImageIcon } from 'lucide-react'
 import Modal from '@/components/Modal'
+import ImageUpload from '@/components/ImageUpload'
 import type { Banner } from '@/types'
 
 interface BannerForm {
@@ -240,19 +241,13 @@ export default function BannersPage() {
               placeholder="Texto curto exibido sobre o banner..."
             />
           </div>
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">URL da imagem *</label>
-            <input
-              name="imagem_url"
-              type="url"
-              value={form.imagem_url}
-              onChange={handleChange}
-              required
-              className="input-field"
-              placeholder="https://..."
-            />
-            <p className="text-xs text-slate-400 mt-1">Recomendado: imagem horizontal (16:6 ou 16:9)</p>
-          </div>
+          <ImageUpload
+            label="Imagem do banner *"
+            value={form.imagem_url}
+            onChange={(url) => setForm((p) => ({ ...p, imagem_url: url }))}
+            aspectRatio="video"
+            helperText="Recomendado: imagem horizontal 16:9"
+          />
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">
               Link de destino (opcional)

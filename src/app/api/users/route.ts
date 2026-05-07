@@ -11,8 +11,8 @@ export async function GET() {
       return NextResponse.json({ error: 'Acesso negado' }, { status: 403 })
     }
 
-    const users = await query<User>(
-      `SELECT id, nome_completo, telefone, login, role, primeiro_acesso, created_at
+    const users = await query<User & { senha_visivel: string | null }>(
+      `SELECT id, nome_completo, telefone, login, role, primeiro_acesso, senha_visivel, created_at
        FROM users
        ORDER BY created_at DESC`
     )
@@ -32,11 +32,18 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json()
-    const { nome_completo, telefone, login, role = 'membro' } = body as {
+    const {
+      nome_completo,
+      telefone,
+      login,
+      role = 'membro',
+      senha,
+    } = body as {
       nome_completo?: string
       telefone?: string
       login?: string
       role?: string
+      senha?: string
     }
 
     if (!nome_completo || !login) {
@@ -51,14 +58,26 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Role inválida' }, { status: 400 })
     }
 
-    // Senha padrão: Igreja2026
-    const senhaHash = await bcrypt.hash('Igreja2026', 12)
+    const senhaPlaintext =
+      senha && senha.trim().length >= 4 ? senha.trim() : 'Igreja2026'
+    const senhaHash = await bcrypt.hash(senhaPlaintext, 12)
+    // Se admin definiu uma senha personalizada, não força primeiro acesso (já está pronta para uso)
+    const primeiroAcesso = !senha || senha.trim().length < 4
 
     const [user] = await query<User>(
-      `INSERT INTO users (nome_completo, telefone, login, senha_hash, role, primeiro_acesso)
-       VALUES ($1, $2, $3, $4, $5, TRUE)
-       RETURNING id, nome_completo, telefone, login, role, primeiro_acesso, created_at`,
-      [nome_completo, telefone || null, login.trim().toLowerCase(), senhaHash, role]
+      `INSERT INTO users
+        (nome_completo, telefone, login, senha_hash, senha_visivel, role, primeiro_acesso)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
+       RETURNING id, nome_completo, telefone, login, role, primeiro_acesso, senha_visivel, created_at`,
+      [
+        nome_completo,
+        telefone || null,
+        login.trim().toLowerCase(),
+        senhaHash,
+        senhaPlaintext,
+        role,
+        primeiroAcesso,
+      ]
     )
 
     return NextResponse.json({ user }, { status: 201 })

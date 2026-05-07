@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { Plus, Pencil, Trash2, X, Check, ToggleLeft, ToggleRight } from 'lucide-react'
 import Modal from '@/components/Modal'
+import ImageUpload from '@/components/ImageUpload'
 import type { Ministerio } from '@/types'
 
 interface MinisterioForm {
@@ -234,17 +235,13 @@ export default function MinisteriosPage() {
               placeholder="Breve descrição do ministério..."
             />
           </div>
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">URL da imagem de capa</label>
-            <input
-              name="imagem_capa"
-              type="url"
-              value={form.imagem_capa}
-              onChange={handleChange}
-              className="input-field"
-              placeholder="https://..."
-            />
-          </div>
+          <ImageUpload
+            label="Imagem de capa"
+            value={form.imagem_capa}
+            onChange={(url) => setForm((p) => ({ ...p, imagem_capa: url }))}
+            aspectRatio="square"
+            helperText="Aparece no card do ministério na home"
+          />
           <label className="flex items-center gap-2 cursor-pointer">
             <input
               name="ativo"

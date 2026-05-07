@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import bcrypt from 'bcryptjs'
 import { getSession } from '@/lib/auth'
 import { query, queryOne } from '@/lib/db'
 import type { User } from '@/types'
@@ -42,12 +43,13 @@ export async function PUT(request: NextRequest, { params }: Params) {
     }
 
     const body = await request.json()
-    const { nome_completo, telefone, login, role, ministerios } = body as {
+    const { nome_completo, telefone, login, role, ministerios, senha } = body as {
       nome_completo?: string
       telefone?: string
       login?: string
       role?: string
       ministerios?: string[]
+      senha?: string
     }
 
     if (role) {
@@ -57,16 +59,34 @@ export async function PUT(request: NextRequest, { params }: Params) {
       }
     }
 
+    let senhaHash: string | null = null
+    let senhaPlain: string | null = null
+    if (senha && senha.trim().length >= 4) {
+      senhaPlain = senha.trim()
+      senhaHash = await bcrypt.hash(senhaPlain, 12)
+    }
+
     const [user] = await query<User>(
       `UPDATE users SET
-        nome_completo = COALESCE($1, nome_completo),
-        telefone = COALESCE($2, telefone),
-        login = COALESCE($3, login),
-        role = COALESCE($4::user_role, role),
-        updated_at = NOW()
-       WHERE id = $5
-       RETURNING id, nome_completo, telefone, login, role, primeiro_acesso, created_at`,
-      [nome_completo ?? null, telefone ?? null, login ?? null, role ?? null, params.id]
+        nome_completo  = COALESCE($1, nome_completo),
+        telefone       = COALESCE($2, telefone),
+        login          = COALESCE($3, login),
+        role           = COALESCE($4::user_role, role),
+        senha_hash     = COALESCE($5, senha_hash),
+        senha_visivel  = COALESCE($6, senha_visivel),
+        primeiro_acesso = CASE WHEN $5 IS NOT NULL THEN FALSE ELSE primeiro_acesso END,
+        updated_at     = NOW()
+       WHERE id = $7
+       RETURNING id, nome_completo, telefone, login, role, primeiro_acesso, senha_visivel, created_at`,
+      [
+        nome_completo ?? null,
+        telefone ?? null,
+        login ?? null,
+        role ?? null,
+        senhaHash,
+        senhaPlain,
+        params.id,
+      ]
     )
 
     // Se role=lider e ministérios fornecidos, atualizar atribuições
