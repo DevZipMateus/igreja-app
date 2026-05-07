@@ -29,6 +29,19 @@ const config: Config = {
           800: '#92400e',
           900: '#78350f',
         },
+        // Variantes que respeitam as CSS variables do tema (configurável pelo admin)
+        app: {
+          bg: 'var(--app-bg, #F8FAFC)',
+          header: 'var(--app-header, #FFFFFF)',
+          'header-text': 'var(--app-header-text, #1E3A8A)',
+          primary: 'var(--app-primary, #1D4ED8)',
+          'primary-text': 'var(--app-primary-text, #FFFFFF)',
+          card: 'var(--app-card, #FFFFFF)',
+          border: 'var(--app-border, #E2E8F0)',
+          accent: 'var(--app-accent, #F59E0B)',
+          text: 'var(--app-text, #1E293B)',
+          'text-muted': 'var(--app-text-muted, #64748B)',
+        },
       },
       fontFamily: {
         sans: ['var(--font-inter)', 'system-ui', 'sans-serif'],

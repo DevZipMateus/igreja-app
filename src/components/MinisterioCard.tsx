@@ -26,7 +26,7 @@ export default function MinisterioCard({ ministerio }: MinisterioCardProps) {
   return (
     <Link
       href={`/ministerio/${ministerio.slug}`}
-      className="group block rounded-2xl overflow-hidden shadow-sm border border-slate-100 bg-white active:scale-[0.97] transition-transform"
+      className="group block rounded-2xl overflow-hidden shadow-sm border border-app-border bg-app-card active:scale-[0.97] transition-transform"
     >
       <div className="relative aspect-square overflow-hidden">
         {ministerio.imagem_capa ? (

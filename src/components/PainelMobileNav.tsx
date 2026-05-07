@@ -15,6 +15,7 @@ import {
   Home,
   ChevronRight,
   Info,
+  Palette,
 } from 'lucide-react'
 
 const navItems = [
@@ -24,6 +25,7 @@ const navItems = [
   { href: '/painel/banners', label: 'Banners e Eventos', icon: ImageIcon },
   { href: '/painel/sobre', label: 'Sobre a Igreja', icon: Info },
   { href: '/painel/pgms', label: 'PGMs', icon: BookOpen },
+  { href: '/painel/tema', label: 'Aparência', icon: Palette },
 ]
 
 interface Props {

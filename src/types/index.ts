@@ -108,6 +108,21 @@ export interface LiderMinisterio {
   ministerio_nome?: string
 }
 
+export interface TemaVisual {
+  id: number
+  bg: string
+  header: string
+  header_text: string
+  primary_color: string
+  primary_text: string
+  card: string
+  border_color: string
+  accent: string
+  text_color: string
+  text_muted: string
+  updated_at: string
+}
+
 export interface JWTPayload {
   sub: string
   role: UserRole

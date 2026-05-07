@@ -21,7 +21,7 @@ export default async function HomePage() {
   const appName = process.env.NEXT_PUBLIC_APP_NAME || 'Sistema Igreja'
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50">
+    <div className="min-h-screen flex flex-col bg-app-bg">
       <HomeHeader session={session} appName={appName} />
 
       <BannerCarousel banners={banners} />
@@ -31,7 +31,7 @@ export default async function HomePage() {
           {/* Cards especiais (sempre presentes) */}
           <Link
             href="/eventos"
-            className="group block rounded-2xl overflow-hidden shadow-sm border border-slate-100 bg-white active:scale-[0.97] transition-transform"
+            className="group block rounded-2xl overflow-hidden shadow-sm border border-app-border bg-app-card active:scale-[0.97] transition-transform"
           >
             <div className="relative aspect-square overflow-hidden bg-gradient-to-br from-amber-500 via-orange-500 to-rose-600 flex flex-col items-center justify-center p-3 text-white">
               <Calendar className="w-10 h-10 mb-2 text-white drop-shadow group-hover:scale-110 transition-transform" />
@@ -46,7 +46,7 @@ export default async function HomePage() {
 
           <Link
             href="/sobre"
-            className="group block rounded-2xl overflow-hidden shadow-sm border border-slate-100 bg-white active:scale-[0.97] transition-transform"
+            className="group block rounded-2xl overflow-hidden shadow-sm border border-app-border bg-app-card active:scale-[0.97] transition-transform"
           >
             <div className="relative aspect-square overflow-hidden bg-gradient-to-br from-emerald-600 via-teal-700 to-cyan-800 flex flex-col items-center justify-center p-3 text-white">
               <Info className="w-10 h-10 mb-2 text-white drop-shadow group-hover:scale-110 transition-transform" />
@@ -65,7 +65,7 @@ export default async function HomePage() {
 
           <Link
             href="/pgms"
-            className="group block rounded-2xl overflow-hidden shadow-sm border border-slate-100 bg-white active:scale-[0.97] transition-transform"
+            className="group block rounded-2xl overflow-hidden shadow-sm border border-app-border bg-app-card active:scale-[0.97] transition-transform"
           >
             <div className="relative aspect-square overflow-hidden bg-gradient-to-br from-primary-700 via-primary-800 to-primary-900 flex flex-col items-center justify-center p-3 text-white">
               <BookOpen className="w-10 h-10 mb-2 text-gold-300 group-hover:scale-110 transition-transform" />

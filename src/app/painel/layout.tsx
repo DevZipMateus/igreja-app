@@ -8,6 +8,7 @@ import {
   BookOpen,
   Image as ImageIcon,
   Info,
+  Palette,
   LogOut,
   ChevronRight,
 } from 'lucide-react'
@@ -20,6 +21,7 @@ const navItems = [
   { href: '/painel/banners', label: 'Banners e Eventos', icon: ImageIcon },
   { href: '/painel/sobre', label: 'Sobre a Igreja', icon: Info },
   { href: '/painel/pgms', label: 'PGMs', icon: BookOpen },
+  { href: '/painel/tema', label: 'Aparência', icon: Palette },
 ]
 
 export default async function PainelLayout({ children }: { children: React.ReactNode }) {

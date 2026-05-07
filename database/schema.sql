@@ -316,6 +316,27 @@ CREATE TABLE IF NOT EXISTS audit_log (
 CREATE INDEX IF NOT EXISTS idx_audit_user_ts ON audit_log(user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_audit_action_ts ON audit_log(action, created_at DESC);
 
+-- ============================================================
+-- Tabela: tema_visual
+-- Cores customizáveis pelo admin master (singleton)
+-- ============================================================
+CREATE TABLE IF NOT EXISTS tema_visual (
+  id            SMALLINT PRIMARY KEY DEFAULT 1,
+  bg            VARCHAR(20) NOT NULL DEFAULT '#F8FAFC',
+  header        VARCHAR(20) NOT NULL DEFAULT '#FFFFFF',
+  header_text   VARCHAR(20) NOT NULL DEFAULT '#1E3A8A',
+  primary_color VARCHAR(20) NOT NULL DEFAULT '#1D4ED8',
+  primary_text  VARCHAR(20) NOT NULL DEFAULT '#FFFFFF',
+  card          VARCHAR(20) NOT NULL DEFAULT '#FFFFFF',
+  border_color  VARCHAR(20) NOT NULL DEFAULT '#E2E8F0',
+  accent        VARCHAR(20) NOT NULL DEFAULT '#F59E0B',
+  text_color    VARCHAR(20) NOT NULL DEFAULT '#1E293B',
+  text_muted    VARCHAR(20) NOT NULL DEFAULT '#64748B',
+  updated_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT tema_visual_singleton CHECK (id = 1)
+);
+INSERT INTO tema_visual (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
+
 DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'trg_banners_updated_at') THEN
     CREATE TRIGGER trg_banners_updated_at
