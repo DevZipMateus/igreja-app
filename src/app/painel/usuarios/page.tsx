@@ -241,7 +241,31 @@ export default function UsuariosPage() {
               <tbody>
                 {filteredUsers.map((user) => (
                   <tr key={user.id} className="border-t border-slate-50 hover:bg-slate-50">
-                    <td className="px-5 py-3 font-medium text-slate-800">{user.nome_completo}</td>
+                    <td className="px-5 py-3 font-medium text-slate-800">
+                      <div className="flex items-center gap-3">
+                        <div
+                          className={`w-10 h-10 rounded-full overflow-hidden flex items-center justify-center font-bold text-white text-sm flex-shrink-0 ${
+                            roleBadge[user.role] === 'bg-purple-100 text-purple-700'
+                              ? 'bg-purple-500'
+                              : roleBadge[user.role] === 'bg-blue-100 text-blue-700'
+                              ? 'bg-blue-500'
+                              : 'bg-slate-400'
+                          }`}
+                        >
+                          {user.foto_url ? (
+                            /* eslint-disable-next-line @next/next/no-img-element */
+                            <img
+                              src={user.foto_url}
+                              alt={user.nome_completo}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <span>{user.nome_completo.charAt(0).toUpperCase()}</span>
+                          )}
+                        </div>
+                        <span className="truncate">{user.nome_completo}</span>
+                      </div>
+                    </td>
                     <td className="px-5 py-3 text-slate-500">{user.login}</td>
                     <td className="px-5 py-3 text-slate-500">
                       {user.senha_visivel ? (
@@ -361,7 +385,27 @@ export default function UsuariosPage() {
             )}
             {filteredUsers.map((user) => (
               <div key={user.id} className="card p-4">
-                <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start gap-3">
+                  <div
+                    className={`w-12 h-12 rounded-full overflow-hidden flex items-center justify-center font-bold text-white flex-shrink-0 ${
+                      user.role === 'admin_master'
+                        ? 'bg-purple-500'
+                        : user.role === 'lider'
+                        ? 'bg-blue-500'
+                        : 'bg-slate-400'
+                    }`}
+                  >
+                    {user.foto_url ? (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img
+                        src={user.foto_url}
+                        alt={user.nome_completo}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <span>{user.nome_completo.charAt(0).toUpperCase()}</span>
+                    )}
+                  </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap mb-1">
                       <h3 className="font-bold text-slate-800 text-sm truncate">

@@ -14,7 +14,7 @@ export async function GET() {
     }
 
     const users = await query<User & { senha_visivel: string | null }>(
-      `SELECT id, nome_completo, telefone, login, role, primeiro_acesso, senha_visivel, created_at
+      `SELECT id, nome_completo, telefone, login, role, primeiro_acesso, senha_visivel, foto_url, created_at
        FROM users
        ORDER BY created_at DESC`
     )
