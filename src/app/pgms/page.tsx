@@ -4,7 +4,7 @@ import { ChevronLeft, Lock, Users } from 'lucide-react'
 import { getSession } from '@/lib/auth'
 import { query } from '@/lib/db'
 import PGMCard from '@/components/PGMCard'
-import HomeHeader from '@/components/HomeHeader'
+import AppHeader from '@/components/AppHeader'
 import type { PGM } from '@/types'
 
 export const metadata = {
@@ -23,11 +23,9 @@ export default async function PGMsPage() {
      ORDER BY dia_semana, horario ASC`
   ).catch(() => [] as PGM[])
 
-  const appName = process.env.NEXT_PUBLIC_APP_NAME || 'Sistema Igreja'
-
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50">
-      <HomeHeader session={session} appName={appName} />
+    <div className="min-h-screen flex flex-col bg-app-bg">
+      <AppHeader />
 
       <div className="bg-gradient-to-br from-primary-800 to-primary-900 text-white px-4 py-6 sm:py-10">
         <div className="max-w-4xl mx-auto">

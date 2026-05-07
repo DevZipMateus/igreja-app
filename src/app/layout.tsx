@@ -3,6 +3,9 @@ import { Inter } from 'next/font/google'
 import './globals.css'
 import { getTema, temaToCssVars } from '@/lib/tema'
 
+// Garante que o tema é lido do banco a cada request (sem cache do Next)
+export const dynamic = 'force-dynamic'
+
 const inter = Inter({
   subsets: ['latin'],
   variable: '--font-inter',

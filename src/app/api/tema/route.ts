@@ -5,6 +5,9 @@ import { audit, getClientIp, isSameOrigin } from '@/lib/security'
 import { getTema, isValidHex } from '@/lib/tema'
 import type { TemaVisual } from '@/types'
 
+export const dynamic = 'force-dynamic'
+export const revalidate = 0
+
 export async function GET() {
   try {
     const tema = await getTema()
@@ -27,7 +30,7 @@ export async function PUT(request: NextRequest) {
 
     const body = (await request.json().catch(() => ({}))) as Partial<TemaVisual>
 
-    const fields: (keyof TemaVisual)[] = [
+    const colorFields: (keyof TemaVisual)[] = [
       'bg',
       'header',
       'header_text',
@@ -40,8 +43,7 @@ export async function PUT(request: NextRequest) {
       'text_muted',
     ]
 
-    // Valida cada cor recebida (se vier)
-    for (const f of fields) {
+    for (const f of colorFields) {
       const v = body[f]
       if (v !== undefined && v !== null && !isValidHex(String(v))) {
         return NextResponse.json(
@@ -49,6 +51,17 @@ export async function PUT(request: NextRequest) {
           { status: 400 }
         )
       }
+    }
+
+    if (
+      body.nome_igreja !== undefined &&
+      body.nome_igreja !== null &&
+      String(body.nome_igreja).length > 100
+    ) {
+      return NextResponse.json(
+        { error: 'Nome da igreja muito longo (máx. 100 caracteres)' },
+        { status: 400 }
+      )
     }
 
     const [tema] = await query<TemaVisual>(
@@ -63,6 +76,9 @@ export async function PUT(request: NextRequest) {
         accent        = COALESCE($8, accent),
         text_color    = COALESCE($9, text_color),
         text_muted    = COALESCE($10, text_muted),
+        logo_url      = $11,
+        nome_igreja   = $12,
+        exibir_nome   = COALESCE($13, exibir_nome),
         updated_at    = NOW()
        WHERE id = 1
        RETURNING *`,
@@ -77,6 +93,9 @@ export async function PUT(request: NextRequest) {
         body.accent ?? null,
         body.text_color ?? null,
         body.text_muted ?? null,
+        body.logo_url ?? null,
+        body.nome_igreja ?? null,
+        typeof body.exibir_nome === 'boolean' ? body.exibir_nome : null,
       ]
     )
 

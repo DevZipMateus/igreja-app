@@ -10,9 +10,18 @@ import type { JWTPayload } from '@/types'
 interface HomeHeaderProps {
   session: JWTPayload | null
   appName: string
+  logoUrl?: string | null
+  nomeIgreja?: string | null
+  exibirNome?: boolean
 }
 
-export default function HomeHeader({ session, appName }: HomeHeaderProps) {
+export default function HomeHeader({
+  session,
+  appName,
+  logoUrl,
+  nomeIgreja,
+  exibirNome = true,
+}: HomeHeaderProps) {
   const [open, setOpen] = useState(false)
   const router = useRouter()
 
@@ -23,29 +32,32 @@ export default function HomeHeader({ session, appName }: HomeHeaderProps) {
     router.refresh()
   }
 
+  const nomeExibido = nomeIgreja || appName
+
   return (
     <header className="bg-app-header border-b border-app-border sticky top-0 z-40 shadow-sm safe-pt">
       <div className="px-4">
         <div className="flex items-center justify-between h-16">
-          <Link href="/" className="flex items-center gap-2 min-w-0">
-            <div className="relative w-10 h-10 flex-shrink-0 rounded-full bg-primary-50 overflow-hidden flex items-center justify-center">
-              <Image
-                src="/logo.png"
-                alt={appName}
-                fill
-                sizes="40px"
-                className="object-contain p-1"
-                onError={(e) => {
-                  // fallback: esconde img se logo ainda não foi enviada
-                  const target = e.currentTarget as HTMLImageElement
-                  target.style.display = 'none'
-                }}
-              />
-              <Church className="w-5 h-5 text-primary-700" aria-hidden />
-            </div>
-            <span className="font-bold text-app-header-text text-base truncate">
-              {appName}
-            </span>
+          <Link href="/" className="flex items-center gap-2.5 min-w-0">
+            {logoUrl ? (
+              <div className="relative w-11 h-11 flex-shrink-0 rounded-xl overflow-hidden bg-white">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={logoUrl}
+                  alt={nomeExibido}
+                  className="w-full h-full object-contain p-0.5"
+                />
+              </div>
+            ) : (
+              <div className="relative w-10 h-10 flex-shrink-0 rounded-full bg-primary-50 overflow-hidden flex items-center justify-center">
+                <Church className="w-5 h-5 text-primary-700" aria-hidden />
+              </div>
+            )}
+            {exibirNome && nomeExibido && (
+              <span className="font-bold text-app-header-text text-base truncate">
+                {nomeExibido}
+              </span>
+            )}
           </Link>
 
           {session ? (

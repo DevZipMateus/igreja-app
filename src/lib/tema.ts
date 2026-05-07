@@ -13,6 +13,9 @@ export const TEMA_DEFAULT: TemaVisual = {
   accent: '#F59E0B',
   text_color: '#1E293B',
   text_muted: '#64748B',
+  logo_url: null,
+  nome_igreja: null,
+  exibir_nome: true,
   updated_at: new Date().toISOString(),
 }
 

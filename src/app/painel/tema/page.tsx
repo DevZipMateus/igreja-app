@@ -1,7 +1,8 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import { Save, Check, RotateCcw, Palette } from 'lucide-react'
+import { Save, Check, RotateCcw, Palette, ImageIcon } from 'lucide-react'
+import ImageUpload from '@/components/ImageUpload'
 import type { TemaVisual } from '@/types'
 
 const DEFAULT_TEMA: Omit<TemaVisual, 'id' | 'updated_at'> = {
@@ -15,38 +16,62 @@ const DEFAULT_TEMA: Omit<TemaVisual, 'id' | 'updated_at'> = {
   accent: '#F59E0B',
   text_color: '#1E293B',
   text_muted: '#64748B',
+  logo_url: null,
+  nome_igreja: null,
+  exibir_nome: true,
 }
 
-const PALETAS_PRONTAS = [
-  {
-    nome: 'Azul clássico',
-    cores: { ...DEFAULT_TEMA },
-  },
+type Cores = Pick<
+  TemaVisual,
+  | 'bg'
+  | 'header'
+  | 'header_text'
+  | 'primary_color'
+  | 'primary_text'
+  | 'card'
+  | 'border_color'
+  | 'accent'
+  | 'text_color'
+  | 'text_muted'
+>
+
+const CORES_DEFAULT: Cores = {
+  bg: '#F8FAFC',
+  header: '#FFFFFF',
+  header_text: '#1E3A8A',
+  primary_color: '#1D4ED8',
+  primary_text: '#FFFFFF',
+  card: '#FFFFFF',
+  border_color: '#E2E8F0',
+  accent: '#F59E0B',
+  text_color: '#1E293B',
+  text_muted: '#64748B',
+}
+
+const PALETAS_PRONTAS: { nome: string; cores: Cores }[] = [
+  { nome: 'Azul clássico', cores: { ...CORES_DEFAULT } },
   {
     nome: 'Verde natural',
     cores: {
-      ...DEFAULT_TEMA,
+      ...CORES_DEFAULT,
       header_text: '#14532D',
       primary_color: '#15803D',
-      accent: '#F59E0B',
     },
   },
   {
     nome: 'Roxo elegante',
     cores: {
-      ...DEFAULT_TEMA,
+      ...CORES_DEFAULT,
       header_text: '#581C87',
       primary_color: '#7C3AED',
-      accent: '#F59E0B',
     },
   },
   {
     nome: 'Vermelho vibrante',
     cores: {
-      ...DEFAULT_TEMA,
+      ...CORES_DEFAULT,
       header_text: '#7F1D1D',
       primary_color: '#DC2626',
-      accent: '#F59E0B',
     },
   },
   {
@@ -67,7 +92,7 @@ const PALETAS_PRONTAS = [
 ]
 
 const CAMPOS: {
-  key: keyof typeof DEFAULT_TEMA
+  key: keyof Cores
   label: string
   hint: string
 }[] = [
@@ -87,6 +112,7 @@ export default function TemaPage() {
   const [form, setForm] = useState<typeof DEFAULT_TEMA>(DEFAULT_TEMA)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [uploading, setUploading] = useState(false)
   const [savedAt, setSavedAt] = useState<number | null>(null)
   const [error, setError] = useState('')
 
@@ -107,6 +133,9 @@ export default function TemaPage() {
           accent: t.accent,
           text_color: t.text_color,
           text_muted: t.text_muted,
+          logo_url: t.logo_url,
+          nome_igreja: t.nome_igreja,
+          exibir_nome: t.exibir_nome,
         })
       }
     } finally {
@@ -133,16 +162,18 @@ export default function TemaPage() {
     root.style.setProperty('--app-text-muted', form.text_muted)
   }, [form])
 
-  const onChange = (key: keyof typeof DEFAULT_TEMA, value: string) => {
+  const onChange = (key: keyof Cores, value: string) => {
     setForm((p) => ({ ...p, [key]: value }))
   }
 
-  const aplicarPaleta = (cores: typeof DEFAULT_TEMA) => {
-    setForm(cores)
+  const aplicarPaleta = (cores: Cores) => {
+    // Aplica só as cores, mantém logo/nome configurados
+    setForm((p) => ({ ...p, ...cores }))
   }
 
   const restaurar = () => {
-    setForm(DEFAULT_TEMA)
+    // Restaura cores ao padrão, mantém logo/nome
+    setForm((p) => ({ ...p, ...CORES_DEFAULT }))
   }
 
   const salvar = async () => {
@@ -180,6 +211,104 @@ export default function TemaPage() {
           Personalize as cores que aparecem para todos os usuários. As mudanças aplicam ao
           salvar.
         </p>
+      </div>
+
+      {/* Identidade visual */}
+      <div className="card p-4 sm:p-5 mb-5">
+        <div className="flex items-center gap-2 mb-3">
+          <ImageIcon className="w-5 h-5 text-primary-700" />
+          <h2 className="font-bold text-slate-800">Identidade visual</h2>
+        </div>
+        <p className="text-xs text-slate-500 mb-4">
+          A logo aparece no header de todas as páginas. Pode mostrar só a logo, só o nome,
+          ou os dois juntos.
+        </p>
+
+        <div className="grid grid-cols-1 sm:grid-cols-[180px_1fr] gap-4 items-start">
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-1">
+              Logo da igreja
+            </label>
+            <ImageUpload
+              label=""
+              value={form.logo_url || ''}
+              onChange={(url) =>
+                setForm((p) => ({ ...p, logo_url: url || null }))
+              }
+              onUploadingChange={setUploading}
+              aspectRatio="square"
+              helperText="PNG transparente fica melhor"
+            />
+          </div>
+          <div className="space-y-3">
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1">
+                Nome da igreja (aparece ao lado da logo)
+              </label>
+              <input
+                type="text"
+                value={form.nome_igreja || ''}
+                onChange={(e) =>
+                  setForm((p) => ({ ...p, nome_igreja: e.target.value }))
+                }
+                maxLength={100}
+                className="input-field"
+                placeholder="Ex: Igreja Comunidade Cristã"
+              />
+              <p className="text-xs text-slate-400 mt-1">
+                Em branco = usa o nome padrão do app
+              </p>
+            </div>
+            <label className="flex items-center gap-2 cursor-pointer p-2 rounded hover:bg-slate-50">
+              <input
+                type="checkbox"
+                checked={form.exibir_nome}
+                onChange={(e) =>
+                  setForm((p) => ({ ...p, exibir_nome: e.target.checked }))
+                }
+                className="w-4 h-4 accent-primary-700"
+              />
+              <span className="text-sm text-slate-700 font-medium">
+                Exibir o nome ao lado da logo
+              </span>
+            </label>
+            <p className="text-xs text-slate-500 -mt-1">
+              Desmarque se quiser que apareça <strong>somente a logo</strong> no header.
+            </p>
+
+            {/* Mini preview do header */}
+            <div
+              className="rounded-xl border p-3 flex items-center gap-2.5 mt-2"
+              style={{ background: form.header, borderColor: form.border_color }}
+            >
+              {form.logo_url ? (
+                <div className="w-11 h-11 rounded-xl overflow-hidden bg-white flex-shrink-0">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={form.logo_url}
+                    alt="Logo"
+                    className="w-full h-full object-contain p-0.5"
+                  />
+                </div>
+              ) : (
+                <div
+                  className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0"
+                  style={{ background: form.primary_color + '20' }}
+                >
+                  <ImageIcon className="w-5 h-5" style={{ color: form.primary_color }} />
+                </div>
+              )}
+              {form.exibir_nome && (
+                <span
+                  className="font-bold text-base truncate"
+                  style={{ color: form.header_text }}
+                >
+                  {form.nome_igreja || 'Sistema Igreja'}
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Paletas prontas */}
@@ -316,13 +445,15 @@ export default function TemaPage() {
         <button
           type="button"
           onClick={salvar}
-          disabled={saving}
+          disabled={saving || uploading}
           className="btn-primary"
         >
           {savedAt ? (
             <>
               <Check className="w-4 h-4" /> Salvo
             </>
+          ) : uploading ? (
+            'Aguarde a logo...'
           ) : saving ? (
             'Salvando...'
           ) : (

@@ -2,13 +2,14 @@ import Link from 'next/link'
 import { Church, BookOpen, Info, Calendar } from 'lucide-react'
 import { query } from '@/lib/db'
 import { getSession } from '@/lib/auth'
+import { getTema } from '@/lib/tema'
 import MinisterioCard from '@/components/MinisterioCard'
 import BannerCarousel from '@/components/BannerCarousel'
 import HomeHeader from '@/components/HomeHeader'
 import type { Ministerio, Banner } from '@/types'
 
 export default async function HomePage() {
-  const [session, ministerios, banners] = await Promise.all([
+  const [session, ministerios, banners, tema] = await Promise.all([
     getSession(),
     query<Ministerio>('SELECT * FROM ministerios WHERE ativo = TRUE ORDER BY nome ASC').catch(
       () => [] as Ministerio[]
@@ -16,13 +17,20 @@ export default async function HomePage() {
     query<Banner>(
       'SELECT * FROM banners WHERE ativo = TRUE ORDER BY ordem ASC, created_at DESC'
     ).catch(() => [] as Banner[]),
+    getTema(),
   ])
 
   const appName = process.env.NEXT_PUBLIC_APP_NAME || 'Sistema Igreja'
 
   return (
     <div className="min-h-screen flex flex-col bg-app-bg">
-      <HomeHeader session={session} appName={appName} />
+      <HomeHeader
+        session={session}
+        appName={appName}
+        logoUrl={tema.logo_url}
+        nomeIgreja={tema.nome_igreja}
+        exibirNome={tema.exibir_nome}
+      />
 
       <BannerCarousel banners={banners} />
 

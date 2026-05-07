@@ -14,8 +14,7 @@ import {
   Youtube,
 } from 'lucide-react'
 import { queryOne } from '@/lib/db'
-import { getSession } from '@/lib/auth'
-import HomeHeader from '@/components/HomeHeader'
+import AppHeader from '@/components/AppHeader'
 import SobreGaleriaCarousel from '@/components/SobreGaleriaCarousel'
 import type { PaginaSobre } from '@/types'
 
@@ -24,16 +23,13 @@ export const metadata = {
 }
 
 export default async function SobrePage() {
-  const [pagina, session] = await Promise.all([
-    queryOne<PaginaSobre>('SELECT * FROM pagina_sobre WHERE id = 1').catch(() => null),
-    getSession(),
-  ])
-
-  const appName = process.env.NEXT_PUBLIC_APP_NAME || 'Sistema Igreja'
+  const pagina = await queryOne<PaginaSobre>(
+    'SELECT * FROM pagina_sobre WHERE id = 1'
+  ).catch(() => null)
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50">
-      <HomeHeader session={session} appName={appName} />
+    <div className="min-h-screen flex flex-col bg-app-bg">
+      <AppHeader />
 
       {/* Hero */}
       <div className="relative h-48 sm:h-72 bg-primary-800 overflow-hidden">

@@ -4,7 +4,7 @@ import { query } from '@/lib/db'
 import { isLider } from '@/lib/auth'
 import type { Ministerio, Agenda } from '@/types'
 import LiderMinisterioSection from './LiderMinisterioSection'
-import HomeHeader from '@/components/HomeHeader'
+import AppHeader from '@/components/AppHeader'
 
 export const metadata = {
   title: 'Área do Líder',
@@ -54,11 +54,9 @@ export default async function LiderPage() {
     ministeriosComAgendas.push({ ...ministerio, agendas })
   }
 
-  const appName = process.env.NEXT_PUBLIC_APP_NAME || 'Sistema Igreja'
-
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50">
-      <HomeHeader session={session} appName={appName} />
+    <div className="min-h-screen flex flex-col bg-app-bg">
+      <AppHeader />
 
       <div className="bg-gradient-to-br from-primary-800 to-primary-900 text-white px-4 py-5 sm:py-8">
         <div className="max-w-4xl mx-auto">

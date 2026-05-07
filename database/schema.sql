@@ -332,9 +332,17 @@ CREATE TABLE IF NOT EXISTS tema_visual (
   accent        VARCHAR(20) NOT NULL DEFAULT '#F59E0B',
   text_color    VARCHAR(20) NOT NULL DEFAULT '#1E293B',
   text_muted    VARCHAR(20) NOT NULL DEFAULT '#64748B',
+  logo_url      TEXT,
+  nome_igreja   VARCHAR(100),
+  exibir_nome   BOOLEAN NOT NULL DEFAULT TRUE,
   updated_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   CONSTRAINT tema_visual_singleton CHECK (id = 1)
 );
+ALTER TABLE tema_visual
+  ADD COLUMN IF NOT EXISTS logo_url    TEXT,
+  ADD COLUMN IF NOT EXISTS nome_igreja VARCHAR(100),
+  ADD COLUMN IF NOT EXISTS exibir_nome BOOLEAN NOT NULL DEFAULT TRUE;
+
 INSERT INTO tema_visual (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
 
 DO $$ BEGIN

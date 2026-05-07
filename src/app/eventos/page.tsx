@@ -1,8 +1,7 @@
 import Link from 'next/link'
 import { CalendarX, ChevronLeft, Calendar } from 'lucide-react'
 import { query } from '@/lib/db'
-import { getSession } from '@/lib/auth'
-import HomeHeader from '@/components/HomeHeader'
+import AppHeader from '@/components/AppHeader'
 import EventoBannerCard from '@/components/EventoBannerCard'
 import type { Banner } from '@/types'
 
@@ -11,9 +10,8 @@ export const metadata = {
 }
 
 export default async function EventosPage() {
-  const [banners, session] = await Promise.all([
-    query<Banner>(
-      `SELECT * FROM banners
+  const banners = await query<Banner>(
+    `SELECT * FROM banners
        WHERE ativo = TRUE
        ORDER BY
          CASE
@@ -24,9 +22,7 @@ export default async function EventosPage() {
          data_evento ASC NULLS LAST,
          ordem ASC,
          created_at DESC`
-    ).catch(() => [] as Banner[]),
-    getSession(),
-  ])
+  ).catch(() => [] as Banner[])
 
   const futuros = banners.filter(
     (b) => !b.data_evento || new Date(b.data_evento) >= new Date()
@@ -35,11 +31,9 @@ export default async function EventosPage() {
     (b) => b.data_evento && new Date(b.data_evento) < new Date()
   )
 
-  const appName = process.env.NEXT_PUBLIC_APP_NAME || 'Sistema Igreja'
-
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50">
-      <HomeHeader session={session} appName={appName} />
+    <div className="min-h-screen flex flex-col bg-app-bg">
+      <AppHeader />
 
       <div className="bg-gradient-to-br from-primary-800 to-primary-900 text-white px-4 py-5 sm:py-8">
         <div className="max-w-4xl mx-auto">

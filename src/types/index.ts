@@ -120,6 +120,9 @@ export interface TemaVisual {
   accent: string
   text_color: string
   text_muted: string
+  logo_url: string | null
+  nome_igreja: string | null
+  exibir_nome: boolean
   updated_at: string
 }
 
