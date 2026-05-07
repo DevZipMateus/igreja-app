@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import { Plus, Pencil, Trash2, Shield, X, Check, Eye, EyeOff, Copy } from 'lucide-react'
+import { Plus, Pencil, Trash2, Shield, X, Check, Eye, EyeOff, Copy, Search } from 'lucide-react'
 import Modal from '@/components/Modal'
 import UserForm from '@/components/UserForm'
 import type { User, UserRole, Ministerio } from '@/types'
@@ -31,6 +31,19 @@ export default function UsuariosPage() {
   const [error, setError] = useState('')
   const [revealed, setRevealed] = useState<Set<string>>(new Set())
   const [copied, setCopied] = useState<string | null>(null)
+  const [search, setSearch] = useState('')
+  const [roleFilter, setRoleFilter] = useState<'todos' | UserRole>('todos')
+
+  const filteredUsers = users.filter((u) => {
+    if (roleFilter !== 'todos' && u.role !== roleFilter) return false
+    const q = search.trim().toLowerCase()
+    if (!q) return true
+    return (
+      u.nome_completo.toLowerCase().includes(q) ||
+      u.login.toLowerCase().includes(q) ||
+      (u.telefone || '').toLowerCase().includes(q)
+    )
+  })
 
   const toggleReveal = (id: string) => {
     setRevealed((prev) => {
@@ -164,6 +177,49 @@ export default function UsuariosPage() {
         </button>
       </div>
 
+      {/* Barra de busca + filtro */}
+      <div className="mb-4 flex flex-col sm:flex-row gap-2">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Buscar por nome, login ou telefone..."
+            className="input-field pl-10 pr-9"
+            aria-label="Buscar usuários"
+          />
+          {search && (
+            <button
+              type="button"
+              onClick={() => setSearch('')}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5"
+              aria-label="Limpar busca"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+        <select
+          value={roleFilter}
+          onChange={(e) => setRoleFilter(e.target.value as 'todos' | UserRole)}
+          className="input-field sm:w-44"
+          aria-label="Filtrar por função"
+        >
+          <option value="todos">Todas as funções</option>
+          <option value="admin_master">Admin master</option>
+          <option value="lider">Líder</option>
+          <option value="membro">Membro</option>
+        </select>
+      </div>
+
+      {!loading && (search || roleFilter !== 'todos') && (
+        <p className="text-xs text-slate-500 mb-3">
+          {filteredUsers.length} de {users.length}{' '}
+          {users.length === 1 ? 'usuário' : 'usuários'}
+        </p>
+      )}
+
       {loading ? (
         <div className="text-center py-12 text-slate-400">Carregando...</div>
       ) : (
@@ -183,7 +239,7 @@ export default function UsuariosPage() {
                 </tr>
               </thead>
               <tbody>
-                {users.map((user) => (
+                {filteredUsers.map((user) => (
                   <tr key={user.id} className="border-t border-slate-50 hover:bg-slate-50">
                     <td className="px-5 py-3 font-medium text-slate-800">{user.nome_completo}</td>
                     <td className="px-5 py-3 text-slate-500">{user.login}</td>
@@ -281,10 +337,12 @@ export default function UsuariosPage() {
                     </td>
                   </tr>
                 ))}
-                {users.length === 0 && (
+                {filteredUsers.length === 0 && (
                   <tr>
                     <td colSpan={7} className="px-5 py-8 text-center text-slate-400">
-                      Nenhum usuário cadastrado
+                      {users.length === 0
+                        ? 'Nenhum usuário cadastrado'
+                        : 'Nenhum usuário encontrado para essa busca'}
                     </td>
                   </tr>
                 )}
@@ -294,12 +352,14 @@ export default function UsuariosPage() {
 
           {/* Cards em mobile */}
           <div className="md:hidden space-y-3">
-            {users.length === 0 && (
+            {filteredUsers.length === 0 && (
               <div className="card p-6 text-center text-slate-400 text-sm">
-                Nenhum usuário cadastrado
+                {users.length === 0
+                  ? 'Nenhum usuário cadastrado'
+                  : 'Nenhum usuário encontrado para essa busca'}
               </div>
             )}
-            {users.map((user) => (
+            {filteredUsers.map((user) => (
               <div key={user.id} className="card p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
