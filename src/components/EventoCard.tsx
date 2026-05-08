@@ -207,13 +207,33 @@ export default function EventoCard({ agenda, isProximo = false }: Props) {
                 </div>
               )}
 
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                className="btn-primary w-full mt-6"
-              >
-                Fechar
-              </button>
+              {agenda.link_inscricao ? (
+                <div className="mt-6 flex flex-col gap-2">
+                  <a
+                    href={agenda.link_inscricao}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-primary w-full text-center"
+                  >
+                    Fazer Inscrição
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => setOpen(false)}
+                    className="btn-secondary w-full"
+                  >
+                    Fechar
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  className="btn-primary w-full mt-6"
+                >
+                  Fechar
+                </button>
+              )}
             </div>
           </div>
         </div>

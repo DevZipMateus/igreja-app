@@ -64,6 +64,7 @@ export async function PUT(request: NextRequest, { params }: Params) {
       valor,
       vestimenta,
       o_que_levar,
+      link_inscricao,
       extras,
     } = body as {
       titulo?: string
@@ -74,6 +75,7 @@ export async function PUT(request: NextRequest, { params }: Params) {
       valor?: number | string | null
       vestimenta?: string | null
       o_que_levar?: string | null
+      link_inscricao?: string | null
       extras?: { label: string; valor: string }[] | null
     }
 
@@ -91,9 +93,10 @@ export async function PUT(request: NextRequest, { params }: Params) {
         valor        = $6,
         vestimenta   = $7,
         o_que_levar  = $8,
-        extras       = $9,
+        link_inscricao = $9,
+        extras       = $10,
         updated_at   = NOW()
-       WHERE id = $10
+       WHERE id = $11
        RETURNING *`,
       [
         titulo ?? null,
@@ -104,6 +107,7 @@ export async function PUT(request: NextRequest, { params }: Params) {
         valor === '' || valor === undefined || valor === null ? null : valor,
         vestimenta ?? null,
         o_que_levar ?? null,
+        link_inscricao ?? null,
         cleanExtras && cleanExtras.length ? JSON.stringify(cleanExtras) : null,
         params.id,
       ]

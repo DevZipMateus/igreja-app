@@ -38,6 +38,7 @@ export interface Agenda {
   valor: number | string | null
   vestimenta: string | null
   o_que_levar: string | null
+  link_inscricao: string | null
   extras: ExtraField[] | null
   created_at: string
   ministerio_nome?: string

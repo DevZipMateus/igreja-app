@@ -128,6 +128,7 @@ ALTER TABLE agendas
   ADD COLUMN IF NOT EXISTS valor          NUMERIC(10,2),
   ADD COLUMN IF NOT EXISTS vestimenta     TEXT,
   ADD COLUMN IF NOT EXISTS o_que_levar    TEXT,
+  ADD COLUMN IF NOT EXISTS link_inscricao TEXT,
   ADD COLUMN IF NOT EXISTS extras         JSONB;
 
 COMMENT ON COLUMN agendas.valor IS 'Valor da inscrição/contribuição (NULL = gratuito)';

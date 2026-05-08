@@ -55,6 +55,7 @@ export async function POST(request: NextRequest) {
       valor,
       vestimenta,
       o_que_levar,
+      link_inscricao,
       extras,
     } = body as {
       ministerio_id?: string
@@ -66,6 +67,7 @@ export async function POST(request: NextRequest) {
       valor?: number | string | null
       vestimenta?: string | null
       o_que_levar?: string | null
+      link_inscricao?: string | null
       extras?: { label: string; valor: string }[] | null
     }
 
@@ -98,9 +100,9 @@ export async function POST(request: NextRequest) {
     const [agenda] = await query<Agenda>(
       `INSERT INTO agendas (
          ministerio_id, titulo, descricao, data_evento, local_evento, imagem_url,
-         valor, vestimenta, o_que_levar, extras
+         valor, vestimenta, o_que_levar, link_inscricao, extras
        )
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
        RETURNING *`,
       [
         ministerio_id,
@@ -112,6 +114,7 @@ export async function POST(request: NextRequest) {
         valor === '' || valor === undefined || valor === null ? null : valor,
         vestimenta || null,
         o_que_levar || null,
+        link_inscricao || null,
         cleanExtras && cleanExtras.length ? JSON.stringify(cleanExtras) : null,
       ]
     )

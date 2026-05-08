@@ -28,6 +28,7 @@ interface AgendaForm {
   valor: string
   vestimenta: string
   o_que_levar: string
+  link_inscricao: string
   extras: ExtraField[]
 }
 
@@ -40,6 +41,7 @@ const emptyAgenda: AgendaForm = {
   valor: '',
   vestimenta: '',
   o_que_levar: '',
+  link_inscricao: '',
   extras: [],
 }
 
@@ -116,6 +118,7 @@ export default function LiderMinisterioSection({ ministerio, agendas: initialAge
       valor: a.valor === null || a.valor === undefined ? '' : String(a.valor),
       vestimenta: a.vestimenta || '',
       o_que_levar: a.o_que_levar || '',
+      link_inscricao: a.link_inscricao || '',
       extras: Array.isArray(a.extras) ? a.extras : [],
     })
     setErrorAgenda('')
@@ -158,6 +161,7 @@ export default function LiderMinisterioSection({ ministerio, agendas: initialAge
         valor: agendaForm.valor === '' ? null : Number(agendaForm.valor),
         vestimenta: agendaForm.vestimenta || null,
         o_que_levar: agendaForm.o_que_levar || null,
+        link_inscricao: agendaForm.link_inscricao || null,
         extras: agendaForm.extras.filter((x) => x.label.trim() || x.valor.trim()),
       }
       const res = await fetch(url, {
@@ -547,6 +551,19 @@ export default function LiderMinisterioSection({ ministerio, agendas: initialAge
               onChange={handleAgendaChange}
               className="input-field"
               placeholder="Ex: Bíblia, água, lanche compartilhado..."
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-1">
+              Link de Inscrição (Google Forms, Sympla, etc)
+            </label>
+            <input
+              name="link_inscricao"
+              type="url"
+              value={agendaForm.link_inscricao}
+              onChange={handleAgendaChange}
+              className="input-field"
+              placeholder="Ex: https://forms.gle/..."
             />
           </div>
           <div>
