@@ -142,6 +142,7 @@ export default function TemaPage() {
           exibir_nome: t.exibir_nome,
           login_bg_url: t.login_bg_url,
           section_bg_color: t.section_bg_color || null,
+          section_bg_url: t.section_bg_url || null,
           section_text_color: t.section_text_color || '#FFFFFF',
         })
       }
