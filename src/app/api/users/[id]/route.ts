@@ -15,8 +15,7 @@ export async function GET(_request: NextRequest, { params }: Params) {
       return NextResponse.json({ error: 'Acesso negado' }, { status: 403 })
     }
 
-    const user = await queryOne<User>(
-    const user = await queryOne<User & { ministerios: string[] }>(
+    const user = await queryOne<User & { ministerios?: string[] }>(
       `SELECT id, nome_completo, telefone, login, role, primeiro_acesso, created_at
        FROM users WHERE id = ?`,
       [params.id]
@@ -56,7 +55,7 @@ export async function PUT(request: NextRequest, { params }: Params) {
       senhaPlainEncrypted = encrypt(senha.trim())
     }
 
-    const rows = await query<User>(
+    await query(
       `UPDATE users SET
         nome_completo   = COALESCE(?, nome_completo),
         telefone        = COALESCE(?, telefone),
@@ -77,8 +76,7 @@ export async function PUT(request: NextRequest, { params }: Params) {
           await query('INSERT IGNORE INTO lideres_ministerios (user_id, ministerio_id) VALUES (?, ?)', [params.id, minId]);
         }
       }
-    }
- else if (role && role !== 'lider') {
+    } else if (role && role !== 'lider') {
       await query('DELETE FROM lideres_ministerios WHERE user_id = ?', [params.id])
     }
 
