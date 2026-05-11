@@ -142,6 +142,7 @@ export default function TemaPage() {
           nome_igreja: t.nome_igreja,
           exibir_nome: t.exibir_nome,
           login_bg_url: t.login_bg_url,
+          login_bg_color: t.login_bg_color || '#1E3A8A',
           section_bg_color: t.section_bg_color || null,
           section_bg_url: t.section_bg_url || null,
           section_text_color: t.section_text_color || '#FFFFFF',
