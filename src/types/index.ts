@@ -9,6 +9,7 @@ export interface User {
   primeiro_acesso: boolean
   senha_visivel?: string | null
   foto_url?: string | null
+  ministerios?: string[]
   created_at: string
 }
 
