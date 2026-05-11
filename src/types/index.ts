@@ -127,6 +127,7 @@ export interface TemaVisual {
   exibir_nome: boolean
   login_bg_url: string | null
   section_bg_color: string | null
+  section_bg_url: string | null
   section_text_color: string | null
   updated_at: string
 }
