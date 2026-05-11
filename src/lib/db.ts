@@ -1,7 +1,7 @@
 import mysql from 'mysql2/promise';
 
 /* 
-  DATABASE LAYER - PRODUCTION VERSION (ULTRA-COMPATIBLE MYSQL)
+  DATABASE LAYER - PRODUCTION VERSION (RELIABLE OBJECT RECOVERY)
 */
 
 let pool: mysql.Pool | null = null;
@@ -12,12 +12,11 @@ if (process.env.DATABASE_URL) {
     pool = mysql.createPool({
       uri: url,
       waitForConnections: true,
-      connectionLimit: 5, // Reduzido para evitar sobrecarga na Hostinger
+      connectionLimit: 5,
       queueLimit: 0,
       enableKeepAlive: true,
       keepAliveInitialDelay: 0
     });
-    console.log('MySQL Pool Initialized');
   } catch (err) {
     console.error('MySQL Pool Error:', err);
   }
@@ -27,18 +26,24 @@ export async function query<T = any>(text: string, params?: any[]): Promise<T[]>
   if (!pool) return [];
 
   try {
-    // 1. Tradução agressiva: Troca $1, $2... por ?
+    // 1. Tradução básica
     let sql = text.replace(/\$\d+/g, '?');
     
-    // 2. Remove RETURNING de forma definitiva (MySQL odeia isso)
-    if (sql.toLowerCase().includes('returning')) {
-      sql = sql.split(/returning/i)[0].trim();
+    // 2. Detecta se é um INSERT e extrai o nome da tabela para o RECOVERY
+    const isInsert = sql.toLowerCase().trim().startsWith('insert');
+    let tableName = '';
+    if (isInsert) {
+      const match = sql.match(/into\s+([^\s\(]+)/i);
+      if (match) tableName = match[1];
     }
 
-    // 3. Usa .query em vez de .execute para máxima compatibilidade
+    // 3. Remove RETURNING
+    sql = sql.split(/returning/i)[0].trim();
+
+    // 4. Executa a Query
     const [result] = await pool.query(sql, params || []);
 
-    // 4. Trata o retorno de SELECT
+    // 5. Se for SELECT, trata IDs e retorna
     if (Array.isArray(result)) {
       return result.map((row: any) => {
         if (row.id !== undefined) row.id = String(row.id);
@@ -46,17 +51,21 @@ export async function query<T = any>(text: string, params?: any[]): Promise<T[]>
       }) as T[];
     }
 
-    // 5. Trata o retorno de INSERT (Faz o contador subir!)
-    if (result && typeof result === 'object' && 'insertId' in result) {
-      const insertId = String((result as any).insertId);
-      return [{ id: insertId }] as any;
+    // 6. SE FOR INSERT: RECUPERA O OBJETO COMPLETO (FUNDAMENTAL!)
+    if (isInsert && result && 'insertId' in (result as any)) {
+      const insertId = (result as any).insertId;
+      // Busca o registro que acabou de ser criado para devolver ao Front-end
+      const [rows] = await pool.query(`SELECT * FROM ${tableName} WHERE id = ?`, [insertId]);
+      if (Array.isArray(rows) && rows.length > 0) {
+        const row = rows[0];
+        if (row.id !== undefined) row.id = String(row.id);
+        return [row] as any;
+      }
     }
 
     return [result] as any;
   } catch (err: any) {
-    console.error('!!! DATABASE ERROR !!!');
-    console.error('SQL:', text);
-    console.error('MSG:', err.message);
+    console.error('DATABASE ERROR:', { sql: text, error: err.message });
     throw err;
   }
 }
