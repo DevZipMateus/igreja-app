@@ -1,69 +1,69 @@
 import mysql from 'mysql2/promise';
 
 /* 
-  DATABASE LAYER - PRODUCTION VERSION (MYSQL READY)
+  DATABASE LAYER - PRODUCTION VERSION (MYSQL OPTIMIZED)
 */
 
-// Pool de conexão com MySQL Real
 let pool: mysql.Pool | null = null;
-if (process.env.DATABASE_URL && process.env.DATABASE_URL.startsWith('mysql')) {
+
+if (process.env.DATABASE_URL) {
   try {
-    pool = mysql.createPool(process.env.DATABASE_URL);
+    // Garante que a URL use o protocolo mysql://
+    const url = process.env.DATABASE_URL.replace('postgres://', 'mysql://').replace('postgresql://', 'mysql://');
+    pool = mysql.createPool({
+      uri: url,
+      waitForConnections: true,
+      connectionLimit: 10,
+      queueLimit: 0
+    });
+    console.log('MySQL Pool Created');
   } catch (err) {
-    console.error('MySQL Connection Error:', err);
+    console.error('MySQL Pool Error:', err);
   }
 }
-
-// Mock em memória para fallback
-const globalForDb = global as unknown as { mockDb: any };
-if (!globalForDb.mockDb) {
-  globalForDb.mockDb = {
-    users: [{ id: 1, nome_completo: 'Admin', login: 'ibcamobiifej', role: 'admin_master' }],
-    ministerios: [],
-    banners: [],
-    agendas: [],
-    pgms: [],
-    pagina_sobre: [{ id: 1, titulo: 'Nossa História' }],
-    tema_visual: [{ id: 1, bg: '#F8FAFC', primary_color: '#1D4ED8' }]
-  };
-}
-const MOCK_DB = globalForDb.mockDb;
 
 export async function query<T = any>(text: string, params?: any[]): Promise<T[]> {
-  if (pool) {
-    try {
-      const sql = text.replace(/\$\d+/g, '?').replace(/NOW\(\)/gi, 'CURRENT_TIMESTAMP').split(/RETURNING/i)[0];
-      const [result] = await pool.execute(sql, params);
-      if (!sql.toLowerCase().startsWith('select')) return [params] as any;
+  if (!pool) {
+    console.warn('DB Pool not initialized, returning empty.');
+    return [];
+  }
+
+  try {
+    // 1. Tradução básica de PostgreSQL para MySQL
+    // Substitui $1, $2 por ?
+    let sql = text.replace(/\$\d+/g, '?');
+    
+    // Remove RETURNING * (MySQL não suporta)
+    sql = sql.split(/RETURNING/i)[0].trim();
+
+    // 2. Executa no MySQL
+    const [result] = await pool.execute(sql, params);
+
+    // 3. Trata o retorno
+    if (sql.toLowerCase().startsWith('select')) {
       return result as T[];
-    } catch (err) {
-      console.warn('MySQL Offline, usando Mock.');
     }
-  }
 
-  // Motor Mock (Simplificado para Build)
-  const sql = text.toLowerCase();
-  const table = sql.match(/from\s+([a-z_]+)/)?.[1] || sql.match(/update\s+([a-z_]+)/)?.[1] || sql.match(/insert into\s+([a-z_]+)/)?.[1] || '';
-  const data = MOCK_DB[table] || [];
-
-  if (sql.includes('select')) {
-    if (sql.includes('where id =') || sql.includes('where login =')) {
-      const val = params?.[0];
-      return data.filter((item: any) => String(item.id) === String(val) || item.login === val) as T[];
+    // Se for INSERT/UPDATE, retorna um objeto simulado com o ID inserido
+    if ('insertId' in result) {
+      return [{ id: result.insertId, ...params }] as any;
     }
-    return data as T[];
-  }
 
-  return [] as T[];
+    return [result] as any;
+  } catch (err: any) {
+    console.error('DATABASE ERROR:', { sql: text, error: err.message });
+    throw err;
+  }
 }
 
 export async function queryOne<T = any>(text: string, params?: any[]): Promise<T | null> {
   const rows = await query<T>(text, params);
-  return rows[0] ?? null;
+  if (!rows || rows.length === 0) return null;
+  // Se for um SELECT normal, retorna a primeira linha
+  return rows[0] as T;
 }
 
-// Funções de backup exigidas pelo sistema
-export function getFullState() { return MOCK_DB; }
-export function setFullState(s: any) { Object.assign(MOCK_DB, s); }
+export function getFullState() { return {}; }
+export function setFullState(s: any) { }
 
 export default { query, queryOne, getFullState, setFullState };
