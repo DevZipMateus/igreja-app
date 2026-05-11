@@ -18,6 +18,7 @@ export const TEMA_DEFAULT: TemaVisual = {
   exibir_nome: true,
   login_bg_url: null,
   section_bg_color: null,
+  section_bg_url: null,
   section_text_color: '#FFFFFF',
   updated_at: new Date().toISOString(),
 }
