@@ -61,12 +61,15 @@ export async function PUT(request: NextRequest, { params }: Params) {
     )
 
     // Sincroniza Ministérios do Líder
-    if (role === 'lider' && ministerios !== undefined) {
-      await query('DELETE FROM lideres_ministerios WHERE user_id = ?', [params.id])
+    if (role === 'lider' && Array.isArray(ministerios)) {
+      await query('DELETE FROM lideres_ministerios WHERE user_id = ?', [params.id]);
       for (const minId of ministerios) {
-        await query('INSERT IGNORE INTO lideres_ministerios (user_id, ministerio_id) VALUES (?, ?)', [params.id, minId])
+        if (minId) {
+          await query('INSERT IGNORE INTO lideres_ministerios (user_id, ministerio_id) VALUES (?, ?)', [params.id, minId]);
+        }
       }
-    } else if (role && role !== 'lider') {
+    }
+ else if (role && role !== 'lider') {
       await query('DELETE FROM lideres_ministerios WHERE user_id = ?', [params.id])
     }
 
