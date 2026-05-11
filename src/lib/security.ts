@@ -17,25 +17,27 @@ export async function checkLoginRateLimit(
   login?: string
 ): Promise<{ blocked: boolean; remainingSeconds?: number }> {
   try {
-    const rows = await query<{ count: string; oldest: string }>(
-      `SELECT COUNT(*)::text AS count,
-              EXTRACT(EPOCH FROM MIN(created_at))::text AS oldest
+    // MySQL: UNIX_TIMESTAMP e DATE_SUB
+    const rows = await query<{ count: number; oldest: number }>(
+      `SELECT COUNT(*) AS count,
+              UNIX_TIMESTAMP(MIN(created_at)) AS oldest
        FROM login_attempts
        WHERE sucesso = FALSE
-         AND created_at > NOW() - ($1 || ' minutes')::interval
-         AND (ip = $2 ${login ? 'OR login = $3' : ''})`,
-      login ? [String(WINDOW_MINUTES), ip, login.toLowerCase()] : [String(WINDOW_MINUTES), ip]
+         AND created_at > DATE_SUB(NOW(), INTERVAL ? MINUTE)
+         AND (ip = ? ${login ? 'OR login = ?' : ''})`,
+      login ? [WINDOW_MINUTES, ip, login.toLowerCase()] : [WINDOW_MINUTES, ip]
     )
-    const count = parseInt(rows[0]?.count ?? '0', 10)
+    
+    const count = Number(rows[0]?.count ?? 0)
     if (count >= MAX_FAILS_PER_WINDOW) {
-      const oldestEpoch = parseFloat(rows[0]?.oldest ?? '0')
+      const oldestEpoch = Number(rows[0]?.oldest ?? 0)
       const expiresAt = oldestEpoch + WINDOW_MINUTES * 60
       const remaining = Math.max(1, Math.ceil(expiresAt - Date.now() / 1000))
       return { blocked: true, remainingSeconds: remaining }
     }
     return { blocked: false }
-  } catch {
-    // Falha de banco não pode travar o login — log e libera
+  } catch (err) {
+    console.error('Rate limit error:', err)
     return { blocked: false }
   }
 }
@@ -47,12 +49,12 @@ export async function recordLoginAttempt(
 ) {
   try {
     await query(
-      'INSERT INTO login_attempts (ip, login, sucesso) VALUES ($1, $2, $3)',
+      'INSERT INTO login_attempts (ip, login, sucesso) VALUES (?, ?, ?)',
       [ip, login?.toLowerCase() || null, sucesso]
     )
-    // Limpa registros antigos (> 24h) ocasionalmente
+    // Limpeza ocasional
     if (Math.random() < 0.05) {
-      await query(`DELETE FROM login_attempts WHERE created_at < NOW() - INTERVAL '24 hours'`)
+      await query(`DELETE FROM login_attempts WHERE created_at < DATE_SUB(NOW(), INTERVAL 24 HOUR)`)
     }
   } catch {
     // ignora
@@ -70,9 +72,10 @@ export interface AuditEntry {
 
 export async function audit(entry: AuditEntry) {
   try {
+    // MySQL placeholders ?
     await query(
       `INSERT INTO audit_log (user_id, user_login, action, target, meta, ip)
-       VALUES ($1, $2, $3, $4, $5, $6)`,
+       VALUES (?, ?, ?, ?, ?, ?)`,
       [
         entry.user_id || null,
         entry.user_login || null,
@@ -82,15 +85,11 @@ export async function audit(entry: AuditEntry) {
         entry.ip || null,
       ]
     )
-  } catch {
-    // não deve quebrar o request
+  } catch (err) {
+    console.error('Audit error:', err)
   }
 }
 
-/**
- * CSRF: valida que o request veio da mesma origem (Origin/Referer).
- * Retorna true se válido (mesma origem ou ausente em GET/HEAD).
- */
 export function isSameOrigin(req: NextRequest): boolean {
   const method = req.method.toUpperCase()
   if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') return true
@@ -118,6 +117,5 @@ export function isSameOrigin(req: NextRequest): boolean {
       return false
     }
   }
-  // Sem Origin/Referer em mutação → bloqueia (suspeito)
   return false
 }
