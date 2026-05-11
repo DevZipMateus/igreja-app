@@ -131,13 +131,12 @@ export default function UsuariosPage() {
 
   const openMinModal = async (user: User) => {
     setMinModal(user.id)
-    // Se o usuário já tiver ministérios carregados, usa eles. Senão, busca no detalhe.
-    if (user.ministerios) {
-      setUserMins(user.ministerios)
+    if (user.ministerios && user.ministerios.length > 0) {
+      setUserMins(user.ministerios.map(String))
     } else {
       const res = await fetch(`/api/users/${user.id}`)
       const data = await res.json()
-      setUserMins(data.user?.ministerios || [])
+      setUserMins((data.user?.ministerios || []).map(String))
     }
   }
 
@@ -545,12 +544,13 @@ export default function UsuariosPage() {
             >
               <input
                 type="checkbox"
-                checked={userMins.includes(m.id)}
+                checked={userMins.includes(String(m.id))}
                 onChange={(e) => {
+                  const id = String(m.id)
                   if (e.target.checked) {
-                    setUserMins((prev) => [...prev, m.id])
+                    setUserMins((prev) => [...prev, id])
                   } else {
-                    setUserMins((prev) => prev.filter((id) => id !== m.id))
+                    setUserMins((prev) => prev.filter((i) => i !== id))
                   }
                 }}
                 className="w-4 h-4 accent-primary-700"
@@ -565,9 +565,10 @@ export default function UsuariosPage() {
           </button>
           <button
             onClick={() => minModal && saveMinisterios(minModal)}
+            disabled={saving}
             className="btn-primary flex-1"
           >
-            Salvar
+            {saving ? 'Salvando...' : 'Salvar'}
           </button>
         </div>
       </Modal>
