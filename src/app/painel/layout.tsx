@@ -11,6 +11,7 @@ import {
   Palette,
   LogOut,
   ChevronRight,
+  Database,
 } from 'lucide-react'
 import PainelMobileNav from '@/components/PainelMobileNav'
 
@@ -22,6 +23,7 @@ const navItems = [
   { href: '/painel/sobre', label: 'Sobre a Igreja', icon: Info },
   { href: '/painel/pgms', label: 'PGMs', icon: BookOpen },
   { href: '/painel/tema', label: 'Aparência', icon: Palette },
+  { href: '/painel/backup', label: 'Backup e Segurança', icon: Database },
 ]
 
 export default async function PainelLayout({ children }: { children: React.ReactNode }) {

@@ -125,6 +125,9 @@ export interface TemaVisual {
   logo_url: string | null
   nome_igreja: string | null
   exibir_nome: boolean
+  login_bg_url: string | null
+  section_bg_color: string | null
+  section_text_color: string | null
   updated_at: string
 }
 

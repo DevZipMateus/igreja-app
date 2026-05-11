@@ -19,6 +19,9 @@ const DEFAULT_TEMA: Omit<TemaVisual, 'id' | 'updated_at'> = {
   logo_url: null,
   nome_igreja: null,
   exibir_nome: true,
+  login_bg_url: null,
+  section_bg_url: null,
+  section_text_color: '#FFFFFF',
 }
 
 type Cores = Pick<
@@ -136,6 +139,9 @@ export default function TemaPage() {
           logo_url: t.logo_url,
           nome_igreja: t.nome_igreja,
           exibir_nome: t.exibir_nome,
+          login_bg_url: t.login_bg_url,
+          section_bg_color: t.section_bg_color || null,
+          section_text_color: t.section_text_color || '#FFFFFF',
         })
       }
     } finally {
@@ -306,6 +312,84 @@ export default function TemaPage() {
                   {form.nome_igreja || 'Sistema Igreja'}
                 </span>
               )}
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      {/* Backgrounds Customizados */}
+      <div className="card p-4 sm:p-5 mb-5">
+        <div className="flex items-center gap-2 mb-3">
+          <ImageIcon className="w-5 h-5 text-primary-700" />
+          <h2 className="font-bold text-slate-800">Backgrounds e Divisões</h2>
+        </div>
+        <p className="text-xs text-slate-500 mb-4">
+          Personalize as imagens de fundo da tela de login e dos cards de divisões na Home.
+        </p>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-1">
+              Fundo da Tela de Login
+            </label>
+            <ImageUpload
+              label=""
+              value={form.login_bg_url || ''}
+              onChange={(url) =>
+                setForm((p) => ({ ...p, login_bg_url: url || null }))
+              }
+              onUploadingChange={setUploading}
+              helperText="Imagem de alta resolução"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-1">
+              Fundo das Divisões (Home)
+            </label>
+            <div className="flex items-center gap-3 p-3 rounded-lg border border-slate-200 bg-slate-50">
+              <input
+                type="color"
+                value={form.section_bg_color || '#1E40AF'}
+                onChange={(e) => setForm(p => ({ ...p, section_bg_color: e.target.value.toUpperCase() }))}
+                className="w-10 h-10 rounded-lg cursor-pointer border-0 bg-transparent p-0"
+              />
+              <div className="flex-1">
+                <input
+                  type="text"
+                  value={form.section_bg_color || ''}
+                  onChange={(e) => setForm(p => ({ ...p, section_bg_color: e.target.value.toUpperCase() }))}
+                  placeholder="Padrão (Gradiente)"
+                  className="font-mono text-xs w-full px-2 py-1.5 rounded border border-slate-300 bg-white uppercase"
+                />
+              </div>
+              <button 
+                type="button" 
+                onClick={() => setForm(p => ({ ...p, section_bg_color: null }))}
+                className="text-xs text-primary-600 hover:underline"
+              >
+                Limpar
+              </button>
+            </div>
+            <p className="text-[10px] text-slate-400 mt-1">Deixe em branco para usar o degradê padrão.</p>
+            
+            <div className="mt-4">
+              <label className="block text-sm font-medium text-slate-700 mb-1">
+                Cor do Texto das Divisões
+              </label>
+              <div className="flex items-center gap-3 p-3 rounded-lg border border-slate-200 bg-slate-50">
+                <input
+                  type="color"
+                  value={form.section_text_color || '#FFFFFF'}
+                  onChange={(e) => setForm(p => ({ ...p, section_text_color: e.target.value.toUpperCase() }))}
+                  className="w-10 h-10 rounded-lg cursor-pointer border-0 bg-transparent p-0"
+                />
+                <input
+                  type="text"
+                  value={form.section_text_color || '#FFFFFF'}
+                  onChange={(e) => setForm(p => ({ ...p, section_text_color: e.target.value.toUpperCase() }))}
+                  className="font-mono text-xs w-24 px-2 py-1.5 rounded border border-slate-300 bg-white uppercase"
+                />
+              </div>
             </div>
           </div>
         </div>

@@ -90,7 +90,9 @@ export async function POST(request: NextRequest) {
     await mkdir(uploadsDir, { recursive: true })
 
     const filePath = path.join(uploadsDir, filename)
+    console.log('Salvando arquivo em:', filePath)
     await writeFile(filePath, buf)
+    console.log('Arquivo salvo com sucesso!')
 
     await audit({
       action: 'upload.image',
@@ -104,7 +106,7 @@ export async function POST(request: NextRequest) {
     const url = `/uploads/${filename}`
     return NextResponse.json({ url })
   } catch (err) {
-    console.error('Erro no upload:', err)
+    console.error('ERRO NO UPLOAD:', err)
     return NextResponse.json({ error: 'Erro ao salvar imagem' }, { status: 500 })
   }
 }

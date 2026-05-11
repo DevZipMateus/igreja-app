@@ -41,6 +41,8 @@ export async function PUT(request: NextRequest) {
       'accent',
       'text_color',
       'text_muted',
+      'section_text_color',
+      'section_bg_color',
     ]
 
     for (const f of colorFields) {
@@ -79,6 +81,9 @@ export async function PUT(request: NextRequest) {
         logo_url      = $11,
         nome_igreja   = $12,
         exibir_nome   = COALESCE($13, exibir_nome),
+        login_bg_url  = $14,
+        section_bg_color = $15,
+        section_text_color = $16,
         updated_at    = NOW()
        WHERE id = 1
        RETURNING *`,
@@ -96,6 +101,9 @@ export async function PUT(request: NextRequest) {
         body.logo_url ?? null,
         body.nome_igreja ?? null,
         typeof body.exibir_nome === 'boolean' ? body.exibir_nome : null,
+        body.login_bg_url ?? null,
+        body.section_bg_color ?? null,
+        body.section_text_color ?? null,
       ]
     )
 

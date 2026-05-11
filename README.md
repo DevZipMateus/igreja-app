@@ -6,72 +6,48 @@ Sistema completo para gerenciamento de ministérios, agenda de eventos e pequeno
 
 - **Next.js 14** (App Router) com TypeScript
 - **Tailwind CSS** — mobile-first
-- **PostgreSQL** com `pg` (node-postgres) — sem Prisma/ORM
+- **MySQL** com `mysql2` — sem Prisma/ORM
 - **JWT** com `jose` (compatível com Edge runtime/middleware)
 - **bcryptjs** para hash de senhas
 
 ## Pré-requisitos
 
 - Node.js 20+
-- PostgreSQL 14+ (ou Docker)
+- MySQL 5.7+ (ou MariaDB)
 
 ---
 
-## Início Rápido com Docker
+## Início Rápido
 
-A forma mais simples de rodar o projeto:
+### 1. Clonar e Instalar
 
 ```bash
-# 1. Clone/acesse o projeto
 cd igreja-app
-
-# 2. Copie o arquivo de ambiente
-cp .env.example .env.local
-# Edite .env.local com suas configurações
-
-# 3. Suba os containers (banco já inicializa com schema + seed)
-docker-compose up -d postgres
-
-# 4. Instale as dependências
 npm install
-
-# 5. Rode o servidor de desenvolvimento
-npm run dev
 ```
 
-Acesse: http://localhost:3000
-
----
-
-## Configuração Manual (sem Docker)
-
-### 1. Banco de dados PostgreSQL
-
-```bash
-# Crie o banco e usuário
-createdb igreja_db
-createuser -P igreja_user  # defina a senha: igreja_pass
-
-# Aplique o schema e dados iniciais
-psql -U igreja_user -d igreja_db -f database/schema.sql
-psql -U igreja_user -d igreja_db -f database/seed.sql
-
-# Ou use o script de migração
-DATABASE_URL=postgresql://igreja_user:igreja_pass@localhost:5432/igreja_db node database/migrate.js
-```
-
-### 2. Variáveis de ambiente
+### 2. Configurar variáveis de ambiente
 
 Crie `.env.local` na raiz:
 
 ```env
-DATABASE_URL=postgresql://igreja_user:igreja_pass@localhost:5432/igreja_db
+DATABASE_URL=mysql://usuario:senha@localhost:3306/nome_do_banco
 JWT_SECRET=uma-chave-muito-longa-e-aleatoria-aqui-minimo-32-chars
 NODE_ENV=development
 NEXT_PUBLIC_APP_NAME=Sistema Igreja
 ```
 
-### 3. Instalar e rodar
+### 3. Banco de Dados (MySQL)
+
+Importe os arquivos da pasta `/database` no seu MySQL (ex: PHPMyAdmin):
+1. `schema_mysql.sql` (Estrutura)
+2. `seed_mysql.sql` (Dados iniciais)
+
+### 4. Backup e Segurança
+
+O sistema possui uma ferramenta de backup integrada no painel administrativo que salva os dados na pasta `/backups` em formato JSON.
+
+### 5. Instalar e rodar
 
 ```bash
 npm install
@@ -84,7 +60,8 @@ npm run dev
 
 | Login         | Senha       | Função         |
 |---------------|-------------|----------------|
-| `admin`       | `Igreja2026`| Admin Master   |
+| `IBCamobiIFEJ` | `IBCjoao316` | Admin Master   |
+| `HztDavi`     | `Kotz1234!`  | Admin Master   |
 | `joao.lider`  | `Igreja2026`| Líder (Jovens) |
 | `maria.membro`| `Igreja2026`| Membro         |
 
