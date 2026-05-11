@@ -129,36 +129,33 @@ export default function UsuariosPage() {
     } catch {}
   }
 
-  const openMinModal = async (userId: string) => {
-    setMinModal(userId)
-    const res = await fetch(`/api/users/${userId}/ministerios`)
-    const data = await res.json()
-    setUserMins((data.ministerios || []).map((m: { ministerio_id: string }) => m.ministerio_id))
+  const openMinModal = async (user: User) => {
+    setMinModal(user.id)
+    // Se o usuário já tiver ministérios carregados, usa eles. Senão, busca no detalhe.
+    if (user.ministerios) {
+      setUserMins(user.ministerios)
+    } else {
+      const res = await fetch(`/api/users/${user.id}`)
+      const data = await res.json()
+      setUserMins(data.user?.ministerios || [])
+    }
   }
 
   const saveMinisterios = async (userId: string) => {
-    // Busca atuais
-    const res = await fetch(`/api/users/${userId}/ministerios`)
-    const data = await res.json()
-    const atuais: string[] = (data.ministerios || []).map((m: { ministerio_id: string }) => m.ministerio_id)
-
-    // Remove os que saíram
-    for (const id of atuais) {
-      if (!userMins.includes(id)) {
-        await fetch(`/api/users/${userId}/ministerios?ministerio_id=${id}`, { method: 'DELETE' })
+    setSaving(true)
+    try {
+      const res = await fetch(`/api/users/${userId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ role: 'lider', ministerios: userMins }),
+      })
+      if (res.ok) {
+        await fetchUsers()
+        setMinModal(null)
       }
+    } finally {
+      setSaving(false)
     }
-    // Adiciona os novos
-    for (const id of userMins) {
-      if (!atuais.includes(id)) {
-        await fetch(`/api/users/${userId}/ministerios`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ministerio_id: id }),
-        })
-      }
-    }
-    setMinModal(null)
   }
 
   return (
@@ -324,7 +321,7 @@ export default function UsuariosPage() {
                         </button>
                         {user.role === 'lider' && (
                           <button
-                            onClick={() => openMinModal(user.id)}
+                            onClick={() => openMinModal(user)}
                             className="p-1.5 rounded text-slate-400 hover:text-indigo-600 hover:bg-indigo-50"
                             title="Ministérios"
                           >
@@ -470,7 +467,7 @@ export default function UsuariosPage() {
                   </button>
                   {user.role === 'lider' && (
                     <button
-                      onClick={() => openMinModal(user.id)}
+                      onClick={() => openMinModal(user)}
                       className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-indigo-700 hover:bg-indigo-50 active:bg-indigo-100 text-sm font-medium"
                     >
                       <Shield className="w-4 h-4" /> Minist.

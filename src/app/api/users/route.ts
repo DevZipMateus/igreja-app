@@ -19,10 +19,22 @@ export async function GET() {
        ORDER BY created_at DESC`
     )
 
-    const decrypted = users.map((u) => ({
-      ...u,
-      senha_visivel: decrypt(u.senha_visivel),
-    }))
+    // Busca todos os vínculos de liderança de uma vez para performance
+    const allLiderancas = await query<{ user_id: number, ministerio_id: number }>(
+      'SELECT user_id, ministerio_id FROM lideres_ministerios'
+    )
+
+    const decrypted = users.map((u) => {
+      const userMins = allLiderancas
+        .filter(l => String(l.user_id) === String(u.id))
+        .map(l => String(l.ministerio_id))
+      
+      return {
+        ...u,
+        senha_visivel: decrypt(u.senha_visivel),
+        ministerios: userMins
+      }
+    })
 
     return NextResponse.json({ users: decrypted })
   } catch (err) {
@@ -54,7 +66,6 @@ export async function POST(request: NextRequest) {
     const senhaHash = await bcrypt.hash(senhaPlaintext, 12)
     const primeiroAcesso = !senha || senha.trim().length < 4
 
-    // MySQL INSERT: Sem RETURNING. O db.ts fará a busca do objeto após o insertId.
     const rows = await query<User>(
       `INSERT INTO users (nome_completo, telefone, login, senha_hash, senha_visivel, role, primeiro_acesso)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
@@ -74,7 +85,6 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ user }, { status: 201 })
   } catch (err: any) {
-    // Código de erro 1062 no MySQL = Duplicate Entry
     if (err.errno === 1062 || (err.message && err.message.includes('Duplicate'))) {
       return NextResponse.json({ error: 'Este login já está em uso' }, { status: 409 })
     }
