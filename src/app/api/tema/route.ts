@@ -84,6 +84,7 @@ export async function PUT(request: NextRequest) {
         login_bg_url  = $14,
         section_bg_color = $15,
         section_text_color = $16,
+        section_bg_url = $17,
         updated_at    = NOW()
        WHERE id = 1
        RETURNING *`,
@@ -104,6 +105,7 @@ export async function PUT(request: NextRequest) {
         body.login_bg_url ?? null,
         body.section_bg_color ?? null,
         body.section_text_color ?? null,
+        body.section_bg_url ?? null,
       ]
     )
 

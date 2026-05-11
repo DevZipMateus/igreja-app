@@ -20,6 +20,7 @@ const DEFAULT_TEMA: Omit<TemaVisual, 'id' | 'updated_at'> = {
   nome_igreja: null,
   exibir_nome: true,
   login_bg_url: null,
+  section_bg_color: null,
   section_bg_url: null,
   section_text_color: '#FFFFFF',
 }
