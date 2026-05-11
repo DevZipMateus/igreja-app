@@ -65,7 +65,16 @@ export async function PUT(request: NextRequest, { params }: Params) {
         senha_visivel   = COALESCE(?, senha_visivel),
         primeiro_acesso = CASE WHEN ? IS NOT NULL THEN FALSE ELSE primeiro_acesso END
        WHERE id = ?`,
-      [nome_completo ?? null, telefone ?? null, login ?? null, role ?? null, senhaHash, senhaPlainEncrypted, senhaHash, params.id]
+      [
+        nome_completo ?? null, 
+        telefone ?? null, 
+        login ?? null, 
+        role ?? null, 
+        senhaHash ?? null, 
+        senhaPlainEncrypted ?? null, 
+        senhaHash ?? null, 
+        params.id
+      ]
     )
 
     // Sincroniza Ministérios do Líder

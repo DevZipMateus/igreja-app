@@ -152,6 +152,9 @@ export default function UsuariosPage() {
       if (res.ok) {
         await fetchUsers()
         setMinModal(null)
+      } else {
+        const data = await res.json()
+        alert(data.error || 'Erro ao salvar ministérios')
       }
     } finally {
       setSaving(false)
