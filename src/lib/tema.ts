@@ -17,6 +17,7 @@ export const TEMA_DEFAULT: TemaVisual = {
   nome_igreja: null,
   exibir_nome: true,
   login_bg_url: null,
+  login_bg_color: '#1E3A8A',
   section_bg_color: null,
   section_bg_url: null,
   section_text_color: '#FFFFFF',
@@ -47,6 +48,7 @@ export function temaToCssVars(t: TemaVisual): string {
   --app-text-muted: ${t.text_muted};
   --app-section-text: ${t.section_text_color || '#FFFFFF'};
   --app-login-bg: ${t.login_bg_url ? `url("${t.login_bg_url}")` : 'none'};
+  --app-login-bg-color: ${t.login_bg_color || '#1E3A8A'};
   --app-section-bg: ${t.section_bg_color || 'none'};
 }`
 }

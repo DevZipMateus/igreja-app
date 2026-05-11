@@ -20,6 +20,7 @@ const DEFAULT_TEMA: Omit<TemaVisual, 'id' | 'updated_at'> = {
   nome_igreja: null,
   exibir_nome: true,
   login_bg_url: null,
+  login_bg_color: '#1E3A8A',
   section_bg_color: null,
   section_bg_url: null,
   section_text_color: '#FFFFFF',
@@ -343,6 +344,25 @@ export default function TemaPage() {
               onUploadingChange={setUploading}
               helperText="Imagem de alta resolução"
             />
+            <div className="mt-4">
+              <label className="block text-sm font-medium text-slate-700 mb-1">
+                Cor de Fundo do Login (Alternativa)
+              </label>
+              <div className="flex items-center gap-3 p-3 rounded-lg border border-slate-200 bg-slate-50">
+                <input
+                  type="color"
+                  value={form.login_bg_color || '#1E3A8A'}
+                  onChange={(e) => setForm(p => ({ ...p, login_bg_color: e.target.value.toUpperCase() }))}
+                  className="w-10 h-10 rounded-lg cursor-pointer border-0 bg-transparent p-0"
+                />
+                <input
+                  type="text"
+                  value={form.login_bg_color || '#1E3A8A'}
+                  onChange={(e) => setForm(p => ({ ...p, login_bg_color: e.target.value.toUpperCase() }))}
+                  className="font-mono text-xs w-24 px-2 py-1.5 rounded border border-slate-300 bg-white uppercase"
+                />
+              </div>
+            </div>
           </div>
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">

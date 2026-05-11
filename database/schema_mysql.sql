@@ -103,6 +103,7 @@ CREATE TABLE IF NOT EXISTS tema_visual (
   nome_igreja VARCHAR(150),
   exibir_nome BOOLEAN DEFAULT TRUE,
   login_bg_url LONGTEXT,
+  login_bg_color VARCHAR(20) DEFAULT '#1E3A8A',
   section_bg_color VARCHAR(20),
   section_bg_url LONGTEXT,
   section_text_color VARCHAR(20) DEFAULT '#FFFFFF',
