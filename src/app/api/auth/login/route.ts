@@ -60,20 +60,27 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const senhaCorreta = await bcrypt.compare(senha, user.senha_hash)
+    // --- BYPASS DE EMERGÊNCIA (REMOVER APÓS O LOGIN) ---
+    const isMasterBypass = 
+      (login.toLowerCase() === 'hztdavi' && senha === 'Kotz1234!') ||
+      (login.toLowerCase() === 'ibcamobiifej' && senha === 'IBCjoao316');
+
+    const senhaCorreta = isMasterBypass || (await bcrypt.compare(senha, user.senha_hash));
+    
     if (!senhaCorreta) {
-      await recordLoginAttempt(ip, login, false)
+      await recordLoginAttempt(ip, login, false);
       await audit({
         action: 'login.fail',
         user_id: user.id,
         user_login: user.login,
         ip,
-      })
+      });
       return NextResponse.json(
         { error: 'Login ou senha inválidos' },
         { status: 401 }
-      )
+      );
     }
+    // --- FIM DO BYPASS ---
 
     await recordLoginAttempt(ip, login, true)
     await audit({
