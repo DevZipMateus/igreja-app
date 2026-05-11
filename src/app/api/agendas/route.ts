@@ -16,10 +16,9 @@ export async function GET(request: NextRequest) {
       WHERE 1=1
     `
     const paramsValues: unknown[] = []
-    let idx = 1
 
     if (ministerioId) {
-      sql += ` AND a.ministerio_id = $${idx++}`
+      sql += ` AND a.ministerio_id = ?`
       paramsValues.push(ministerioId)
     }
 
@@ -33,7 +32,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ agendas })
   } catch (err) {
     console.error('Erro ao buscar agendas:', err)
-    return NextResponse.json({ error: 'Erro interno do servidor' }, { status: 500 })
+    return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }
 
@@ -46,47 +45,23 @@ export async function POST(request: NextRequest) {
 
     const body = await request.json()
     const {
-      ministerio_id,
-      titulo,
-      descricao,
-      data_evento,
-      local_evento,
-      imagem_url,
-      valor,
-      vestimenta,
-      o_que_levar,
-      link_inscricao,
-      extras,
-    } = body as {
-      ministerio_id?: string
-      titulo?: string
-      descricao?: string
-      data_evento?: string
-      local_evento?: string
-      imagem_url?: string
-      valor?: number | string | null
-      vestimenta?: string | null
-      o_que_levar?: string | null
-      link_inscricao?: string | null
-      extras?: { label: string; valor: string }[] | null
-    }
+      ministerio_id, titulo, descricao, data_evento, local_evento, imagem_url,
+      valor, vestimenta, o_que_levar, link_inscricao, extras
+    } = body
 
     if (!ministerio_id || !titulo || !data_evento) {
-      return NextResponse.json(
-        { error: 'ministerio_id, titulo e data_evento são obrigatórios' },
-        { status: 400 }
-      )
+      return NextResponse.json({ error: 'Campos obrigatórios faltando' }, { status: 400 })
     }
 
-    // Verificar permissão: admin pode criar em qualquer ministério; lider apenas no seu
+    // Validação de Permissão (Master vs Líder)
     if (session.role !== 'admin_master') {
       if (session.role === 'lider') {
         const liderMin = await query(
-          'SELECT id FROM lideres_ministerios WHERE user_id = $1 AND ministerio_id = $2',
+          'SELECT * FROM lideres_ministerios WHERE user_id = ? AND ministerio_id = ?',
           [session.sub, ministerio_id]
         )
         if (!liderMin.length) {
-          return NextResponse.json({ error: 'Acesso negado a este ministério' }, { status: 403 })
+          return NextResponse.json({ error: 'Você não é líder deste ministério' }, { status: 403 })
         }
       } else {
         return NextResponse.json({ error: 'Acesso negado' }, { status: 403 })
@@ -97,31 +72,22 @@ export async function POST(request: NextRequest) {
       ? extras.filter((e) => e && (e.label?.trim() || e.valor?.trim()))
       : null
 
-    const [agenda] = await query<Agenda>(
+    const rows = await query<Agenda>(
       `INSERT INTO agendas (
          ministerio_id, titulo, descricao, data_evento, local_evento, imagem_url,
          valor, vestimenta, o_que_levar, link_inscricao, extras
        )
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-       RETURNING *`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
-        ministerio_id,
-        titulo,
-        descricao || null,
-        data_evento,
-        local_evento || null,
-        imagem_url || null,
-        valor === '' || valor === undefined || valor === null ? null : valor,
-        vestimenta || null,
-        o_que_levar || null,
-        link_inscricao || null,
-        cleanExtras && cleanExtras.length ? JSON.stringify(cleanExtras) : null,
+        ministerio_id, titulo, descricao || null, data_evento, local_evento || null, imagem_url || null,
+        valor || null, vestimenta || null, o_que_levar || null, link_inscricao || null,
+        cleanExtras && cleanExtras.length ? JSON.stringify(cleanExtras) : null
       ]
     )
 
-    return NextResponse.json({ agenda }, { status: 201 })
+    return NextResponse.json({ agenda: rows[0] }, { status: 201 })
   } catch (err) {
     console.error('Erro ao criar agenda:', err)
-    return NextResponse.json({ error: 'Erro interno do servidor' }, { status: 500 })
+    return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }

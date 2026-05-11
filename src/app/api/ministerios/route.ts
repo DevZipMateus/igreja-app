@@ -11,7 +11,7 @@ export async function GET() {
     return NextResponse.json({ ministerios })
   } catch (err) {
     console.error('Erro ao buscar ministérios:', err)
-    return NextResponse.json({ error: 'Erro interno do servidor' }, { status: 500 })
+    return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }
 
@@ -23,41 +23,28 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json()
-    const { nome, descricao, slug, imagem_capa, ativo = true } = body as {
-      nome?: string
-      descricao?: string
-      slug?: string
-      imagem_capa?: string
-      ativo?: boolean
-    }
+    const { nome, descricao, slug, imagem_capa, ativo = true } = body
 
     if (!nome || !slug) {
-      return NextResponse.json(
-        { error: 'Nome e slug são obrigatórios' },
-        { status: 400 }
-      )
+      return NextResponse.json({ error: 'Nome e slug são obrigatórios' }, { status: 400 })
     }
 
     const slugFormatado = slug.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '')
 
-    const [ministerio] = await query<Ministerio>(
+    // MySQL INSERT: db.ts recupera o objeto completo automaticamente
+    const rows = await query<Ministerio>(
       `INSERT INTO ministerios (nome, descricao, slug, imagem_capa, ativo)
-       VALUES ($1, $2, $3, $4, $5)
-       RETURNING *`,
+       VALUES (?, ?, ?, ?, ?)`,
       [nome, descricao || null, slugFormatado, imagem_capa || null, ativo]
     )
 
+    const ministerio = rows[0]
     return NextResponse.json({ ministerio }, { status: 201 })
-  } catch (err: unknown) {
-    if (
-      typeof err === 'object' &&
-      err !== null &&
-      'code' in err &&
-      (err as { code: string }).code === '23505'
-    ) {
+  } catch (err: any) {
+    if (err.errno === 1062) {
       return NextResponse.json({ error: 'Slug já está em uso' }, { status: 409 })
     }
     console.error('Erro ao criar ministério:', err)
-    return NextResponse.json({ error: 'Erro interno do servidor' }, { status: 500 })
+    return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }

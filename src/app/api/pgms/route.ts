@@ -6,62 +6,63 @@ import type { PGM } from '@/types'
 export async function GET() {
   try {
     const session = await getSession()
+    // Regra: Só quem está logado (Membro ou superior) vê PGMs
     if (!session) {
       return NextResponse.json({ error: 'Acesso restrito a membros' }, { status: 401 })
     }
 
     const pgms = await query<PGM>(
       `SELECT id, nome_grupo, lider_pgm, endereco, link_maps, dia_semana,
-              TO_CHAR(horario, 'HH24:MI') AS horario, ativo
+              TIME_FORMAT(horario, '%H:%i') AS horario, ativo
        FROM pgms
        WHERE ativo = TRUE
-       ORDER BY dia_semana, horario ASC`
+       ORDER BY 
+        CASE dia_semana 
+          WHEN 'Segunda' THEN 1 WHEN 'Terça' THEN 2 WHEN 'Quarta' THEN 3 
+          WHEN 'Quinta' THEN 4 WHEN 'Sexta' THEN 5 WHEN 'Sábado' THEN 6 
+          WHEN 'Domingo' THEN 7 ELSE 8 END, 
+        horario ASC`
     )
 
     return NextResponse.json({ pgms })
   } catch (err) {
     console.error('Erro ao buscar PGMs:', err)
-    return NextResponse.json({ error: 'Erro interno do servidor' }, { status: 500 })
+    return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }
 
 export async function POST(request: NextRequest) {
   try {
     const session = await getSession()
-    if (!session || !['admin_master', 'lider'].includes(session.role)) {
+    // Apenas Master pode criar PGMs (conforme sua lógica)
+    if (!session || session.role !== 'admin_master') {
       return NextResponse.json({ error: 'Acesso negado' }, { status: 403 })
     }
 
     const body = await request.json()
-    const { nome_grupo, lider_pgm, endereco, link_maps, dia_semana, horario, ativo = true } =
-      body as {
-        nome_grupo?: string
-        lider_pgm?: string
-        endereco?: string
-        link_maps?: string
-        dia_semana?: string
-        horario?: string
-        ativo?: boolean
-      }
+    const { nome_grupo, lider_pgm, endereco, link_maps, dia_semana, horario, ativo = true } = body
 
     if (!nome_grupo || !lider_pgm || !endereco || !dia_semana || !horario) {
-      return NextResponse.json(
-        { error: 'nome_grupo, lider_pgm, endereco, dia_semana e horario são obrigatórios' },
-        { status: 400 }
-      )
+      return NextResponse.json({ error: 'Campos obrigatórios faltando' }, { status: 400 })
     }
 
-    const [pgm] = await query<PGM>(
+    const rows = await query<PGM>(
       `INSERT INTO pgms (nome_grupo, lider_pgm, endereco, link_maps, dia_semana, horario, ativo)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
-       RETURNING id, nome_grupo, lider_pgm, endereco, link_maps, dia_semana,
-                 TO_CHAR(horario, 'HH24:MI') AS horario, ativo`,
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
       [nome_grupo, lider_pgm, endereco, link_maps || null, dia_semana, horario, ativo]
     )
+
+    // Recupera formatado após o insert
+    const pgmId = rows[0].id;
+    const [pgm] = await query<PGM>(
+      `SELECT id, nome_grupo, lider_pgm, endereco, link_maps, dia_semana,
+              TIME_FORMAT(horario, '%H:%i') AS horario, ativo
+       FROM pgms WHERE id = ?`, [pgmId]
+    );
 
     return NextResponse.json({ pgm }, { status: 201 })
   } catch (err) {
     console.error('Erro ao criar PGM:', err)
-    return NextResponse.json({ error: 'Erro interno do servidor' }, { status: 500 })
+    return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }
