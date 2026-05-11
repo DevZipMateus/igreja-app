@@ -16,12 +16,21 @@ export async function GET(_request: NextRequest, { params }: Params) {
     }
 
     const user = await queryOne<User>(
+    const user = await queryOne<User & { ministerios: string[] }>(
       `SELECT id, nome_completo, telefone, login, role, primeiro_acesso, created_at
        FROM users WHERE id = ?`,
       [params.id]
     )
 
     if (!user) return NextResponse.json({ error: 'Usuário não encontrado' }, { status: 404 })
+
+    // Busca os ministérios que ele lidera
+    const mins = await query<{ ministerio_id: number }>(
+      'SELECT ministerio_id FROM lideres_ministerios WHERE user_id = ?',
+      [params.id]
+    )
+    user.ministerios = mins.map(m => String(m.ministerio_id))
+
     return NextResponse.json({ user })
   } catch (err) {
     console.error('Erro ao buscar usuário:', err)
