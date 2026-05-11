@@ -12,10 +12,10 @@ export async function GET(_request: NextRequest, { params }: Params) {
     }
 
     const ministerios = await query(
-      `SELECT lm.id, lm.user_id, lm.ministerio_id, m.nome AS ministerio_nome, lm.created_at
+      `SELECT lm.user_id, lm.ministerio_id, m.nome AS ministerio_nome, m.slug
        FROM lideres_ministerios lm
        JOIN ministerios m ON m.id = lm.ministerio_id
-       WHERE lm.user_id = $1
+       WHERE lm.user_id = ?
        ORDER BY m.nome ASC`,
       [params.id]
     )
@@ -41,13 +41,19 @@ export async function POST(request: NextRequest, { params }: Params) {
       return NextResponse.json({ error: 'ministerio_id é obrigatório' }, { status: 400 })
     }
 
-    const [liderMin] = await query(
-      `INSERT INTO lideres_ministerios (user_id, ministerio_id)
-       VALUES ($1, $2)
-       ON CONFLICT (user_id, ministerio_id) DO NOTHING
-       RETURNING *`,
+    await query(
+      `INSERT IGNORE INTO lideres_ministerios (user_id, ministerio_id)
+       VALUES (?, ?)`,
       [params.id, ministerio_id]
     )
+
+    const [liderMin] = await query(
+      `SELECT lm.user_id, lm.ministerio_id, m.nome AS ministerio_nome
+       FROM lideres_ministerios lm
+       JOIN ministerios m ON m.id = lm.ministerio_id
+       WHERE lm.user_id = ? AND lm.ministerio_id = ?`,
+      [params.id, ministerio_id]
+    ) as any[]
 
     return NextResponse.json({ lider_ministerio: liderMin }, { status: 201 })
   } catch (err) {
@@ -71,7 +77,7 @@ export async function DELETE(request: NextRequest, { params }: Params) {
     }
 
     await query(
-      'DELETE FROM lideres_ministerios WHERE user_id = $1 AND ministerio_id = $2',
+      `DELETE FROM lideres_ministerios WHERE user_id = ? AND ministerio_id = ?`,
       [params.id, ministerioId]
     )
 
