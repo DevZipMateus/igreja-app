@@ -1,0 +1,426 @@
+<?php
+require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/functions.php';
+
+$user = get_session_user();
+$tema = get_tema();
+
+// Validate slug
+$slug = trim($_GET['slug'] ?? '');
+if ($slug === '' || !preg_match('/^[a-z0-9\-]+$/', $slug)) {
+    header('Location: index.php');
+    exit;
+}
+
+// Fetch ministerio
+$ministerio = db_row(
+    'SELECT * FROM ministerios WHERE slug = ? AND ativo = 1',
+    [$slug]
+);
+if (!$ministerio) {
+    header('Location: index.php');
+    exit;
+}
+
+// Fetch horarios and upcoming agendas in parallel
+$horarios = db_query(
+    "SELECT * FROM horarios_ministerios
+     WHERE ministerio_id = ? AND ativo = 1
+     ORDER BY
+         CASE dia_semana
+             WHEN 'Segunda' THEN 1 WHEN 'Terça'  THEN 2 WHEN 'Quarta'  THEN 3
+             WHEN 'Quinta'  THEN 4 WHEN 'Sexta'  THEN 5 WHEN 'Sábado'  THEN 6
+             WHEN 'Domingo' THEN 7 ELSE 8
+         END, horario ASC",
+    [$ministerio['id']]
+);
+
+$agendas = db_query(
+    "SELECT * FROM agendas
+     WHERE ministerio_id = ? AND data_evento >= NOW()
+     ORDER BY data_evento ASC",
+    [$ministerio['id']]
+);
+
+function fmt_event_date(string $date): string {
+    $ts = strtotime($date);
+    if (!$ts) return '';
+    $meses = ['','jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+    $dias  = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+    return $dias[(int)date('w',$ts)] . ', ' . date('d',$ts) . '/' . str_pad((int)date('n',$ts),2,'0',STR_PAD_LEFT) . ' às ' . date('H:i',$ts);
+}
+
+function fmt_valor(mixed $valor): string {
+    if ($valor === null || $valor === '') return '';
+    $n = (float)$valor;
+    if ($n === 0.0) return 'Gratuito';
+    return 'R$ ' . number_format($n, 2, ',', '.');
+}
+
+function is_hoje(string $date): bool {
+    return date('Y-m-d', strtotime($date)) === date('Y-m-d');
+}
+?>
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><?= h($ministerio['nome']) ?> — <?= h($tema['nome_igreja'] ?? APP_NAME) ?></title>
+    <?= favicon_tag($tema) ?>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root { <?= tema_css_vars($tema) ?> }
+        @keyframes slideUp {
+            from { transform: translateY(100%); opacity: 0; }
+            to   { transform: translateY(0);    opacity: 1; }
+        }
+        .animate-slide-up { animation: slideUp 0.3s ease-out; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col" style="background-color: #f8fafc;">
+
+<!-- ═══ HERO CAPA ════════════════════════════════════════════════════════ -->
+<div class="relative h-48 sm:h-64 overflow-hidden" style="background-color: var(--app-primary);">
+    <?php if (!empty($ministerio['imagem_capa'])): ?>
+    <img src="<?= h($ministerio['imagem_capa']) ?>"
+         alt="<?= h($ministerio['nome']) ?>"
+         class="absolute inset-0 w-full h-full object-cover"
+         loading="eager">
+    <?php endif; ?>
+    <div class="absolute inset-0" style="background: linear-gradient(to top, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0.3) 50%, rgba(0,0,0,0.3) 100%);"></div>
+
+    <!-- Botão voltar -->
+    <div class="absolute top-0 left-0 right-0 px-3 pt-3">
+        <a href="index.php"
+           class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-white/20 backdrop-blur-sm text-white hover:bg-white/30 active:scale-95 transition"
+           aria-label="Voltar">
+            <i data-lucide="chevron-left" class="w-5 h-5"></i>
+        </a>
+    </div>
+
+    <div class="absolute bottom-0 left-0 right-0 p-4 sm:p-5">
+        <h1 class="text-xl sm:text-3xl font-bold text-white drop-shadow-lg leading-tight">
+            <?= h($ministerio['nome']) ?>
+        </h1>
+        <?php if (!empty($ministerio['descricao'])): ?>
+        <p class="text-white/80 text-xs sm:text-sm mt-1 line-clamp-2 max-w-2xl">
+            <?= h($ministerio['descricao']) ?>
+        </p>
+        <?php endif; ?>
+    </div>
+</div>
+
+<!-- ═══ CONTEÚDO ══════════════════════════════════════════════════════════ -->
+<main class="flex-1 px-4 py-5 space-y-7 max-w-2xl w-full mx-auto">
+
+    <!-- Descrição completa (se houver e for diferente do resumo do hero) -->
+    <?php if (!empty($ministerio['descricao'])): ?>
+    <section class="bg-white rounded-2xl border border-slate-100 shadow-sm p-5"
+             style="background-color: var(--app-card); border-color: var(--app-border);">
+        <p class="text-slate-700 text-sm leading-relaxed whitespace-pre-line">
+            <?= h($ministerio['descricao']) ?>
+        </p>
+    </section>
+    <?php endif; ?>
+
+    <!-- Horários fixos -->
+    <section>
+        <div class="flex items-center gap-2 mb-3">
+            <i data-lucide="clock" class="w-5 h-5" style="color: var(--app-primary);"></i>
+            <h2 class="font-bold text-slate-800 text-lg">Horários fixos</h2>
+        </div>
+
+        <?php if (!empty($horarios)): ?>
+        <ul class="space-y-2">
+            <?php foreach ($horarios as $hor): ?>
+            <?php
+            $diaAbrev = mb_substr($hor['dia_semana'], 0, 3);
+            $horario  = substr($hor['horario'] ?? '', 0, 5);
+            ?>
+            <li class="bg-white rounded-2xl border border-slate-100 shadow-sm p-3 sm:p-4 flex items-center gap-3"
+                style="background-color: var(--app-card); border-color: var(--app-border);">
+                <div class="flex-shrink-0 w-14 h-14 rounded-xl text-white flex flex-col items-center justify-center"
+                     style="background: linear-gradient(135deg, var(--app-primary), color-mix(in srgb, var(--app-primary) 60%, black));">
+                    <span class="text-[10px] uppercase tracking-wide opacity-80"><?= h($diaAbrev) ?></span>
+                    <span class="text-sm font-bold"><?= h($horario) ?></span>
+                </div>
+                <div class="flex-1 min-w-0">
+                    <p class="font-semibold text-slate-800 text-sm sm:text-base leading-tight">
+                        <?= h($hor['titulo'] ?? '') ?>
+                    </p>
+                    <div class="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-slate-500 mt-0.5">
+                        <span class="flex items-center gap-1">
+                            <i data-lucide="clock" class="w-3 h-3"></i>
+                            Toda <?= h(mb_strtolower($hor['dia_semana'])) ?>, <?= h($horario) ?>
+                        </span>
+                        <?php if (!empty($hor['local_evento'])): ?>
+                        <span class="flex items-center gap-1 truncate max-w-[180px]">
+                            <i data-lucide="map-pin" class="w-3 h-3 flex-shrink-0"></i>
+                            <span class="truncate"><?= h($hor['local_evento']) ?></span>
+                        </span>
+                        <?php endif; ?>
+                    </div>
+                    <?php if (!empty($hor['observacao'])): ?>
+                    <p class="text-xs text-slate-500 mt-1 line-clamp-2"><?= h($hor['observacao']) ?></p>
+                    <?php endif; ?>
+                </div>
+            </li>
+            <?php endforeach; ?>
+        </ul>
+
+        <?php else: ?>
+        <div class="bg-white rounded-2xl border border-dashed border-slate-200 p-6 text-center text-slate-400"
+             style="background-color: var(--app-card);">
+            <i data-lucide="clock" class="w-8 h-8 mx-auto mb-2 opacity-40"></i>
+            <p class="text-sm">Nenhum horário fixo cadastrado</p>
+        </div>
+        <?php endif; ?>
+    </section>
+
+    <!-- Próximos eventos -->
+    <section>
+        <div class="flex items-center gap-2 mb-3">
+            <i data-lucide="calendar" class="w-5 h-5" style="color: var(--app-primary);"></i>
+            <h2 class="font-bold text-slate-800 text-lg">Próximos eventos</h2>
+        </div>
+
+        <?php if (!empty($agendas)): ?>
+        <ul class="space-y-3">
+            <?php foreach ($agendas as $idx => $agenda): ?>
+            <?php
+            $dt       = $agenda['data_evento'];
+            $ts       = strtotime($dt);
+            $eHoje    = is_hoje($dt);
+            $isProx   = $idx === 0;
+            $mes      = ['','jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][(int)date('n',$ts)];
+            $diaNum   = date('d',$ts);
+            $diaS     = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'][(int)date('w',$ts)];
+            $hora     = date('H:i',$ts);
+            $valorFmt = fmt_valor($agenda['valor'] ?? null);
+            ?>
+            <li>
+                <button
+                    type="button"
+                    onclick="openAgendaModal('<?= h(addslashes(json_encode($agenda, JSON_UNESCAPED_UNICODE))) ?>')"
+                    class="group block w-full text-left rounded-2xl overflow-hidden bg-white border shadow-sm active:scale-[0.98] transition-transform
+                           <?= $eHoje ? 'border-yellow-300 ring-2 ring-yellow-300' : ($isProx ? 'ring-2' : 'border-slate-100') ?>"
+                    style="background-color: var(--app-card);
+                           <?= $isProx && !$eHoje ? 'border-color: var(--app-primary); --tw-ring-color: color-mix(in srgb, var(--app-primary) 40%, transparent);' : 'border-color: var(--app-border);' ?>"
+                >
+                    <div class="flex">
+                        <!-- Data lateral -->
+                        <div class="flex-shrink-0 w-20 sm:w-24 text-white flex flex-col items-center justify-center py-3"
+                             style="<?= $eHoje ? 'background: linear-gradient(to bottom, #d97706, #b45309);' : 'background: linear-gradient(to bottom, var(--app-primary), color-mix(in srgb, var(--app-primary) 60%, black));' ?>">
+                            <span class="text-[10px] uppercase tracking-wide opacity-80"><?= $mes ?></span>
+                            <span class="text-3xl font-bold leading-none"><?= $diaNum ?></span>
+                            <span class="text-[10px] mt-1 opacity-80"><?= $diaS ?></span>
+                        </div>
+
+                        <div class="flex-1 p-3 sm:p-4 min-w-0">
+                            <?php if ($eHoje || $isProx): ?>
+                            <div class="flex items-start gap-2 mb-1">
+                                <?php if ($eHoje): ?>
+                                <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-yellow-100 text-yellow-700">Hoje</span>
+                                <?php elseif ($isProx): ?>
+                                <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold" style="background-color: color-mix(in srgb, var(--app-primary) 10%, white); color: var(--app-primary);">Próximo</span>
+                                <?php endif; ?>
+                            </div>
+                            <?php endif; ?>
+                            <h3 class="font-bold text-slate-800 text-sm sm:text-base leading-tight mb-1 line-clamp-2">
+                                <?= h($agenda['titulo']) ?>
+                            </h3>
+                            <div class="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-slate-500">
+                                <span class="flex items-center gap-1">
+                                    <i data-lucide="clock" class="w-3.5 h-3.5"></i> <?= $hora ?>
+                                </span>
+                                <?php if (!empty($agenda['local_evento'])): ?>
+                                <span class="flex items-center gap-1 truncate max-w-[140px]">
+                                    <i data-lucide="map-pin" class="w-3.5 h-3.5 flex-shrink-0"></i>
+                                    <span class="truncate"><?= h($agenda['local_evento']) ?></span>
+                                </span>
+                                <?php endif; ?>
+                                <?php if ($valorFmt): ?>
+                                <span class="flex items-center gap-1 font-medium text-emerald-700">
+                                    <i data-lucide="tag" class="w-3.5 h-3.5"></i> <?= h($valorFmt) ?>
+                                </span>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    </div>
+                </button>
+            </li>
+            <?php endforeach; ?>
+        </ul>
+
+        <?php else: ?>
+        <div class="bg-white rounded-2xl border border-dashed border-slate-200 p-6 text-center text-slate-400"
+             style="background-color: var(--app-card);">
+            <i data-lucide="calendar-x" class="w-8 h-8 mx-auto mb-2 opacity-40"></i>
+            <p class="text-sm">Nenhum evento agendado</p>
+            <p class="text-xs mt-0.5">Novidades em breve!</p>
+        </div>
+        <?php endif; ?>
+    </section>
+
+</main>
+
+<!-- ═══ MODAL DETALHE EVENTO ══════════════════════════════════════════════ -->
+<div id="agenda-modal-overlay"
+     class="fixed inset-0 z-50 hidden flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm overflow-y-auto"
+     onclick="closeAgendaModal()">
+    <div id="agenda-modal"
+         class="bg-white w-full sm:max-w-lg sm:rounded-2xl rounded-t-2xl shadow-2xl max-h-[92vh] overflow-y-auto animate-slide-up"
+         style="background-color: var(--app-card);"
+         onclick="event.stopPropagation()">
+        <div id="agenda-modal-content"></div>
+    </div>
+</div>
+
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+<script>
+    lucide.createIcons();
+
+    function escHtml(str) {
+        if (!str) return '';
+        return String(str)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+    }
+
+    function fmt_valor_js(valor) {
+        if (valor === null || valor === undefined || valor === '') return '';
+        const n = parseFloat(valor);
+        if (isNaN(n)) return '';
+        if (n === 0) return 'Gratuito';
+        return 'R$ ' + n.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    }
+
+    function detalhe(icon, label, valHtml) {
+        return `<div class="flex items-start gap-3">
+            <div class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center flex-shrink-0">
+                <i data-lucide="${icon}" class="w-4 h-4"></i>
+            </div>
+            <div class="flex-1 min-w-0">
+                <dt class="text-xs uppercase tracking-wide text-slate-400 font-medium">${label}</dt>
+                <dd class="text-sm text-slate-800 mt-0.5 whitespace-pre-line">${valHtml}</dd>
+            </div>
+        </div>`;
+    }
+
+    function fmt_long_date(dateStr) {
+        if (!dateStr) return '';
+        const d = new Date(dateStr.replace(' ','T'));
+        const dias  = ['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'];
+        const meses = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+        return `${dias[d.getDay()]}, ${String(d.getDate()).padStart(2,'0')} de ${meses[d.getMonth()]} de ${d.getFullYear()}`;
+    }
+
+    function fmt_hora_js(dateStr) {
+        if (!dateStr) return '';
+        const d = new Date(dateStr.replace(' ','T'));
+        return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+    }
+
+    function openAgendaModal(jsonStr) {
+        const a  = JSON.parse(jsonStr);
+        const dt = a.data_evento;
+        const vFmt = fmt_valor_js(a.valor);
+        const overlay = document.getElementById('agenda-modal-overlay');
+        const content = document.getElementById('agenda-modal-content');
+
+        let html = '';
+
+        if (a.imagem_url) {
+            html += `<div class="relative w-full aspect-video">
+                <img src="${escHtml(a.imagem_url)}" alt="${escHtml(a.titulo)}" class="w-full h-full object-cover">
+                <button type="button" onclick="closeAgendaModal()" aria-label="Fechar"
+                    class="absolute top-3 right-3 w-9 h-9 rounded-full bg-black/55 hover:bg-black/75 text-white flex items-center justify-center">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>`;
+        }
+
+        html += `<div class="p-5 sm:p-6">`;
+
+        if (!a.imagem_url) {
+            html += `<button type="button" onclick="closeAgendaModal()" aria-label="Fechar"
+                class="float-right -mr-2 -mt-2 w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>`;
+        }
+
+        html += `<h2 class="text-xl sm:text-2xl font-bold text-slate-800 leading-tight mb-3 pr-8">${escHtml(a.titulo)}</h2>`;
+
+        if (dt) {
+            html += `<div class="grid grid-cols-2 gap-2 mb-4">
+                <div class="flex items-start gap-2 rounded-lg px-3 py-2" style="background-color: color-mix(in srgb, var(--app-primary) 10%, white); color: color-mix(in srgb, var(--app-primary) 80%, black);">
+                    <i data-lucide="calendar" class="w-4 h-4 mt-0.5 flex-shrink-0"></i>
+                    <div class="text-sm">
+                        <p class="font-semibold capitalize leading-tight">${escHtml(fmt_long_date(dt))}</p>
+                    </div>
+                </div>
+                <div class="flex items-start gap-2 rounded-lg px-3 py-2" style="background-color: color-mix(in srgb, var(--app-primary) 10%, white); color: color-mix(in srgb, var(--app-primary) 80%, black);">
+                    <i data-lucide="clock" class="w-4 h-4 mt-0.5 flex-shrink-0"></i>
+                    <div class="text-sm">
+                        <p class="font-semibold">${escHtml(fmt_hora_js(dt))}</p>
+                        <p class="text-xs opacity-80">Horário</p>
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        html += `<dl class="space-y-3">`;
+        if (a.local_evento)  html += detalhe('map-pin',  'Local',        escHtml(a.local_evento));
+        if (vFmt)            html += detalhe('tag',       'Valor',        `<span class="${Number(a.valor)===0?'text-emerald-700 font-semibold':''}">${escHtml(vFmt)}</span>`);
+        if (a.vestimenta)    html += detalhe('shirt',     'Vestimenta',   escHtml(a.vestimenta));
+        if (a.o_que_levar)   html += detalhe('backpack',  'O que levar',  escHtml(a.o_que_levar));
+        html += `</dl>`;
+
+        if (a.descricao) {
+            html += `<div class="mt-5 pt-5 border-t border-slate-100">
+                <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-2">Descrição</h3>
+                <p class="text-slate-700 text-sm whitespace-pre-line leading-relaxed">${escHtml(a.descricao)}</p>
+            </div>`;
+        }
+
+        if (a.link_inscricao) {
+            html += `<div class="mt-6 flex flex-col gap-2">
+                <a href="${escHtml(a.link_inscricao)}" target="_blank" rel="noopener noreferrer"
+                    class="flex items-center justify-center gap-2 w-full rounded-lg px-4 py-2.5 font-semibold text-sm transition-opacity"
+                    style="background-color: var(--app-primary); color: var(--app-primary-text);">
+                    <i data-lucide="calendar-plus" class="w-5 h-5"></i> Fazer Inscrição
+                </a>
+                <button type="button" onclick="closeAgendaModal()"
+                    class="w-full rounded-lg px-4 py-2.5 font-semibold text-sm border hover:bg-slate-50 transition-colors"
+                    style="border-color: var(--app-border); color: var(--app-text);">
+                    Fechar
+                </button>
+            </div>`;
+        } else {
+            html += `<button type="button" onclick="closeAgendaModal()"
+                class="mt-6 w-full rounded-lg px-4 py-2.5 font-semibold text-sm transition-opacity"
+                style="background-color: var(--app-primary); color: var(--app-primary-text);">
+                Fechar
+            </button>`;
+        }
+
+        html += `</div>`;
+        content.innerHTML = html;
+        overlay.classList.remove('hidden');
+        overlay.style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+        lucide.createIcons();
+    }
+
+    function closeAgendaModal() {
+        const overlay = document.getElementById('agenda-modal-overlay');
+        overlay.classList.add('hidden');
+        overlay.style.display = '';
+        document.body.style.overflow = '';
+    }
+
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAgendaModal(); });
+</script>
+</body>
+</html>

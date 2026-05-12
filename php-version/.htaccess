@@ -1,0 +1,24 @@
+Options -Indexes
+RewriteEngine On
+
+# Redireciona HTTPS (descomente em produção)
+# RewriteCond %{HTTPS} off
+# RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# Protege a pasta includes
+RewriteRule ^includes/ - [F,L]
+
+# Permite acesso direto a arquivos e pastas existentes
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+# Segurança: impede acesso a arquivos sensíveis
+<FilesMatch "\.(sql|log|env|json|lock|md|yml|yaml)$">
+    Order Allow,Deny
+    Deny from all
+</FilesMatch>
+
+# Headers de segurança
+Header always set X-Frame-Options "SAMEORIGIN"
+Header always set X-Content-Type-Options "nosniff"
