@@ -4,8 +4,6 @@ require_once __DIR__ . '/includes/functions.php';
 
 $user = require_auth();
 $tema = get_tema();
-
-$isPrimeiroAcesso = !empty($user['primeiro_acesso']);
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -46,12 +44,6 @@ $isPrimeiroAcesso = !empty($user['primeiro_acesso']);
             <!-- Formulário -->
             <form id="troca-form" class="space-y-4" novalidate>
                 <?= csrf_field() ?>
-
-                <?php if ($isPrimeiroAcesso): ?>
-                <div class="bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 text-sm text-amber-700">
-                    Este é seu primeiro acesso. Crie uma senha pessoal para continuar.
-                </div>
-                <?php endif; ?>
 
                 <!-- Campo senha atual -->
                 <div>
