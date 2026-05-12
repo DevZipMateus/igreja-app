@@ -119,34 +119,15 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
             class="carousel-slide absolute inset-0 <?= $i === 0 ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none' ?>"
             data-slide="<?= $i ?>"
             aria-hidden="<?= $i !== 0 ? 'true' : 'false' ?>"
+            onclick="openLightbox(<?= $i ?>)"
+            style="cursor:pointer;"
         >
-            <?php if (!empty($banner['link_url'])): ?>
-                <a href="<?= h($banner['link_url']) ?>" class="block w-full h-full">
-            <?php else: ?>
-                <div class="w-full h-full cursor-pointer" onclick="openLightbox(<?= $i ?>)">
-            <?php endif; ?>
-                <img
-                    src="<?= h($banner['imagem_url']) ?>"
-                    alt="<?= h($banner['titulo']) ?>"
-                    class="w-full h-full object-cover"
-                    <?= $i === 0 ? 'loading="eager"' : 'loading="lazy"' ?>
-                >
-                <div class="absolute inset-0 section-card-overlay"></div>
-                <div class="absolute inset-x-0 bottom-0 px-4 pb-5 pointer-events-none">
-                    <h2 class="text-white text-lg sm:text-2xl font-bold drop-shadow-lg leading-tight line-clamp-2">
-                        <?= h($banner['titulo']) ?>
-                    </h2>
-                    <?php if (!empty($banner['descricao'])): ?>
-                    <p class="text-white/80 text-xs sm:text-sm mt-1 line-clamp-1">
-                        <?= h($banner['descricao']) ?>
-                    </p>
-                    <?php endif; ?>
-                </div>
-            <?php if (!empty($banner['link_url'])): ?>
-                </a>
-            <?php else: ?>
-                </div>
-            <?php endif; ?>
+            <img
+                src="<?= h($banner['imagem_url']) ?>"
+                alt="<?= h($banner['titulo']) ?>"
+                class="w-full h-full object-cover"
+                <?= $i === 0 ? 'loading="eager"' : 'loading="lazy"' ?>
+            >
         </div>
         <?php endforeach; ?>
 
@@ -182,10 +163,16 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
         <i data-lucide="x" class="w-6 h-6"></i>
     </button>
     <div class="relative w-full max-w-5xl flex flex-col items-center" onclick="event.stopPropagation()">
-        <img id="lightbox-img" src="" alt="" class="max-w-full max-h-[80vh] object-contain rounded-xl">
+        <img id="lightbox-img" src="" alt="" class="max-w-full max-h-[70vh] object-contain rounded-xl">
         <div class="text-center mt-4">
             <h3 id="lightbox-title" class="text-white text-xl font-bold drop-shadow"></h3>
             <p id="lightbox-desc" class="text-white/85 text-sm mt-1 max-w-2xl mx-auto"></p>
+            <a id="lightbox-inscricao" href="#" target="_blank" rel="noopener noreferrer"
+               class="hidden mt-4 inline-flex items-center gap-2 px-6 py-2.5 rounded-full font-semibold text-sm transition-opacity hover:opacity-90"
+               style="background-color: var(--app-primary); color: var(--app-primary-text);">
+                <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+                Inscrever-se
+            </a>
         </div>
     </div>
 </div>
@@ -310,9 +297,10 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
     let paused   = false;
 
     const bannerData = <?= json_encode(array_map(fn($b) => [
-        'imagem_url' => $b['imagem_url'],
-        'titulo'     => $b['titulo'],
-        'descricao'  => $b['descricao'] ?? '',
+        'imagem_url'     => $b['imagem_url'],
+        'titulo'         => $b['titulo'],
+        'descricao'      => $b['descricao'] ?? '',
+        'link_inscricao' => $b['link_inscricao'] ?? '',
     ], $banners), JSON_UNESCAPED_UNICODE) ?>;
 
     function carouselGoTo(idx) {
@@ -361,14 +349,24 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
     function openLightbox(idx) {
         const b = bannerData[idx];
         if (!b) return;
-        document.getElementById('lightbox-img').src   = b.imagem_url;
-        document.getElementById('lightbox-img').alt   = b.titulo;
+        document.getElementById('lightbox-img').src = b.imagem_url;
+        document.getElementById('lightbox-img').alt = b.titulo;
         document.getElementById('lightbox-title').textContent = b.titulo;
         document.getElementById('lightbox-desc').textContent  = b.descricao;
+
+        const btn = document.getElementById('lightbox-inscricao');
+        if (b.link_inscricao) {
+            btn.href = b.link_inscricao;
+            btn.classList.remove('hidden');
+        } else {
+            btn.classList.add('hidden');
+        }
+
         const lb = document.getElementById('lightbox');
         lb.classList.remove('hidden');
         lb.style.display = 'flex';
         document.body.style.overflow = 'hidden';
+        lucide.createIcons();
     }
 
     function closeLightbox() {
