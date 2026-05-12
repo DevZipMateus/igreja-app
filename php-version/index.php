@@ -10,6 +10,7 @@ $banners     = db_query('SELECT * FROM banners WHERE ativo = 1 ORDER BY ordem AS
 
 $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
 ?>
+<!-- ibc-v3 -->
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
