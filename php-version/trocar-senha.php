@@ -1,4 +1,5 @@
 <?php
+if (function_exists('opcache_invalidate')) opcache_invalidate(__FILE__, true);
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/functions.php';
 
