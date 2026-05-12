@@ -23,6 +23,26 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
         :root { <?= tema_css_vars($tema) ?> }
         .section-card-overlay { background: linear-gradient(to top, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0.15) 60%, transparent 100%); }
         .carousel-slide { transition: opacity 0.7s ease-in-out; }
+
+        /* ── Carousel responsive heights ── */
+        .carousel-wrap {
+            position: relative; width: 100%; overflow: hidden;
+            border-radius: 1rem; background: #0f172a;
+            aspect-ratio: 4/3;
+        }
+        @media (min-width: 480px)  { .carousel-wrap { aspect-ratio: 16/9; } }
+        @media (min-width: 768px)  { .carousel-wrap { aspect-ratio: 16/9; max-height: 420px; } }
+        @media (min-width: 1024px) { .carousel-wrap { aspect-ratio: 16/9; max-height: 500px; } }
+        @media (min-width: 1280px) { .carousel-wrap { aspect-ratio: 16/9; max-height: 560px; } }
+        @media (min-width: 1536px) { .carousel-wrap { aspect-ratio: 16/9; max-height: 620px; } }
+
+        /* ── Lightbox responsive ── */
+        #lightbox { align-items: flex-start; overflow-y: auto; padding-top: 56px; }
+        @media (min-width: 640px) { #lightbox { align-items: center; padding-top: 1rem; } }
+        #lightbox-img { width: 100%; max-height: 52vw; object-fit: contain; border-radius: 0.75rem; }
+        @media (max-width: 479px) { #lightbox-img { max-height: 56vw; } }
+        @media (min-width: 640px) { #lightbox-img { max-height: 65vh; } }
+        @media (min-width: 1024px) { #lightbox-img { max-height: 70vh; } }
     </style>
 </head>
 <body class="min-h-screen flex flex-col" style="background-color: var(--app-bg);">
@@ -113,7 +133,7 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
 <!-- ═══ BANNER CAROUSEL ══════════════════════════════════════════════════ -->
 <?php if (!empty($banners)): ?>
 <section class="px-4 pt-4" id="carousel-section">
-    <div class="relative w-full overflow-hidden rounded-2xl bg-slate-900 shadow-sm" style="aspect-ratio: 16/9;">
+    <div class="carousel-wrap shadow-sm">
         <?php foreach ($banners as $i => $banner): ?>
         <div
             class="carousel-slide absolute inset-0 <?= $i === 0 ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none' ?>"
@@ -158,17 +178,20 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
 </section>
 
 <!-- Lightbox -->
-<div id="lightbox" class="fixed inset-0 z-50 hidden bg-black/90 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeLightbox()">
-    <button onclick="closeLightbox()" aria-label="Fechar" class="absolute top-4 right-4 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center">
-        <i data-lucide="x" class="w-6 h-6"></i>
+<div id="lightbox" class="fixed inset-0 z-50 hidden bg-black/92 backdrop-blur-sm flex justify-center p-3 sm:p-6" onclick="closeLightbox()">
+    <!-- Botão fechar fixo -->
+    <button onclick="closeLightbox()" aria-label="Fechar"
+        class="fixed top-3 right-3 z-10 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white/20 hover:bg-white/35 text-white flex items-center justify-center transition-colors">
+        <i data-lucide="x" class="w-5 h-5 sm:w-6 sm:h-6"></i>
     </button>
-    <div class="relative w-full max-w-5xl flex flex-col items-center" onclick="event.stopPropagation()">
-        <img id="lightbox-img" src="" alt="" class="max-w-full max-h-[70vh] object-contain rounded-xl">
-        <div class="text-center mt-4">
-            <h3 id="lightbox-title" class="text-white text-xl font-bold drop-shadow"></h3>
-            <p id="lightbox-desc" class="text-white/85 text-sm mt-1 max-w-2xl mx-auto"></p>
+    <!-- Conteúdo -->
+    <div class="relative w-full max-w-4xl flex flex-col items-center pb-8 sm:pb-4 sm:justify-center sm:my-auto" onclick="event.stopPropagation()">
+        <img id="lightbox-img" src="" alt="">
+        <div class="text-center mt-3 sm:mt-5 px-2">
+            <h3 id="lightbox-title" class="text-white text-base sm:text-xl lg:text-2xl font-bold drop-shadow leading-snug"></h3>
+            <p id="lightbox-desc" class="text-white/80 text-xs sm:text-sm mt-1.5 max-w-2xl mx-auto leading-relaxed"></p>
             <a id="lightbox-inscricao" href="#" target="_blank" rel="noopener noreferrer"
-               class="hidden mt-4 inline-flex items-center gap-2 px-6 py-2.5 rounded-full font-semibold text-sm transition-opacity hover:opacity-90"
+               class="hidden mt-4 inline-flex items-center gap-2 px-5 py-2.5 sm:px-7 sm:py-3 rounded-full font-semibold text-sm sm:text-base transition-opacity hover:opacity-90 active:scale-95"
                style="background-color: var(--app-primary); color: var(--app-primary-text);">
                 <i data-lucide="clipboard-list" class="w-4 h-4"></i>
                 Inscrever-se
