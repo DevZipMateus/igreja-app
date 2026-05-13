@@ -38,6 +38,17 @@ $image_fields = [
     'section_bg_url'=> ['Imagem de fundo das seções', 'Sobrepõe a cor de fundo dos atalhos da home.'],
 ];
 
+$PRESETS = [
+    ['nome'=>'Claro',    'bg'=>'#ffffff','header'=>'#166534','header_text'=>'#ffffff','primary_color'=>'#166534','primary_text'=>'#ffffff','card'=>'#ffffff','border_color'=>'#e5e7eb','accent'=>'#86efac','text_color'=>'#111827','text_muted'=>'#6b7280','login_bg_color'=>'#166534','section_bg_color'=>'#166534','section_text_color'=>'#ffffff'],
+    ['nome'=>'Dark',     'bg'=>'#0f172a','header'=>'#1e293b','header_text'=>'#f1f5f9','primary_color'=>'#1e293b','primary_text'=>'#f1f5f9','card'=>'#1e293b','border_color'=>'#334155','accent'=>'#38bdf8','text_color'=>'#f1f5f9','text_muted'=>'#94a3b8','login_bg_color'=>'#0f172a','section_bg_color'=>'#1e293b','section_text_color'=>'#f1f5f9'],
+    ['nome'=>'Elegante', 'bg'=>'#fdf8f5','header'=>'#1c0505','header_text'=>'#f5e6e0','primary_color'=>'#7c1d1d','primary_text'=>'#ffffff','card'=>'#ffffff','border_color'=>'#e8d5cc','accent'=>'#f59e0b','text_color'=>'#1c0505','text_muted'=>'#7c5c50','login_bg_color'=>'#7c1d1d','section_bg_color'=>'#7c1d1d','section_text_color'=>'#f5e6e0'],
+    ['nome'=>'Oceano',   'bg'=>'#f0f9ff','header'=>'#0369a1','header_text'=>'#ffffff','primary_color'=>'#0369a1','primary_text'=>'#ffffff','card'=>'#ffffff','border_color'=>'#bae6fd','accent'=>'#fbbf24','text_color'=>'#0c1445','text_muted'=>'#475569','login_bg_color'=>'#0369a1','section_bg_color'=>'#0369a1','section_text_color'=>'#ffffff'],
+    ['nome'=>'Púrpura',  'bg'=>'#faf5ff','header'=>'#6d28d9','header_text'=>'#ffffff','primary_color'=>'#6d28d9','primary_text'=>'#ffffff','card'=>'#ffffff','border_color'=>'#e9d5ff','accent'=>'#f59e0b','text_color'=>'#1e1b4b','text_muted'=>'#6b7280','login_bg_color'=>'#6d28d9','section_bg_color'=>'#6d28d9','section_text_color'=>'#ffffff'],
+    ['nome'=>'Carvão',   'bg'=>'#f8fafc','header'=>'#334155','header_text'=>'#ffffff','primary_color'=>'#334155','primary_text'=>'#ffffff','card'=>'#ffffff','border_color'=>'#e2e8f0','accent'=>'#10b981','text_color'=>'#0f172a','text_muted'=>'#64748b','login_bg_color'=>'#334155','section_bg_color'=>'#334155','section_text_color'=>'#ffffff'],
+    ['nome'=>'Terra',    'bg'=>'#fffbf5','header'=>'#78350f','header_text'=>'#fffbeb','primary_color'=>'#78350f','primary_text'=>'#fffbeb','card'=>'#fffbf5','border_color'=>'#fde68a','accent'=>'#f59e0b','text_color'=>'#292524','text_muted'=>'#78716c','login_bg_color'=>'#78350f','section_bg_color'=>'#78350f','section_text_color'=>'#fffbeb'],
+    ['nome'=>'Carmim',   'bg'=>'#fff5f5','header'=>'#9b1c1c','header_text'=>'#fff5f5','primary_color'=>'#9b1c1c','primary_text'=>'#ffffff','card'=>'#ffffff','border_color'=>'#fecaca','accent'=>'#fbbf24','text_color'=>'#1a0505','text_muted'=>'#7f1d1d','login_bg_color'=>'#9b1c1c','section_bg_color'=>'#9b1c1c','section_text_color'=>'#ffffff'],
+];
+
 include __DIR__ . '/_admin_open.php';
 ?>
 
@@ -52,6 +63,43 @@ include __DIR__ . '/_admin_open.php';
     <div id="toast" class="hidden fixed bottom-5 right-5 z-[100] px-4 py-3 rounded-lg shadow-lg text-white text-sm font-medium max-w-xs"></div>
     <div id="save-error" class="hidden mb-4 text-sm px-4 py-3 rounded-xl"
          style="background-color: color-mix(in srgb, #DC2626 10%, transparent); color: #B91C1C; border: 1px solid color-mix(in srgb, #DC2626 24%, transparent);"></div>
+
+    <!-- Temas predefinidos -->
+    <div class="admin-card p-5 mb-6">
+        <h2 class="font-display text-lg font-medium mb-0.5" style="color: var(--app-text);">Temas predefinidos</h2>
+        <p class="text-xs mb-4" style="color: var(--app-muted);">Clique num tema para preencher todas as cores automaticamente. Você pode ajustar depois.</p>
+        <div class="flex gap-3 overflow-x-auto pb-1 -mx-1 px-1" style="scrollbar-width: thin;">
+            <?php foreach ($PRESETS as $p): ?>
+            <button type="button"
+                    onclick="applyPreset(<?= htmlspecialchars(json_encode($p, JSON_UNESCAPED_UNICODE), ENT_QUOTES) ?>)"
+                    title="<?= h($p['nome']) ?>"
+                    class="flex-shrink-0 rounded-xl overflow-hidden border text-left transition-all duration-200 hover:scale-105 hover:shadow-lg active:scale-100 focus:outline-none focus:ring-2"
+                    style="width:108px; background:<?= h($p['bg']) ?>; border-color:<?= h($p['border_color']) ?>; focus-ring-color:<?= h($p['primary_color']) ?>;">
+                <!-- Mini header -->
+                <div class="px-2 py-1.5 flex items-center gap-1.5" style="background:<?= h($p['header']) ?>;">
+                    <div class="w-3.5 h-3.5 rounded-md flex-shrink-0" style="background:rgba(255,255,255,0.3);"></div>
+                    <span class="text-[9px] font-bold tracking-wide truncate" style="color:<?= h($p['header_text']) ?>;">
+                        <?= h($p['nome']) ?>
+                    </span>
+                </div>
+                <!-- Mini content -->
+                <div class="px-2.5 pt-2 pb-2.5">
+                    <!-- Fake card -->
+                    <div class="rounded mb-1.5 px-1.5 py-1 border" style="background:<?= h($p['card']) ?>; border-color:<?= h($p['border_color']) ?>;">
+                        <div class="h-1.5 rounded-full w-3/4 mb-1" style="background:<?= h($p['text_color']) ?>; opacity:.3;"></div>
+                        <div class="h-1 rounded-full w-1/2" style="background:<?= h($p['text_muted']) ?>; opacity:.4;"></div>
+                    </div>
+                    <!-- Dots -->
+                    <div class="flex items-center gap-1.5">
+                        <div class="w-3.5 h-3.5 rounded-full border border-white/40 shadow-sm" style="background:<?= h($p['primary_color']) ?>;"></div>
+                        <div class="w-3.5 h-3.5 rounded-full shadow-sm" style="background:<?= h($p['accent']) ?>;"></div>
+                        <span class="text-[9px] font-semibold ml-auto" style="color:<?= h($p['text_muted']) ?>;"><?= h($p['nome']) ?></span>
+                    </div>
+                </div>
+            </button>
+            <?php endforeach; ?>
+        </div>
+    </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
 
@@ -219,6 +267,18 @@ include __DIR__ . '/_admin_open.php';
 <script>
     const CSRF = '<?= h($csrf) ?>';
     const get  = id => document.getElementById(id)?.value || '';
+
+    function applyPreset(p) {
+        const fields = ['bg','header','header_text','primary_color','primary_text',
+                        'card','border_color','accent','text_color','text_muted',
+                        'login_bg_color','section_bg_color','section_text_color'];
+        fields.forEach(key => {
+            const el = document.getElementById('f-' + key);
+            if (el && p[key]) el.value = p[key];
+        });
+        if (p.nome_igreja) document.getElementById('f-nome-igreja').value = p.nome_igreja;
+        updatePreview();
+    }
 
     function showToast(msg, type='success') {
         const t = document.getElementById('toast');
