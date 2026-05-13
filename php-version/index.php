@@ -66,6 +66,11 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
         @media (min-width: 640px) { #lightbox-img { max-height: 65vh; } }
         @media (min-width: 1024px) { #lightbox-img { max-height: 70vh; } }
 
+        @view-transition { navigation: auto; }
+        ::view-transition-old(root) { animation: 180ms ease-out both fade-out-vt; }
+        ::view-transition-new(root) { animation: 220ms ease-out both fade-in-vt; }
+        @keyframes fade-out-vt { to { opacity: 0; } }
+        @keyframes fade-in-vt  { from { opacity: 0; } }
         /* Bottom tab bar */
         .bottom-nav-link { color: var(--app-muted); transition: color .18s, background-color .18s; -webkit-tap-highlight-color: transparent; }
         .bottom-nav-link.active { color: var(--app-primary); background-color: color-mix(in srgb, var(--app-primary) 12%, transparent); }
@@ -253,7 +258,7 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
             Conheça
         </div>
         <h2 class="font-display text-[26px] sm:text-3xl lg:text-4xl font-medium mt-1" style="color: var(--app-text);">
-            Nossa casa
+            Nossos ministérios
         </h2>
         <span class="accent-rule"></span>
     </div>

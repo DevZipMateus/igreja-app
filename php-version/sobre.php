@@ -33,6 +33,11 @@ $temConteudo = $pagina && (
         :root { <?= tema_css_vars($tema) ?> }
         body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
         .galeria-slide { transition: opacity 0.5s ease-in-out; }
+        @view-transition { navigation: auto; }
+        ::view-transition-old(root) { animation: 180ms ease-out both fade-out-vt; }
+        ::view-transition-new(root) { animation: 220ms ease-out both fade-in-vt; }
+        @keyframes fade-out-vt { to { opacity: 0; } }
+        @keyframes fade-in-vt  { from { opacity: 0; } }
         /* Bottom tab bar */
         .bottom-nav-link { color: var(--app-muted); transition: color .18s, background-color .18s; -webkit-tap-highlight-color: transparent; }
         .bottom-nav-link.active { color: var(--app-primary); background-color: color-mix(in srgb, var(--app-primary) 12%, transparent); }
