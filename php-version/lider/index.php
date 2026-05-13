@@ -202,13 +202,13 @@ $is_admin = $user['role'] === 'admin_master';
     <!-- ── Conteúdo de ministério ── -->
 
     <!-- Page header -->
-    <div class="px-6 py-5 border-b" style="border-color: var(--app-border);">
+    <div class="px-4 sm:px-6 py-4 sm:py-5 border-b" style="border-color: var(--app-border);">
         <div class="flex items-center justify-between gap-4">
-            <div>
+            <div class="min-w-0">
                 <p class="text-xs uppercase tracking-wide font-semibold mb-0.5" style="color: var(--app-muted);">
                     Gerenciando
                 </p>
-                <h2 id="page-min-nome" class="text-xl font-bold leading-tight" style="color: var(--app-text);">
+                <h2 id="page-min-nome" class="text-lg sm:text-xl font-bold leading-tight truncate" style="color: var(--app-text);">
                     Selecione um ministério
                 </h2>
             </div>
@@ -216,9 +216,9 @@ $is_admin = $user['role'] === 'admin_master';
     </div>
 
     <!-- Tab bar -->
-    <div class="flex border-b px-6 gap-6" style="border-color: var(--app-border); background-color: var(--app-card);">
+    <div class="flex border-b px-4 sm:px-6 gap-4 sm:gap-6 overflow-x-auto" style="border-color: var(--app-border); background-color: var(--app-card);">
         <button type="button" id="tab-eventos"
-                class="tab-btn active py-3.5 text-sm border-b-2 border-transparent transition-colors -mb-px"
+                class="tab-btn active py-3 sm:py-3.5 text-sm border-b-2 border-transparent transition-colors -mb-px whitespace-nowrap flex-shrink-0"
                 style="color: var(--app-muted);"
                 onclick="switchTab('eventos')">
             <span class="flex items-center gap-1.5">
@@ -226,7 +226,7 @@ $is_admin = $user['role'] === 'admin_master';
             </span>
         </button>
         <button type="button" id="tab-horarios"
-                class="tab-btn py-3.5 text-sm border-b-2 border-transparent transition-colors -mb-px"
+                class="tab-btn py-3 sm:py-3.5 text-sm border-b-2 border-transparent transition-colors -mb-px whitespace-nowrap flex-shrink-0"
                 style="color: var(--app-muted);"
                 onclick="switchTab('horarios')">
             <span class="flex items-center gap-1.5">
@@ -239,12 +239,12 @@ $is_admin = $user['role'] === 'admin_master';
     <div id="panel-empty" class="flex-1 flex items-center justify-center p-8">
         <div class="text-center">
             <i data-lucide="mouse-pointer-click" class="w-10 h-10 mx-auto mb-3 opacity-30" style="color: var(--app-muted);"></i>
-            <p class="text-sm" style="color: var(--app-muted);">Selecione um ministério na barra lateral.</p>
+            <p class="text-sm" style="color: var(--app-muted);">Selecione um ministério no menu.</p>
         </div>
     </div>
 
     <!-- ════ TAB: EVENTOS ════ -->
-    <div id="panel-eventos" class="hidden flex-1 p-6">
+    <div id="panel-eventos" class="hidden flex-1 p-4 sm:p-6">
         <div class="flex items-center justify-between mb-5">
             <h3 class="font-semibold text-base" style="color: var(--app-text);">Próximos Eventos</h3>
             <button type="button" onclick="openEventoModal(null)"
@@ -278,7 +278,7 @@ $is_admin = $user['role'] === 'admin_master';
     </div>
 
     <!-- ════ TAB: HORÁRIOS FIXOS ════ -->
-    <div id="panel-horarios" class="hidden flex-1 p-6">
+    <div id="panel-horarios" class="hidden flex-1 p-4 sm:p-6">
         <div class="flex items-center justify-between mb-5">
             <h3 class="font-semibold text-base" style="color: var(--app-text);">Horários Fixos</h3>
             <button type="button" onclick="openHorarioModal(null)"
@@ -318,9 +318,9 @@ $is_admin = $user['role'] === 'admin_master';
      MODAL: EVENTO (criar / editar)
 ═══════════════════════════════════════════════════════════════════════════ -->
 <div id="evento-modal-overlay"
-     class="modal-backdrop fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto"
+     class="modal-backdrop fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4 overflow-y-auto"
      onclick="closeEventoModal()">
-    <div class="modal-box bg-white w-full max-w-lg rounded-2xl shadow-2xl my-auto"
+    <div class="modal-box bg-white w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-2xl sm:my-auto"
          style="background-color: var(--app-card);"
          onclick="event.stopPropagation()">
 
@@ -335,7 +335,7 @@ $is_admin = $user['role'] === 'admin_master';
         </div>
 
         <!-- Body -->
-        <form id="evento-form" onsubmit="submitEvento(event)" class="px-6 py-5 space-y-4 max-h-[70vh] overflow-y-auto">
+        <form id="evento-form" onsubmit="submitEvento(event)" class="px-6 py-5 space-y-4 max-h-[65vh] sm:max-h-[70vh] overflow-y-auto">
             <input type="hidden" id="evento-id" value="">
 
             <!-- Imagem -->
@@ -345,8 +345,9 @@ $is_admin = $user['role'] === 'admin_master';
                 </label>
                 <div class="relative">
                     <div id="evento-img-preview"
-                         class="hidden w-full aspect-video rounded-xl overflow-hidden bg-slate-100 mb-2 relative">
-                        <img id="evento-img-preview-img" src="" alt="" class="w-full h-full object-cover">
+                         class="hidden w-full rounded-xl overflow-hidden mb-2 relative"
+                         style="background-color: var(--app-bg);">
+                        <img id="evento-img-preview-img" src="" alt="" class="w-full h-auto block">
                         <button type="button" onclick="clearEventoImg()"
                                 class="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/50 text-white flex items-center justify-center hover:bg-black/70">
                             <i data-lucide="x" class="w-3.5 h-3.5"></i>
@@ -394,7 +395,7 @@ $is_admin = $user['role'] === 'admin_master';
             </div>
 
             <!-- Valor + Vestimenta (2 colunas) -->
-            <div class="grid grid-cols-2 gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                     <label for="evento-valor" class="block text-xs font-semibold uppercase tracking-wide mb-1" style="color: var(--app-muted);">
                         Valor (R$)
@@ -450,14 +451,14 @@ $is_admin = $user['role'] === 'admin_master';
         </form>
 
         <!-- Footer -->
-        <div class="px-6 py-4 border-t flex gap-3 justify-end" style="border-color: var(--app-border);">
+        <div class="px-6 py-4 border-t flex flex-col-reverse sm:flex-row gap-2 sm:gap-3 sm:justify-end" style="border-color: var(--app-border);">
             <button type="button" onclick="closeEventoModal()"
-                    class="px-4 py-2 rounded-lg border text-sm font-medium transition-colors hover:bg-slate-50"
+                    class="w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-lg border text-sm font-medium transition-colors hover:bg-slate-50"
                     style="border-color: var(--app-border); color: var(--app-text);">
                 Cancelar
             </button>
             <button type="submit" form="evento-form" id="evento-submit-btn"
-                    class="px-5 py-2 rounded-lg text-sm font-semibold text-white transition-opacity hover:opacity-90 flex items-center gap-1.5"
+                    class="w-full sm:w-auto px-5 py-2.5 sm:py-2 rounded-lg text-sm font-semibold text-white transition-opacity hover:opacity-90 flex items-center justify-center gap-1.5"
                     style="background-color: var(--app-primary);">
                 <i data-lucide="save" class="w-4 h-4"></i>
                 <span id="evento-submit-label">Salvar</span>
@@ -470,9 +471,9 @@ $is_admin = $user['role'] === 'admin_master';
      MODAL: HORÁRIO FIXO (criar / editar)
 ═══════════════════════════════════════════════════════════════════════════ -->
 <div id="horario-modal-overlay"
-     class="modal-backdrop fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto"
+     class="modal-backdrop fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4 overflow-y-auto"
      onclick="closeHorarioModal()">
-    <div class="modal-box bg-white w-full max-w-md rounded-2xl shadow-2xl my-auto"
+    <div class="modal-box bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl shadow-2xl sm:my-auto"
          style="background-color: var(--app-card);"
          onclick="event.stopPropagation()">
 
@@ -559,14 +560,14 @@ $is_admin = $user['role'] === 'admin_master';
         </form>
 
         <!-- Footer -->
-        <div class="px-6 py-4 border-t flex gap-3 justify-end" style="border-color: var(--app-border);">
+        <div class="px-6 py-4 border-t flex flex-col-reverse sm:flex-row gap-2 sm:gap-3 sm:justify-end" style="border-color: var(--app-border);">
             <button type="button" onclick="closeHorarioModal()"
-                    class="px-4 py-2 rounded-lg border text-sm font-medium transition-colors hover:bg-slate-50"
+                    class="w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-lg border text-sm font-medium transition-colors hover:bg-slate-50"
                     style="border-color: var(--app-border); color: var(--app-text);">
                 Cancelar
             </button>
             <button type="submit" form="horario-form" id="horario-submit-btn"
-                    class="px-5 py-2 rounded-lg text-sm font-semibold text-white transition-opacity hover:opacity-90 flex items-center gap-1.5"
+                    class="w-full sm:w-auto px-5 py-2.5 sm:py-2 rounded-lg text-sm font-semibold text-white transition-opacity hover:opacity-90 flex items-center justify-center gap-1.5"
                     style="background-color: var(--app-primary);">
                 <i data-lucide="save" class="w-4 h-4"></i>
                 <span id="horario-submit-label">Salvar</span>
@@ -807,7 +808,9 @@ async function loadEventos(ministerioId) {
 
 function buildEventoRow(ev) {
     const thumbHtml = ev.imagem_url
-        ? `<img src="${esc(ev.imagem_url)}" alt="${esc(ev.titulo)}" class="w-14 h-14 rounded-lg object-cover flex-shrink-0">`
+        ? `<div class="w-14 h-14 rounded-lg overflow-hidden flex-shrink-0 flex items-center justify-center" style="background-color: var(--app-bg);">
+               <img src="${esc(ev.imagem_url)}" alt="${esc(ev.titulo)}" class="w-full h-full object-contain">
+           </div>`
         : `<div class="w-14 h-14 rounded-lg flex items-center justify-center flex-shrink-0"
                 style="background-color: color-mix(in srgb, var(--app-primary) 12%, transparent);">
                <i data-lucide="calendar" class="w-6 h-6" style="color: var(--app-primary);"></i>

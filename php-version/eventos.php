@@ -76,11 +76,9 @@ function is_hoje(string $date): bool {
         }
         .animate-slide-up { animation: slideUp 0.3s ease-out; }
 
-        /* ── Event card image responsive ── */
-        .event-img-wrap { position: relative; overflow: hidden; background: #0f172a; }
-        .event-img-wrap { aspect-ratio: 16/9; }
-        @media (min-width: 640px)  { .event-img-wrap { aspect-ratio: 16/9; } }
-        @media (min-width: 1024px) { .event-img-wrap { aspect-ratio: 4/3;  } }
+        /* ── Event card image: natural sizing, no crop, no margin ── */
+        .event-img-wrap { position: relative; overflow: hidden; }
+        .event-img-wrap img { width: 100%; height: auto; display: block; }
 
         /* ── Modal responsive ── */
         @media (min-width: 768px) {
@@ -88,11 +86,9 @@ function is_hoje(string $date): bool {
         }
         @media (min-width: 1024px) {
             #event-modal { max-width: 52rem; }
-            .modal-img-wrap { max-height: 360px; }
         }
         @media (min-width: 1280px) {
             #event-modal { max-width: 60rem; }
-            .modal-img-wrap { max-height: 420px; }
         }
     </style>
 </head>
@@ -144,21 +140,21 @@ function is_hoje(string $date): bool {
                     <button
                         type="button"
                         onclick="openModal('<?= h(addslashes(json_encode($b, JSON_UNESCAPED_UNICODE))) ?>')"
-                        class="group block w-full text-left rounded-2xl overflow-hidden bg-white border border-slate-100 shadow-sm active:scale-[0.98] transition-transform"
+                        class="group block w-full text-left rounded-2xl overflow-hidden border shadow-sm active:scale-[0.98] transition-transform"
                         style="background-color: var(--app-card); border-color: var(--app-border);"
                     >
+                        <!-- Imagem em tamanho natural, sem corte nem margens -->
                         <div class="event-img-wrap">
                             <?php if (!empty($b['imagem_url'])): ?>
                             <img src="<?= h($b['imagem_url']) ?>" alt="<?= h($b['titulo']) ?>"
-                                 class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500"
+                                 class="group-hover:scale-105 transition-transform duration-500"
                                  loading="lazy">
                             <?php else: ?>
-                            <div class="w-full h-full flex items-center justify-center"
+                            <div class="flex items-center justify-center py-12"
                                  style="background: linear-gradient(135deg, var(--app-primary), color-mix(in srgb, var(--app-primary) 60%, black));">
                                 <i data-lucide="calendar" class="w-12 h-12 opacity-40 text-white"></i>
                             </div>
                             <?php endif; ?>
-                            <div class="absolute inset-0" style="background: linear-gradient(to top, rgba(0,0,0,0.7) 0%, transparent 60%);"></div>
 
                             <?php if ($dt): ?>
                             <div class="absolute top-2 left-2">
@@ -169,18 +165,19 @@ function is_hoje(string $date): bool {
                                 </span>
                             </div>
                             <?php endif; ?>
+                        </div>
 
-                            <div class="absolute inset-x-0 bottom-0 p-3 sm:p-4 pointer-events-none">
-                                <h3 class="text-white font-bold text-base sm:text-lg leading-tight drop-shadow line-clamp-2">
-                                    <?= h($b['titulo']) ?>
-                                </h3>
-                                <?php if ($dt): ?>
-                                <p class="text-white/85 text-xs sm:text-sm mt-1 flex items-center gap-1">
-                                    <i data-lucide="clock" class="w-3.5 h-3.5"></i>
-                                    <?= h(fmt_evento_date($dt)) ?>
-                                </p>
-                                <?php endif; ?>
-                            </div>
+                        <!-- Texto abaixo da imagem -->
+                        <div class="px-3 py-3 sm:px-4 sm:py-3.5">
+                            <h3 class="font-bold text-sm sm:text-base leading-snug line-clamp-2" style="color: var(--app-text);">
+                                <?= h($b['titulo']) ?>
+                            </h3>
+                            <?php if ($dt): ?>
+                            <p class="text-xs mt-1.5 flex items-center gap-1" style="color: var(--app-muted);">
+                                <i data-lucide="clock" class="w-3.5 h-3.5 flex-shrink-0"></i>
+                                <?= h(fmt_evento_date($dt)) ?>
+                            </p>
+                            <?php endif; ?>
                         </div>
                     </button>
                     <?php endforeach; ?>
@@ -197,30 +194,35 @@ function is_hoje(string $date): bool {
                     <button
                         type="button"
                         onclick="openModal('<?= h(addslashes(json_encode($b, JSON_UNESCAPED_UNICODE))) ?>')"
-                        class="group block w-full text-left rounded-2xl overflow-hidden bg-white border border-slate-100 shadow-sm active:scale-[0.98] transition-transform"
+                        class="group block w-full text-left rounded-2xl overflow-hidden border shadow-sm active:scale-[0.98] transition-transform"
                         style="background-color: var(--app-card); border-color: var(--app-border);"
                     >
                         <div class="event-img-wrap">
                             <?php if (!empty($b['imagem_url'])): ?>
                             <img src="<?= h($b['imagem_url']) ?>" alt="<?= h($b['titulo']) ?>"
-                                 class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500" loading="lazy">
+                                 class="group-hover:scale-105 transition-transform duration-500" loading="lazy">
                             <?php else: ?>
-                            <div class="w-full h-full flex items-center justify-center"
+                            <div class="flex items-center justify-center py-12"
                                  style="background: linear-gradient(135deg, #475569, #1e293b);">
                                 <i data-lucide="calendar" class="w-12 h-12 opacity-30 text-white"></i>
                             </div>
                             <?php endif; ?>
-                            <div class="absolute inset-0" style="background: linear-gradient(to top, rgba(0,0,0,0.7) 0%, transparent 60%);"></div>
                             <div class="absolute top-2 left-2">
                                 <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wide bg-slate-700/80 text-white">
                                     <i data-lucide="calendar" class="w-3 h-3"></i> Encerrado
                                 </span>
                             </div>
-                            <div class="absolute inset-x-0 bottom-0 p-3 pointer-events-none">
-                                <h3 class="text-white font-bold text-base leading-tight drop-shadow line-clamp-2">
-                                    <?= h($b['titulo']) ?>
-                                </h3>
-                            </div>
+                        </div>
+                        <div class="px-3 py-3 sm:px-4 sm:py-3.5">
+                            <h3 class="font-bold text-sm leading-snug line-clamp-2" style="color: var(--app-text);">
+                                <?= h($b['titulo']) ?>
+                            </h3>
+                            <?php if ($dt): ?>
+                            <p class="text-xs mt-1.5 flex items-center gap-1" style="color: var(--app-muted);">
+                                <i data-lucide="clock" class="w-3.5 h-3.5 flex-shrink-0"></i>
+                                <?= h(fmt_evento_date($dt)) ?>
+                            </p>
+                            <?php endif; ?>
                         </div>
                     </button>
                     <?php endforeach; ?>
@@ -281,8 +283,8 @@ function is_hoje(string $date): bool {
         let html = '';
 
         if (b.imagem_url) {
-            html += `<div class="modal-img-wrap relative w-full bg-slate-900 overflow-hidden" style="max-height:320px;">
-                <img src="${escHtml(b.imagem_url)}" alt="${escHtml(b.titulo)}" class="w-full h-full object-contain" style="max-height:320px;">
+            html += `<div class="modal-img-wrap relative w-full overflow-hidden">
+                <img src="${escHtml(b.imagem_url)}" alt="${escHtml(b.titulo)}" class="w-full h-auto block">
                 <button type="button" onclick="closeModal()" aria-label="Fechar"
                     class="absolute top-3 right-3 w-9 h-9 rounded-full bg-black/55 hover:bg-black/75 text-white flex items-center justify-center">
                     <i data-lucide="x" class="w-5 h-5"></i>

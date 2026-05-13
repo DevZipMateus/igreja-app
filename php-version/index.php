@@ -27,7 +27,7 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
         /* ── Carousel responsive heights ── */
         .carousel-wrap {
             position: relative; width: 100%; overflow: hidden;
-            border-radius: 1rem; background: #0f172a;
+            border-radius: 1rem; background: var(--app-bg);
             aspect-ratio: 4/3;
         }
         @media (min-width: 480px)  { .carousel-wrap { aspect-ratio: 16/9; } }
