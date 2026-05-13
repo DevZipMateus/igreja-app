@@ -75,6 +75,25 @@ function is_hoje(string $date): bool {
             to   { transform: translateY(0);    opacity: 1; }
         }
         .animate-slide-up { animation: slideUp 0.3s ease-out; }
+
+        /* ── Event card image responsive ── */
+        .event-img-wrap { position: relative; overflow: hidden; background: #0f172a; }
+        .event-img-wrap { aspect-ratio: 16/9; }
+        @media (min-width: 640px)  { .event-img-wrap { aspect-ratio: 16/9; } }
+        @media (min-width: 1024px) { .event-img-wrap { aspect-ratio: 4/3;  } }
+
+        /* ── Modal responsive ── */
+        @media (min-width: 768px) {
+            #event-modal { max-width: 42rem; border-radius: 1rem; }
+        }
+        @media (min-width: 1024px) {
+            #event-modal { max-width: 52rem; }
+            .modal-img-wrap { max-height: 360px; }
+        }
+        @media (min-width: 1280px) {
+            #event-modal { max-width: 60rem; }
+            .modal-img-wrap { max-height: 420px; }
+        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col" style="background-color: var(--app-bg);">
@@ -114,7 +133,7 @@ function is_hoje(string $date): bool {
             <?php if (!empty($futuros)): ?>
             <section>
                 <h2 class="text-xs uppercase tracking-wide text-slate-500 font-semibold mb-3">Em destaque</h2>
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
                     <?php foreach ($futuros as $b): ?>
                     <?php
                     $dt     = !empty($b['data_evento']) ? $b['data_evento'] : null;
@@ -128,10 +147,10 @@ function is_hoje(string $date): bool {
                         class="group block w-full text-left rounded-2xl overflow-hidden bg-white border border-slate-100 shadow-sm active:scale-[0.98] transition-transform"
                         style="background-color: var(--app-card); border-color: var(--app-border);"
                     >
-                        <div class="relative aspect-video overflow-hidden bg-slate-100">
+                        <div class="event-img-wrap">
                             <?php if (!empty($b['imagem_url'])): ?>
                             <img src="<?= h($b['imagem_url']) ?>" alt="<?= h($b['titulo']) ?>"
-                                 class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                                 class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500"
                                  loading="lazy">
                             <?php else: ?>
                             <div class="w-full h-full flex items-center justify-center"
@@ -172,7 +191,7 @@ function is_hoje(string $date): bool {
             <?php if (!empty($passados)): ?>
             <section>
                 <h2 class="text-xs uppercase tracking-wide text-slate-500 font-semibold mb-3">Eventos anteriores</h2>
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 opacity-80">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 opacity-80">
                     <?php foreach ($passados as $b): ?>
                     <?php $dt = $b['data_evento']; $valorFmt = fmt_valor($b['valor'] ?? null); ?>
                     <button
@@ -181,10 +200,10 @@ function is_hoje(string $date): bool {
                         class="group block w-full text-left rounded-2xl overflow-hidden bg-white border border-slate-100 shadow-sm active:scale-[0.98] transition-transform"
                         style="background-color: var(--app-card); border-color: var(--app-border);"
                     >
-                        <div class="relative aspect-video overflow-hidden bg-slate-100">
+                        <div class="event-img-wrap">
                             <?php if (!empty($b['imagem_url'])): ?>
                             <img src="<?= h($b['imagem_url']) ?>" alt="<?= h($b['titulo']) ?>"
-                                 class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy">
+                                 class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500" loading="lazy">
                             <?php else: ?>
                             <div class="w-full h-full flex items-center justify-center"
                                  style="background: linear-gradient(135deg, #475569, #1e293b);">
@@ -214,9 +233,9 @@ function is_hoje(string $date): bool {
 </main>
 
 <!-- ═══ MODAL DE DETALHE ══════════════════════════════════════════════════ -->
-<div id="event-modal-overlay" class="fixed inset-0 z-50 hidden flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm overflow-y-auto"
+<div id="event-modal-overlay" class="fixed inset-0 z-50 hidden flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm overflow-y-auto p-0 sm:p-4"
      onclick="closeModal()">
-    <div id="event-modal" class="bg-white w-full sm:max-w-lg sm:rounded-2xl rounded-t-2xl shadow-2xl max-h-[92vh] overflow-y-auto animate-slide-up"
+    <div id="event-modal" class="bg-white w-full sm:w-full rounded-t-2xl sm:rounded-2xl shadow-2xl max-h-[94vh] sm:max-h-[90vh] overflow-y-auto animate-slide-up"
          style="background-color: var(--app-card);"
          onclick="event.stopPropagation()">
         <div id="modal-content"></div>
@@ -262,9 +281,8 @@ function is_hoje(string $date): bool {
         let html = '';
 
         if (b.imagem_url) {
-            html += `<div class="relative w-full aspect-video">
-                <img src="${escHtml(b.imagem_url)}" alt="${escHtml(b.titulo)}" class="w-full h-full object-cover">
-                <div class="absolute inset-0" style="background: linear-gradient(to top, rgba(0,0,0,0.5) 0%, transparent 60%);"></div>
+            html += `<div class="modal-img-wrap relative w-full bg-slate-900 overflow-hidden" style="max-height:320px;">
+                <img src="${escHtml(b.imagem_url)}" alt="${escHtml(b.titulo)}" class="w-full h-full object-contain" style="max-height:320px;">
                 <button type="button" onclick="closeModal()" aria-label="Fechar"
                     class="absolute top-3 right-3 w-9 h-9 rounded-full bg-black/55 hover:bg-black/75 text-white flex items-center justify-center">
                     <i data-lucide="x" class="w-5 h-5"></i>

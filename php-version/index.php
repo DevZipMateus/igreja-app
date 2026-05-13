@@ -31,10 +31,11 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
             aspect-ratio: 4/3;
         }
         @media (min-width: 480px)  { .carousel-wrap { aspect-ratio: 16/9; } }
-        @media (min-width: 768px)  { .carousel-wrap { aspect-ratio: 16/9; max-height: 420px; } }
-        @media (min-width: 1024px) { .carousel-wrap { aspect-ratio: 16/9; max-height: 500px; } }
-        @media (min-width: 1280px) { .carousel-wrap { aspect-ratio: 16/9; max-height: 560px; } }
-        @media (min-width: 1536px) { .carousel-wrap { aspect-ratio: 16/9; max-height: 620px; } }
+        @media (min-width: 768px)  { .carousel-wrap { aspect-ratio: 16/9; max-height: 400px; } }
+        @media (min-width: 1024px) { .carousel-wrap { aspect-ratio: 16/9; max-height: 480px; } }
+        @media (min-width: 1280px) { .carousel-wrap { aspect-ratio: 16/9; max-height: 520px; } }
+        @media (min-width: 1536px) { .carousel-wrap { aspect-ratio: 16/9; max-height: 560px; } }
+        @media (min-width: 1920px) { .carousel-wrap { max-height: 600px; } }
 
         /* ── Lightbox responsive ── */
         #lightbox { align-items: flex-start; overflow-y: auto; padding-top: 56px; }
@@ -133,6 +134,7 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
 <!-- ═══ BANNER CAROUSEL ══════════════════════════════════════════════════ -->
 <?php if (!empty($banners)): ?>
 <section class="px-4 pt-4" id="carousel-section">
+    <div class="max-w-screen-2xl mx-auto">
     <div class="carousel-wrap shadow-sm">
         <?php foreach ($banners as $i => $banner): ?>
         <div
@@ -145,7 +147,7 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
             <img
                 src="<?= h($banner['imagem_url']) ?>"
                 alt="<?= h($banner['titulo']) ?>"
-                class="w-full h-full object-cover"
+                class="w-full h-full object-contain"
                 <?= $i === 0 ? 'loading="eager"' : 'loading="lazy"' ?>
             >
         </div>
@@ -175,6 +177,7 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
         </div>
         <?php endif; ?>
     </div>
+    </div><!-- /max-w-screen-2xl -->
 </section>
 
 <!-- Lightbox -->
@@ -213,7 +216,8 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
 
 <!-- ═══ GRID DE MINISTÉRIOS ══════════════════════════════════════════════ -->
 <main class="flex-1 px-4 py-5">
-    <div class="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3 lg:grid-cols-4">
+    <div class="max-w-screen-2xl mx-auto">
+    <div class="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
 
         <!-- EVENTOS (fixo) -->
         <?php
@@ -285,13 +289,14 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
 
         <!-- Placeholder se sem ministérios -->
         <?php if (empty($ministerios)): ?>
-        <div class="col-span-2 sm:col-span-3 lg:col-span-4 text-center py-8 text-slate-400">
+        <div class="col-span-2 sm:col-span-3 lg:col-span-4 xl:col-span-5 2xl:col-span-6 text-center py-8 text-slate-400">
             <i data-lucide="church" class="w-12 h-12 mx-auto mb-2 opacity-30"></i>
             <p class="text-sm">Os ministérios aparecerão aqui</p>
         </div>
         <?php endif; ?>
 
     </div>
+    </div><!-- /max-w-screen-2xl -->
 </main>
 
 <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>

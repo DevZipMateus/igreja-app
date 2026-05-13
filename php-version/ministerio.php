@@ -81,7 +81,7 @@ function is_hoje(string $date): bool {
 <body class="min-h-screen flex flex-col" style="background-color: #f8fafc;">
 
 <!-- ═══ HERO CAPA ════════════════════════════════════════════════════════ -->
-<div class="relative h-48 sm:h-64 overflow-hidden" style="background-color: var(--app-primary);">
+<div class="relative h-52 sm:h-72 md:h-80 lg:h-96 overflow-hidden" style="background-color: var(--app-primary);">
     <?php if (!empty($ministerio['imagem_capa'])): ?>
     <img src="<?= h($ministerio['imagem_capa']) ?>"
          alt="<?= h($ministerio['nome']) ?>"
@@ -112,7 +112,7 @@ function is_hoje(string $date): bool {
 </div>
 
 <!-- ═══ CONTEÚDO ══════════════════════════════════════════════════════════ -->
-<main class="flex-1 px-4 py-5 space-y-7 max-w-2xl w-full mx-auto">
+<main class="flex-1 px-4 py-5 space-y-7 max-w-2xl md:max-w-3xl lg:max-w-4xl w-full mx-auto">
 
     <!-- Descrição completa (se houver e for diferente do resumo do hero) -->
     <?php if (!empty($ministerio['descricao'])): ?>
