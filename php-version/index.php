@@ -272,26 +272,6 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
         $sectionTextColor = $tema['section_text_color'] ?? '#FFFFFF';
         ?>
 
-        <!-- EVENTOS (fixo) -->
-        <a href="eventos.php"
-           class="card-section fade-in-up group block rounded-2xl overflow-hidden border"
-           style="background-color: var(--app-card); border-color: var(--app-border); box-shadow: 0 1px 2px rgba(15,26,20,.04);">
-            <div class="relative aspect-square overflow-hidden flex flex-col items-center justify-end p-4"
-                 style="<?= $hasSectionBg ? $sectionStyle : 'background: linear-gradient(160deg, var(--app-accent), color-mix(in srgb, var(--app-accent) 65%, black));' ?> color: <?= $hasSectionBg ? h($sectionTextColor) : '#1A1A1A' ?>;">
-                <p class="font-display text-lg sm:text-xl font-medium leading-tight text-center">Eventos</p>
-            </div>
-        </a>
-
-        <!-- SOBRE (fixo) -->
-        <a href="sobre.php"
-           class="card-section fade-in-up group block rounded-2xl overflow-hidden border"
-           style="background-color: var(--app-card); border-color: var(--app-border); box-shadow: 0 1px 2px rgba(15,26,20,.04);">
-            <div class="relative aspect-square overflow-hidden flex flex-col items-center justify-end p-4"
-                 style="<?= $hasSectionBg ? $sectionStyle : 'background: linear-gradient(160deg, var(--app-primary), color-mix(in srgb, var(--app-primary) 65%, black));' ?> color: <?= h($sectionTextColor) ?>;">
-                <p class="font-display text-lg sm:text-xl font-medium leading-tight text-center">Sobre</p>
-            </div>
-        </a>
-
         <!-- MINISTÉRIOS dinâmicos -->
         <?php foreach ($ministerios as $min): ?>
         <a href="ministerio.php?slug=<?= urlencode($min['slug']) ?>"
@@ -312,20 +292,6 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
             </div>
         </a>
         <?php endforeach; ?>
-
-        <!-- PGMs (fixo, sempre por último) -->
-        <a href="pgms.php"
-           class="card-section fade-in-up group block rounded-2xl overflow-hidden border relative"
-           style="background-color: var(--app-card); border-color: var(--app-border); box-shadow: 0 1px 2px rgba(15,26,20,.04);">
-            <div class="relative aspect-square overflow-hidden flex flex-col items-center justify-end p-4"
-                 style="<?= $hasSectionBg ? $sectionStyle : 'background: linear-gradient(160deg, color-mix(in srgb, var(--app-primary) 80%, black), color-mix(in srgb, var(--app-primary) 50%, black));' ?> color: <?= h($sectionTextColor) ?>;">
-                <p class="font-display text-lg sm:text-xl font-medium leading-tight text-center">PGMs</p>
-                <span class="absolute top-2.5 right-2.5 inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-bold tracking-wide"
-                      style="background-color: var(--app-accent); color: #1A1A1A;">
-                    MEMBROS
-                </span>
-            </div>
-        </a>
 
         <!-- Placeholder se sem ministérios -->
         <?php if (empty($ministerios)): ?>
