@@ -80,6 +80,9 @@ function is_hoje(string $date): bool {
         /* Fade-in on scroll */
         .js .fade-in-up { opacity: 0; transform: translateY(16px); transition: opacity .45s ease, transform .45s ease; }
         .js .fade-in-up.visible { opacity: 1; transform: translateY(0); }
+    </style>
+    <script>document.documentElement.classList.add('js')</script>
+    <style>
         @keyframes slideUp {
             from { transform: translateY(100%); opacity: 0; }
             to   { transform: translateY(0);    opacity: 1; }

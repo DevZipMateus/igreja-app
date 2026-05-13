@@ -54,6 +54,7 @@ $diasAbrev = [
         .js .fade-in-up { opacity: 0; transform: translateY(16px); transition: opacity .45s ease, transform .45s ease; }
         .js .fade-in-up.visible { opacity: 1; transform: translateY(0); }
     </style>
+    <script>document.documentElement.classList.add('js')</script>
 </head>
 <body class="min-h-screen flex flex-col" style="background-color: var(--app-bg);">
 

@@ -73,6 +73,7 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
         .js .fade-in-up { opacity: 0; transform: translateY(16px); transition: opacity .45s ease, transform .45s ease; }
         .js .fade-in-up.visible { opacity: 1; transform: translateY(0); }
     </style>
+    <script>document.documentElement.classList.add('js')</script>
 </head>
 <body class="min-h-screen flex flex-col" style="background-color: var(--app-bg); color: var(--app-text);">
 
@@ -103,6 +104,19 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
                     </div>
                 <?php endif; ?>
             </a>
+
+            <!-- Nav desktop (oculto no mobile — coberto pela bottom bar) -->
+            <nav class="hidden md:flex items-center gap-0.5 mx-4">
+                <a href="eventos.php" class="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors hover:bg-white/15" style="color: var(--app-header-text);">
+                    <i data-lucide="calendar" class="w-4 h-4"></i> Eventos
+                </a>
+                <a href="pgms.php" class="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors hover:bg-white/15" style="color: var(--app-header-text);">
+                    <i data-lucide="users" class="w-4 h-4"></i> PGMs
+                </a>
+                <a href="sobre.php" class="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors hover:bg-white/15" style="color: var(--app-header-text);">
+                    <i data-lucide="info" class="w-4 h-4"></i> Sobre
+                </a>
+            </nav>
 
             <!-- Usuário ou botão login -->
             <?php if ($user): ?>
