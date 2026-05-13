@@ -71,11 +71,6 @@ function is_hoje(string $date): bool {
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         :root { <?= tema_css_vars($tema) ?> }
-        @view-transition { navigation: auto; }
-        ::view-transition-old(root) { animation: 180ms ease-out both fade-out-vt; }
-        ::view-transition-new(root) { animation: 220ms ease-out both fade-in-vt; }
-        @keyframes fade-out-vt { to { opacity: 0; } }
-        @keyframes fade-in-vt  { from { opacity: 0; } }
         @keyframes slideUp {
             from { transform: translateY(100%); opacity: 0; }
             to   { transform: translateY(0);    opacity: 1; }
