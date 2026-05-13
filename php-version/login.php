@@ -71,7 +71,7 @@ $tema = get_tema();
         .btn-primary:active { transform: scale(0.98); }
     </style>
 </head>
-<body class="min-h-screen flex items-center justify-center p-4 sm:p-6 login-bg">
+<body class="min-h-screen flex items-center justify-center p-4 sm:p-6 overflow-x-hidden login-bg">
 
     <div class="w-full max-w-sm relative z-10">
 

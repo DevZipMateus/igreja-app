@@ -45,7 +45,7 @@ $diasAbrev = [
         :root { <?= tema_css_vars($tema) ?> }
     </style>
 </head>
-<body class="min-h-screen flex flex-col" style="background-color: var(--app-bg);">
+<body class="min-h-screen flex flex-col overflow-x-hidden" style="background-color: var(--app-bg);">
 
 <!-- ═══ HEADER ════════════════════════════════════════════════════════════ -->
 <div class="text-white px-4 py-6 sm:py-10"

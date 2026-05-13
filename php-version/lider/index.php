@@ -32,7 +32,15 @@ $is_admin = $user['role'] === 'admin_master';
     <?= favicon_tag($tema) ?>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        :root { <?= tema_css_vars($tema) ?> }
+        :root {
+            <?= tema_css_vars($tema) ?>
+            /* Área do líder: fundo e texto fixos para melhor legibilidade */
+            --app-bg:     #ffffff;
+            --app-card:   #ffffff;
+            --app-text:   #111827;
+            --app-muted:  #6b7280;
+            --app-border: #e5e7eb;
+        }
 
         /* Sidebar scrollbar thin */
         #sidebar::-webkit-scrollbar { width: 4px; }
@@ -72,7 +80,7 @@ $is_admin = $user['role'] === 'admin_master';
         #toast { transition: opacity 0.3s ease, transform 0.3s ease; }
     </style>
 </head>
-<body class="min-h-screen flex" style="background-color: var(--app-bg); color: var(--app-text);">
+<body class="min-h-screen flex overflow-x-hidden" style="background-color: var(--app-bg); color: var(--app-text);">
 
 <!-- ═══════════════════════════════════════════════════════════════════════════
      SIDEBAR (desktop) + MOBILE TOP BAR
@@ -83,7 +91,7 @@ $is_admin = $user['role'] === 'admin_master';
 
 <!-- Sidebar -->
 <aside id="sidebar"
-       class="fixed top-0 left-0 h-screen w-64 z-40 flex flex-col border-r overflow-y-auto
+       class="fixed top-0 left-0 h-screen w-64 z-40 flex flex-col border-r
               -translate-x-full md:translate-x-0 transition-transform duration-300"
        style="background-color: var(--app-card); border-color: var(--app-border);">
 
@@ -181,7 +189,7 @@ $is_admin = $user['role'] === 'admin_master';
 <!-- ═══════════════════════════════════════════════════════════════════════════
      MAIN CONTENT
 ═══════════════════════════════════════════════════════════════════════════ -->
-<main class="flex-1 md:ml-64 pt-14 md:pt-0 min-h-screen flex flex-col">
+<main class="flex-1 md:ml-64 pt-14 md:pt-0 min-h-screen flex flex-col min-w-0 overflow-x-hidden">
 
     <?php if (empty($ministerios)): ?>
     <!-- ── Zero ministérios ── -->

@@ -31,7 +31,7 @@ $temConteudo = $pagina && (
         .galeria-slide { transition: opacity 0.5s ease-in-out; }
     </style>
 </head>
-<body class="min-h-screen flex flex-col" style="background-color: var(--app-bg);">
+<body class="min-h-screen flex flex-col overflow-x-hidden" style="background-color: var(--app-bg);">
 
 <!-- ═══ HERO com imagem de capa ══════════════════════════════════════════ -->
 <div class="relative h-48 sm:h-72 overflow-hidden" style="background-color: var(--app-primary);">

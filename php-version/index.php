@@ -67,7 +67,7 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
         @media (min-width: 1024px) { #lightbox-img { max-height: 70vh; } }
     </style>
 </head>
-<body class="min-h-screen flex flex-col" style="background-color: var(--app-bg); color: var(--app-text);">
+<body class="min-h-screen flex flex-col overflow-x-hidden" style="background-color: var(--app-bg); color: var(--app-text);">
 
 <!-- ═══ HEADER ════════════════════════════════════════════════════════════ -->
 <header class="sticky top-0 z-40 border-b" style="background-color: var(--app-header); border-color: color-mix(in srgb, var(--app-header) 80%, black);">
@@ -332,24 +332,6 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
     </div>
 </main>
 
-<!-- ═══ FOOTER ═══════════════════════════════════════════════════════════ -->
-<footer class="border-t mt-auto" style="background-color: color-mix(in srgb, var(--app-bg) 60%, var(--app-card) 40%); border-color: var(--app-border); color: var(--app-muted);">
-    <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 py-6 sm:py-8 text-center">
-        <?php if (!empty($tema['logo_url'])): ?>
-            <img src="<?= h($tema['logo_url']) ?>" alt="<?= h($nome_exibido) ?>" class="w-10 h-10 mx-auto rounded-lg object-contain bg-white p-1 shadow-sm">
-        <?php else: ?>
-            <div class="w-10 h-10 mx-auto rounded-lg bg-white flex items-center justify-center shadow-sm">
-                <i data-lucide="church" class="w-5 h-5" style="color: var(--app-primary);"></i>
-            </div>
-        <?php endif; ?>
-        <div class="font-display text-base sm:text-lg font-medium mt-3" style="color: var(--app-text);">
-            <?= h($nome_exibido) ?>
-        </div>
-        <div class="text-[10px] tracking-[0.2em] uppercase mt-1 opacity-70">
-            Uma família. Muitas histórias.
-        </div>
-    </div>
-</footer>
 
 <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
 <script>
