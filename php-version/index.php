@@ -188,11 +188,12 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
         <i data-lucide="x" class="w-5 h-5 sm:w-6 sm:h-6"></i>
     </button>
     <!-- Conteúdo -->
-    <div class="relative w-full max-w-4xl flex flex-col items-center pb-8 sm:pb-4 sm:justify-center sm:my-auto" onclick="event.stopPropagation()">
+    <div class="relative w-full max-w-4xl flex flex-col items-center pb-8 sm:pb-4 sm:justify-center sm:my-auto">
         <img id="lightbox-img" src="" alt="">
-        <div class="text-center mt-3 sm:mt-5 px-2">
-            <h3 id="lightbox-title" class="text-white text-base sm:text-xl lg:text-2xl font-bold drop-shadow leading-snug"></h3>
-            <p id="lightbox-desc" class="text-white/80 text-xs sm:text-sm mt-1.5 max-w-2xl mx-auto leading-relaxed"></p>
+        <div class="text-center mt-3 sm:mt-5 px-4 py-3 sm:px-6 sm:py-4 rounded-2xl bg-black/65 backdrop-blur-sm max-w-2xl w-full mx-2"
+             onclick="event.stopPropagation()">
+            <h3 id="lightbox-title" class="text-white text-base sm:text-xl lg:text-2xl font-bold leading-snug"></h3>
+            <p id="lightbox-desc" class="text-white/85 text-xs sm:text-sm mt-1.5 leading-relaxed"></p>
             <a id="lightbox-inscricao" href="#" target="_blank" rel="noopener noreferrer"
                class="hidden mt-4 inline-flex items-center gap-2 px-5 py-2.5 sm:px-7 sm:py-3 rounded-full font-semibold text-sm sm:text-base transition-opacity hover:opacity-90 active:scale-95"
                style="background-color: var(--app-primary); color: var(--app-primary-text);">
@@ -230,11 +231,9 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
         <a href="eventos.php"
            class="group block rounded-2xl overflow-hidden shadow-sm border active:scale-[0.97] transition-transform"
            style="background-color: var(--app-card); border-color: var(--app-border);">
-            <div class="relative aspect-square overflow-hidden flex flex-col items-center justify-center p-3 text-white <?= $hasSectionBg ? '' : 'bg-gradient-to-br from-amber-500 via-orange-500 to-rose-600' ?>"
+            <div class="relative aspect-square overflow-hidden flex flex-col items-center justify-end p-3 text-white <?= $hasSectionBg ? '' : 'bg-gradient-to-br from-amber-500 via-orange-500 to-rose-600' ?>"
                  style="<?= $sectionStyle ?>; color: <?= h($sectionTextColor) ?>;">
-                <i data-lucide="calendar" class="w-10 h-10 mb-2 drop-shadow group-hover:scale-110 transition-transform"></i>
                 <p class="font-bold text-base sm:text-lg leading-tight text-center drop-shadow">Eventos</p>
-                <p class="text-[10px] uppercase tracking-wide opacity-90 mt-0.5">Próximos &amp; destaques</p>
             </div>
         </a>
 
@@ -242,11 +241,9 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
         <a href="sobre.php"
            class="group block rounded-2xl overflow-hidden shadow-sm border active:scale-[0.97] transition-transform"
            style="background-color: var(--app-card); border-color: var(--app-border);">
-            <div class="relative aspect-square overflow-hidden flex flex-col items-center justify-center p-3 text-white <?= $hasSectionBg ? '' : 'bg-gradient-to-br from-emerald-600 via-teal-700 to-cyan-800' ?>"
+            <div class="relative aspect-square overflow-hidden flex flex-col items-center justify-end p-3 text-white <?= $hasSectionBg ? '' : 'bg-gradient-to-br from-emerald-600 via-teal-700 to-cyan-800' ?>"
                  style="<?= $sectionStyle ?>; color: <?= h($sectionTextColor) ?>;">
-                <i data-lucide="info" class="w-10 h-10 mb-2 drop-shadow group-hover:scale-110 transition-transform"></i>
                 <p class="font-bold text-base sm:text-lg leading-tight text-center drop-shadow">Sobre</p>
-                <p class="text-[10px] uppercase tracking-wide opacity-90 mt-0.5">Conheça a igreja</p>
             </div>
         </a>
 
@@ -255,7 +252,7 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
         <a href="ministerio.php?slug=<?= urlencode($min['slug']) ?>"
            class="group block rounded-2xl overflow-hidden shadow-sm border active:scale-[0.97] transition-transform"
            style="background-color: var(--app-card); border-color: var(--app-border);">
-            <div class="relative aspect-square overflow-hidden flex flex-col items-center justify-center p-3">
+            <div class="relative aspect-square overflow-hidden flex flex-col items-end justify-end p-3">
                 <?php if (!empty($min['imagem_capa'])): ?>
                     <img src="<?= h($min['imagem_capa']) ?>" alt="<?= h($min['nome']) ?>"
                          class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
@@ -264,8 +261,7 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
                     <div class="absolute inset-0 <?= $hasSectionBg ? '' : 'bg-gradient-to-br from-slate-600 to-slate-800' ?>"
                          style="<?= $hasSectionBg ? 'background-color:' . h($tema['section_bg_color']) . ';' : '' ?>"></div>
                 <?php endif; ?>
-                <div class="relative z-10 flex flex-col items-center text-center" style="color: <?= h($sectionTextColor) ?>;">
-                    <i data-lucide="users" class="w-10 h-10 mb-2 drop-shadow group-hover:scale-110 transition-transform"></i>
+                <div class="relative z-10 w-full text-left" style="color: <?= h($sectionTextColor) ?>;">
                     <p class="font-bold text-base sm:text-lg leading-tight drop-shadow"><?= h($min['nome']) ?></p>
                 </div>
             </div>
@@ -276,11 +272,9 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
         <a href="pgms.php"
            class="group block rounded-2xl overflow-hidden shadow-sm border active:scale-[0.97] transition-transform"
            style="background-color: var(--app-card); border-color: var(--app-border);">
-            <div class="relative aspect-square overflow-hidden flex flex-col items-center justify-center p-3 text-white <?= $hasSectionBg ? '' : 'bg-gradient-to-br from-blue-800 via-blue-900 to-indigo-900' ?>"
+            <div class="relative aspect-square overflow-hidden flex flex-col items-center justify-end p-3 text-white <?= $hasSectionBg ? '' : 'bg-gradient-to-br from-blue-800 via-blue-900 to-indigo-900' ?>"
                  style="<?= $sectionStyle ?>; color: <?= h($sectionTextColor) ?>;">
-                <i data-lucide="book-open" class="w-10 h-10 mb-2 group-hover:scale-110 transition-transform" style="color: var(--app-accent);"></i>
                 <p class="font-bold text-base sm:text-lg leading-tight text-center drop-shadow">PGMs</p>
-                <p class="text-[10px] uppercase tracking-wide mt-0.5 opacity-90">Pequenos Grupos</p>
                 <span class="absolute top-2 right-2 inline-flex items-center px-2 py-0.5 rounded-full bg-yellow-400/90 text-[10px] font-bold text-slate-900">
                     Membros
                 </span>
