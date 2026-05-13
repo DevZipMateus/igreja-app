@@ -87,11 +87,11 @@ $csrf         = csrf_token();
 
     <!-- ═══ MAIN ═════════════════════════════════════════════════════════════ -->
     <main class="flex-1 overflow-x-hidden pt-14 md:pt-0">
-        <div class="px-4 md:px-8 py-6 max-w-6xl mx-auto">
+        <div class="px-3 sm:px-4 md:px-8 py-4 sm:py-6 max-w-6xl mx-auto">
 
             <div class="flex items-center justify-between mb-6">
                 <div>
-                    <h1 class="text-2xl font-bold text-slate-800">Banners e Eventos</h1>
+                    <h1 class="text-xl sm:text-2xl font-bold text-slate-800">Banners e Eventos</h1>
                     <p class="text-slate-500 text-sm mt-0.5"><?= count($banners) ?> banner(s) cadastrado(s)</p>
                 </div>
                 <button onclick="openModal()" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 transition-colors">
@@ -106,18 +106,18 @@ $csrf         = csrf_token();
                     <table class="w-full text-sm">
                         <thead class="bg-slate-50 border-b border-slate-100">
                             <tr>
-                                <th class="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase w-20">Imagem</th>
-                                <th class="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase">Título</th>
-                                <th class="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase hidden sm:table-cell">Ordem</th>
-                                <th class="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase hidden md:table-cell">Data Evento</th>
-                                <th class="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase">Status</th>
-                                <th class="px-4 py-3 text-right text-xs font-semibold text-slate-500 uppercase">Ações</th>
+                                <th class="px-3 py-2.5 sm:px-4 sm:py-3 text-left text-xs font-semibold text-slate-500 uppercase w-16 hidden sm:table-cell">Imagem</th>
+                                <th class="px-3 py-2.5 sm:px-4 sm:py-3 text-left text-xs font-semibold text-slate-500 uppercase">Título</th>
+                                <th class="px-3 py-2.5 sm:px-4 sm:py-3 text-left text-xs font-semibold text-slate-500 uppercase hidden sm:table-cell">Ordem</th>
+                                <th class="px-3 py-2.5 sm:px-4 sm:py-3 text-left text-xs font-semibold text-slate-500 uppercase hidden md:table-cell">Data Evento</th>
+                                <th class="px-3 py-2.5 sm:px-4 sm:py-3 text-left text-xs font-semibold text-slate-500 uppercase">Status</th>
+                                <th class="px-3 py-2.5 sm:px-4 sm:py-3 text-right text-xs font-semibold text-slate-500 uppercase">Ações</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-50">
                         <?php foreach ($banners as $b): ?>
                         <tr class="hover:bg-slate-50 transition-colors" id="row-<?= (int)$b['id'] ?>">
-                            <td class="px-4 py-3">
+                            <td class="px-3 py-2.5 sm:px-4 sm:py-3 hidden sm:table-cell">
                                 <div class="w-16 h-10 rounded-lg overflow-hidden bg-slate-100">
                                     <?php if (!empty($b['imagem_url'])): ?>
                                         <img src="<?= h($b['imagem_url']) ?>" class="w-full h-full object-cover" alt="">
@@ -126,13 +126,13 @@ $csrf         = csrf_token();
                                     <?php endif; ?>
                                 </div>
                             </td>
-                            <td class="px-4 py-3">
+                            <td class="px-3 py-2.5 sm:px-4 sm:py-3">
                                 <p class="font-medium text-slate-800 truncate max-w-[200px]"><?= h($b['titulo'] ?? 'Sem título') ?></p>
                                 <?php if (!empty($b['local_evento'])): ?>
                                 <p class="text-xs text-slate-400"><?= h($b['local_evento']) ?></p>
                                 <?php endif; ?>
                             </td>
-                            <td class="px-4 py-3 hidden sm:table-cell">
+                            <td class="px-3 py-2.5 sm:px-4 sm:py-3 hidden sm:table-cell">
                                 <div class="flex items-center gap-1">
                                     <span class="text-slate-600"><?= (int)$b['ordem'] ?></span>
                                     <div class="flex flex-col gap-0.5 ml-1">
@@ -141,26 +141,26 @@ $csrf         = csrf_token();
                                     </div>
                                 </div>
                             </td>
-                            <td class="px-4 py-3 text-slate-400 text-xs hidden md:table-cell">
+                            <td class="px-3 py-2.5 sm:px-4 sm:py-3 text-slate-400 text-xs hidden md:table-cell">
                                 <?= !empty($b['data_evento']) ? format_date_br($b['data_evento']) : '—' ?>
                             </td>
-                            <td class="px-4 py-3">
+                            <td class="px-3 py-2.5 sm:px-4 sm:py-3">
                                 <?php if ($b['ativo']): ?>
                                     <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">Ativo</span>
                                 <?php else: ?>
                                     <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">Inativo</span>
                                 <?php endif; ?>
                             </td>
-                            <td class="px-4 py-3">
+                            <td class="px-3 py-2.5 sm:px-4 sm:py-3">
                                 <div class="flex items-center justify-end gap-1">
-                                    <button onclick="editBanner(<?= (int)$b['id'] ?>)" class="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"><i data-lucide="pencil" class="w-4 h-4"></i></button>
-                                    <button onclick="deleteBanner(<?= (int)$b['id'] ?>, '<?= h(addslashes($b['titulo'] ?? '')) ?>')" class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                                    <button onclick="editBanner(<?= (int)$b['id'] ?>)" class="p-2 sm:p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                                    <button onclick="deleteBanner(<?= (int)$b['id'] ?>, '<?= h(addslashes($b['titulo'] ?? '')) ?>')" class="p-2 sm:p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
                                 </div>
                             </td>
                         </tr>
                         <?php endforeach; ?>
                         <?php if (empty($banners)): ?>
-                        <tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Nenhum banner cadastrado.</td></tr>
+                        <tr><td colspan="6" class="px-3 py-8 text-center text-slate-400">Nenhum banner cadastrado.</td></tr>
                         <?php endif; ?>
                         </tbody>
                     </table>
@@ -172,13 +172,13 @@ $csrf         = csrf_token();
 </div>
 
 <!-- Modal -->
-<div id="banner-modal" class="modal-backdrop hidden fixed inset-0 z-[60] bg-black/50 flex items-start justify-center p-4 overflow-y-auto">
-    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl my-4">
+<div id="banner-modal" class="modal-backdrop hidden fixed inset-0 z-[60] bg-black/50 flex items-end sm:items-start justify-center p-0 sm:p-4 overflow-y-auto">
+    <div class="bg-white w-full sm:max-w-2xl rounded-t-2xl sm:rounded-2xl shadow-2xl max-h-[92vh] overflow-y-auto sm:my-4">
         <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
             <h2 id="modal-title" class="font-bold text-slate-800 text-lg">Novo Banner</h2>
             <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
         </div>
-        <div class="px-6 py-5 space-y-4 max-h-[75vh] overflow-y-auto">
+        <div class="px-6 py-5 space-y-4">
             <input type="hidden" id="edit-id">
 
             <!-- Imagem (REQUIRED) -->

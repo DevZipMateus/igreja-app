@@ -96,12 +96,12 @@ $csrf         = csrf_token();
 
     <!-- ═══ MAIN ═════════════════════════════════════════════════════════════ -->
     <main class="flex-1 overflow-x-hidden pt-14 md:pt-0">
-        <div class="px-4 md:px-8 py-6 max-w-6xl mx-auto">
+        <div class="px-3 sm:px-4 md:px-8 py-4 sm:py-6 max-w-6xl mx-auto">
 
             <!-- Header -->
             <div class="flex items-center justify-between mb-6">
                 <div>
-                    <h1 class="text-2xl font-bold text-slate-800">Usuários</h1>
+                    <h1 class="text-xl sm:text-2xl font-bold text-slate-800">Usuários</h1>
                     <p class="text-slate-500 text-sm mt-0.5"><?= count($users) ?> usuário(s) cadastrado(s)</p>
                 </div>
                 <button onclick="openModal()" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 transition-colors">
@@ -118,11 +118,11 @@ $csrf         = csrf_token();
                     <table class="w-full text-sm">
                         <thead class="bg-slate-50 border-b border-slate-100">
                             <tr>
-                                <th class="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide">Usuário</th>
-                                <th class="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide hidden sm:table-cell">Login</th>
-                                <th class="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide">Perfil</th>
-                                <th class="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide hidden md:table-cell">Cadastro</th>
-                                <th class="px-4 py-3 text-right text-xs font-semibold text-slate-500 uppercase tracking-wide">Ações</th>
+                                <th class="px-3 py-2.5 sm:px-4 sm:py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide">Usuário</th>
+                                <th class="px-3 py-2.5 sm:px-4 sm:py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide hidden sm:table-cell">Login</th>
+                                <th class="px-3 py-2.5 sm:px-4 sm:py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide">Perfil</th>
+                                <th class="px-3 py-2.5 sm:px-4 sm:py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide hidden md:table-cell">Cadastro</th>
+                                <th class="px-3 py-2.5 sm:px-4 sm:py-3 text-right text-xs font-semibold text-slate-500 uppercase tracking-wide">Ações</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-50" id="users-table-body">
@@ -140,7 +140,7 @@ $csrf         = csrf_token();
                         };
                         ?>
                         <tr class="hover:bg-slate-50 transition-colors">
-                            <td class="px-4 py-3">
+                            <td class="px-3 py-2.5 sm:px-4 sm:py-3">
                                 <div class="flex items-center gap-3">
                                     <?php if (!empty($u['foto_url'])): ?>
                                         <img src="<?= h($u['foto_url']) ?>" class="w-8 h-8 rounded-full object-cover flex-shrink-0" alt="">
@@ -152,20 +152,20 @@ $csrf         = csrf_token();
                                     <span class="font-medium text-slate-800"><?= h($u['nome_completo']) ?></span>
                                 </div>
                             </td>
-                            <td class="px-4 py-3 text-slate-500 hidden sm:table-cell">@<?= h($u['login']) ?></td>
-                            <td class="px-4 py-3">
+                            <td class="px-3 py-2.5 sm:px-4 sm:py-3 text-slate-500 hidden sm:table-cell">@<?= h($u['login']) ?></td>
+                            <td class="px-3 py-2.5 sm:px-4 sm:py-3">
                                 <span class="text-xs font-semibold px-2 py-0.5 rounded-full <?= $role_badge ?>"><?= $role_label ?></span>
                             </td>
-                            <td class="px-4 py-3 text-slate-400 text-xs hidden md:table-cell"><?= format_date_only($u['created_at']) ?></td>
-                            <td class="px-4 py-3">
+                            <td class="px-3 py-2.5 sm:px-4 sm:py-3 text-slate-400 text-xs hidden md:table-cell"><?= format_date_only($u['created_at']) ?></td>
+                            <td class="px-3 py-2.5 sm:px-4 sm:py-3">
                                 <div class="flex items-center justify-end gap-1">
                                     <button onclick="editUser(<?= (int)$u['id'] ?>)"
-                                            class="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                                            class="p-2 sm:p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
                                             title="Editar">
                                         <i data-lucide="pencil" class="w-4 h-4"></i>
                                     </button>
                                     <button onclick="deleteUser(<?= (int)$u['id'] ?>, '<?= h(addslashes($u['nome_completo'])) ?>')"
-                                            class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                                            class="p-2 sm:p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
                                             title="Excluir">
                                         <i data-lucide="trash-2" class="w-4 h-4"></i>
                                     </button>
@@ -174,7 +174,7 @@ $csrf         = csrf_token();
                         </tr>
                         <?php endforeach; ?>
                         <?php if (empty($users)): ?>
-                        <tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">Nenhum usuário cadastrado.</td></tr>
+                        <tr><td colspan="5" class="px-3 py-8 text-center text-slate-400">Nenhum usuário cadastrado.</td></tr>
                         <?php endif; ?>
                         </tbody>
                     </table>
@@ -186,8 +186,8 @@ $csrf         = csrf_token();
 </div>
 
 <!-- ═══ MODAL ═════════════════════════════════════════════════════════════ -->
-<div id="user-modal" class="modal-backdrop hidden fixed inset-0 z-[60] bg-black/50 flex items-start justify-center p-4 overflow-y-auto">
-    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg my-4">
+<div id="user-modal" class="modal-backdrop hidden fixed inset-0 z-[60] bg-black/50 flex items-end sm:items-start justify-center p-0 sm:p-4 overflow-y-auto">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-2xl max-h-[92vh] overflow-y-auto sm:my-4">
         <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
             <h2 id="modal-title" class="font-bold text-slate-800 text-lg">Novo Usuário</h2>
             <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 p-1">

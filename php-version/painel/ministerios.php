@@ -87,11 +87,11 @@ $csrf         = csrf_token();
 
     <!-- ═══ MAIN ═════════════════════════════════════════════════════════════ -->
     <main class="flex-1 overflow-x-hidden pt-14 md:pt-0">
-        <div class="px-4 md:px-8 py-6 max-w-6xl mx-auto">
+        <div class="px-3 sm:px-4 md:px-8 py-4 sm:py-6 max-w-6xl mx-auto">
 
             <div class="flex items-center justify-between mb-6">
                 <div>
-                    <h1 class="text-2xl font-bold text-slate-800">Ministérios</h1>
+                    <h1 class="text-xl sm:text-2xl font-bold text-slate-800">Ministérios</h1>
                     <p class="text-slate-500 text-sm mt-0.5"><?= count($ministerios) ?> ministério(s) cadastrado(s)</p>
                 </div>
                 <button onclick="openModal()" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 transition-colors">
@@ -127,11 +127,11 @@ $csrf         = csrf_token();
                 </div>
                 <div class="flex items-center gap-1 px-4 pb-3">
                     <button onclick="editMinisterio(<?= (int)$m['id'] ?>)"
-                            class="flex-1 flex items-center justify-center gap-1.5 py-1.5 text-xs font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors">
+                            class="flex-1 flex items-center justify-center gap-1.5 py-2 sm:py-1.5 text-xs font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors">
                         <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Editar
                     </button>
                     <button onclick="deleteMinisterio(<?= (int)$m['id'] ?>, '<?= h(addslashes($m['nome'])) ?>')"
-                            class="flex-1 flex items-center justify-center gap-1.5 py-1.5 text-xs font-medium text-red-600 bg-red-50 hover:bg-red-100 rounded-lg transition-colors">
+                            class="flex-1 flex items-center justify-center gap-1.5 py-2 sm:py-1.5 text-xs font-medium text-red-600 bg-red-50 hover:bg-red-100 rounded-lg transition-colors">
                         <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Excluir
                     </button>
                 </div>
@@ -150,8 +150,8 @@ $csrf         = csrf_token();
 </div>
 
 <!-- Modal -->
-<div id="min-modal" class="modal-backdrop hidden fixed inset-0 z-[60] bg-black/50 flex items-start justify-center p-4 overflow-y-auto">
-    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg my-4">
+<div id="min-modal" class="modal-backdrop hidden fixed inset-0 z-[60] bg-black/50 flex items-end sm:items-start justify-center p-0 sm:p-4 overflow-y-auto">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-2xl max-h-[92vh] overflow-y-auto sm:my-4">
         <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
             <h2 id="modal-title" class="font-bold text-slate-800 text-lg">Novo Ministério</h2>
             <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>

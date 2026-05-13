@@ -123,10 +123,10 @@ function fmt_bytes(int $bytes): string {
 
     <!-- ═══ MAIN ═════════════════════════════════════════════════════════════ -->
     <main class="flex-1 overflow-x-hidden pt-14 md:pt-0">
-        <div class="px-4 md:px-8 py-6 max-w-5xl mx-auto space-y-8">
+        <div class="px-3 sm:px-4 md:px-8 py-4 sm:py-6 max-w-5xl mx-auto space-y-8">
 
             <div>
-                <h1 class="text-2xl font-bold text-slate-800">Backup e Segurança</h1>
+                <h1 class="text-xl sm:text-2xl font-bold text-slate-800">Backup e Segurança</h1>
                 <p class="text-slate-500 text-sm mt-0.5">Gerencie backups e monitore a segurança do sistema</p>
             </div>
 
@@ -192,18 +192,18 @@ function fmt_bytes(int $bytes): string {
                     <table class="w-full text-sm">
                         <thead class="bg-slate-50 border-b border-slate-100">
                             <tr>
-                                <th class="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase">IP</th>
-                                <th class="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase">Login</th>
-                                <th class="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase">Status</th>
-                                <th class="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase hidden md:table-cell">Data/Hora</th>
+                                <th class="px-3 py-2.5 sm:px-4 sm:py-3 text-left text-xs font-semibold text-slate-500 uppercase">IP</th>
+                                <th class="px-3 py-2.5 sm:px-4 sm:py-3 text-left text-xs font-semibold text-slate-500 uppercase">Login</th>
+                                <th class="px-3 py-2.5 sm:px-4 sm:py-3 text-left text-xs font-semibold text-slate-500 uppercase">Status</th>
+                                <th class="px-3 py-2.5 sm:px-4 sm:py-3 text-left text-xs font-semibold text-slate-500 uppercase hidden md:table-cell">Data/Hora</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-50">
                         <?php foreach ($login_attempts as $la): ?>
                         <tr class="hover:bg-slate-50">
-                            <td class="px-4 py-2.5 text-slate-600 font-mono text-xs"><?= h($la['ip']) ?></td>
-                            <td class="px-4 py-2.5 text-slate-700"><?= h($la['login']) ?></td>
-                            <td class="px-4 py-2.5">
+                            <td class="px-3 py-2.5 sm:px-4 text-slate-600 font-mono text-xs"><?= h($la['ip']) ?></td>
+                            <td class="px-3 py-2.5 sm:px-4 text-slate-700 text-xs"><?= h($la['login']) ?></td>
+                            <td class="px-3 py-2.5 sm:px-4">
                                 <?php if ($la['sucesso']): ?>
                                     <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">
                                         <i data-lucide="check" class="w-3 h-3"></i> Sucesso
@@ -214,7 +214,7 @@ function fmt_bytes(int $bytes): string {
                                     </span>
                                 <?php endif; ?>
                             </td>
-                            <td class="px-4 py-2.5 text-xs text-slate-400 hidden md:table-cell"><?= h(format_date_br($la['created_at'])) ?></td>
+                            <td class="px-3 py-2.5 sm:px-4 text-xs text-slate-400 hidden md:table-cell"><?= h(format_date_br($la['created_at'])) ?></td>
                         </tr>
                         <?php endforeach; ?>
                         </tbody>
@@ -235,7 +235,7 @@ function fmt_bytes(int $bytes): string {
                         <thead class="bg-slate-50 border-b border-slate-100">
                             <tr>
                                 <?php foreach (array_keys($audit_log[0]) as $col): ?>
-                                <th class="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase truncate max-w-[120px]"><?= h($col) ?></th>
+                                <th class="px-3 py-2.5 sm:px-4 sm:py-3 text-left text-xs font-semibold text-slate-500 uppercase truncate max-w-[120px]"><?= h($col) ?></th>
                                 <?php endforeach; ?>
                             </tr>
                         </thead>
@@ -243,7 +243,7 @@ function fmt_bytes(int $bytes): string {
                         <?php foreach ($audit_log as $row): ?>
                         <tr class="hover:bg-slate-50">
                             <?php foreach ($row as $val): ?>
-                            <td class="px-4 py-2.5 text-slate-600 text-xs max-w-[200px] truncate"><?= h((string)$val) ?></td>
+                            <td class="px-3 py-2 sm:px-4 sm:py-2.5 text-slate-600 text-xs max-w-[200px] truncate"><?= h((string)$val) ?></td>
                             <?php endforeach; ?>
                         </tr>
                         <?php endforeach; ?>

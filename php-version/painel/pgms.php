@@ -89,11 +89,11 @@ $dias_semana = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'
 
     <!-- ═══ MAIN ═════════════════════════════════════════════════════════════ -->
     <main class="flex-1 overflow-x-hidden pt-14 md:pt-0">
-        <div class="px-4 md:px-8 py-6 max-w-5xl mx-auto">
+        <div class="px-3 sm:px-4 md:px-8 py-4 sm:py-6 max-w-5xl mx-auto">
 
             <div class="flex items-center justify-between mb-6">
                 <div>
-                    <h1 class="text-2xl font-bold text-slate-800">PGMs</h1>
+                    <h1 class="text-xl sm:text-2xl font-bold text-slate-800">PGMs</h1>
                     <p class="text-slate-500 text-sm mt-0.5">Pequenos Grupos de Missão — <?= count($pgms) ?> cadastrado(s)</p>
                 </div>
                 <button onclick="openModal()" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 transition-colors">
@@ -108,46 +108,46 @@ $dias_semana = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'
                     <table class="w-full text-sm">
                         <thead class="bg-slate-50 border-b border-slate-100">
                             <tr>
-                                <th class="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase">Grupo</th>
-                                <th class="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase hidden sm:table-cell">Líder</th>
-                                <th class="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase hidden md:table-cell">Dia / Horário</th>
-                                <th class="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase">Status</th>
-                                <th class="px-4 py-3 text-right text-xs font-semibold text-slate-500 uppercase">Ações</th>
+                                <th class="px-3 py-2.5 sm:px-4 sm:py-3 text-left text-xs font-semibold text-slate-500 uppercase">Grupo</th>
+                                <th class="px-3 py-2.5 sm:px-4 sm:py-3 text-left text-xs font-semibold text-slate-500 uppercase hidden sm:table-cell">Líder</th>
+                                <th class="px-3 py-2.5 sm:px-4 sm:py-3 text-left text-xs font-semibold text-slate-500 uppercase hidden md:table-cell">Dia / Horário</th>
+                                <th class="px-3 py-2.5 sm:px-4 sm:py-3 text-left text-xs font-semibold text-slate-500 uppercase">Status</th>
+                                <th class="px-3 py-2.5 sm:px-4 sm:py-3 text-right text-xs font-semibold text-slate-500 uppercase">Ações</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-50">
                         <?php foreach ($pgms as $p): ?>
                         <tr class="hover:bg-slate-50 transition-colors">
-                            <td class="px-4 py-3">
+                            <td class="px-3 py-2.5 sm:px-4 sm:py-3">
                                 <p class="font-medium text-slate-800"><?= h($p['nome_grupo']) ?></p>
                                 <?php if (!empty($p['endereco'])): ?>
                                 <p class="text-xs text-slate-400 truncate max-w-[160px]"><?= h($p['endereco']) ?></p>
                                 <?php endif; ?>
                             </td>
-                            <td class="px-4 py-3 text-slate-500 hidden sm:table-cell"><?= h($p['lider_pgm'] ?? '-') ?></td>
-                            <td class="px-4 py-3 text-slate-500 hidden md:table-cell">
+                            <td class="px-3 py-2.5 sm:px-4 sm:py-3 text-slate-500 hidden sm:table-cell"><?= h($p['lider_pgm'] ?? '-') ?></td>
+                            <td class="px-3 py-2.5 sm:px-4 sm:py-3 text-slate-500 hidden md:table-cell">
                                 <?= h($p['dia_semana'] ?? '') ?>
                                 <?php if (!empty($p['horario'])): ?>
                                     <span class="text-slate-400">às <?= h(substr($p['horario'],0,5)) ?></span>
                                 <?php endif; ?>
                             </td>
-                            <td class="px-4 py-3">
+                            <td class="px-3 py-2.5 sm:px-4 sm:py-3">
                                 <?php if ($p['ativo']): ?>
                                     <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">Ativo</span>
                                 <?php else: ?>
                                     <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">Inativo</span>
                                 <?php endif; ?>
                             </td>
-                            <td class="px-4 py-3">
+                            <td class="px-3 py-2.5 sm:px-4 sm:py-3">
                                 <div class="flex items-center justify-end gap-1">
-                                    <button onclick="editPgm(<?= (int)$p['id'] ?>)" class="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"><i data-lucide="pencil" class="w-4 h-4"></i></button>
-                                    <button onclick="deletePgm(<?= (int)$p['id'] ?>, '<?= h(addslashes($p['nome_grupo'])) ?>')" class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                                    <button onclick="editPgm(<?= (int)$p['id'] ?>)" class="p-2 sm:p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                                    <button onclick="deletePgm(<?= (int)$p['id'] ?>, '<?= h(addslashes($p['nome_grupo'])) ?>')" class="p-2 sm:p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
                                 </div>
                             </td>
                         </tr>
                         <?php endforeach; ?>
                         <?php if (empty($pgms)): ?>
-                        <tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">Nenhum PGM cadastrado.</td></tr>
+                        <tr><td colspan="5" class="px-3 py-8 text-center text-slate-400">Nenhum PGM cadastrado.</td></tr>
                         <?php endif; ?>
                         </tbody>
                     </table>
@@ -159,8 +159,8 @@ $dias_semana = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'
 </div>
 
 <!-- Modal -->
-<div id="pgm-modal" class="modal-backdrop hidden fixed inset-0 z-[60] bg-black/50 flex items-start justify-center p-4 overflow-y-auto">
-    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg my-4">
+<div id="pgm-modal" class="modal-backdrop hidden fixed inset-0 z-[60] bg-black/50 flex items-end sm:items-start justify-center p-0 sm:p-4 overflow-y-auto">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-2xl max-h-[92vh] overflow-y-auto sm:my-4">
         <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
             <h2 id="modal-title" class="font-bold text-slate-800 text-lg">Novo PGM</h2>
             <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>

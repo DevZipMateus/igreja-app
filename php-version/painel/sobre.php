@@ -100,11 +100,11 @@ $csrf         = csrf_token();
 
     <!-- ═══ MAIN ═════════════════════════════════════════════════════════════ -->
     <main class="flex-1 overflow-x-hidden pt-14 md:pt-0">
-        <div class="px-4 md:px-8 py-6 max-w-4xl mx-auto">
+        <div class="px-3 sm:px-4 md:px-8 py-4 sm:py-6 max-w-4xl mx-auto">
 
             <div class="flex items-center justify-between mb-6">
                 <div>
-                    <h1 class="text-2xl font-bold text-slate-800">Sobre a Igreja</h1>
+                    <h1 class="text-xl sm:text-2xl font-bold text-slate-800">Sobre a Igreja</h1>
                     <p class="text-slate-500 text-sm mt-0.5">Edite as informações exibidas na página "Sobre"</p>
                 </div>
             </div>
