@@ -8,189 +8,106 @@ $tema = get_tema();
 $users       = db_query('SELECT id, nome_completo, login, role, telefone, foto_url, created_at FROM users ORDER BY nome_completo ASC');
 $ministerios = db_query('SELECT id, nome FROM ministerios ORDER BY nome ASC');
 
-$current_page = basename($_SERVER['PHP_SELF']);
 $csrf         = csrf_token();
+$page_title   = 'Usuários — Painel Admin';
+$page_label   = 'Usuários';
+$current_page = basename($_SERVER['PHP_SELF']);
+
+include __DIR__ . '/_admin_open.php';
 ?>
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Painel Admin — Usuários</title>
-    <?= favicon_tag($tema) ?>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        :root { <?= tema_css_vars($tema) ?> }
-        .modal-backdrop { animation: fadeIn .15s ease; }
-        @keyframes fadeIn { from { opacity:0 } to { opacity:1 } }
-    </style>
-</head>
-<body class="bg-slate-50 min-h-screen">
 
-<div class="flex min-h-screen">
+<div class="px-4 sm:px-6 md:px-10 py-6 sm:py-8 max-w-6xl mx-auto">
 
-    <!-- ═══ SIDEBAR ═════════════════════════════════════════════════════════ -->
-    <aside class="hidden md:flex md:flex-col w-64 min-h-screen flex-shrink-0" style="background-color:#1e3a8a;">
-        <div class="px-6 py-5 border-b border-blue-800">
-            <p class="text-white font-bold text-lg">Painel Admin</p>
-            <p class="text-blue-300 text-sm mt-0.5 truncate"><?= h($user['nome']) ?></p>
+    <!-- Header -->
+    <div class="flex flex-wrap items-end justify-between gap-3 mb-7">
+        <div>
+            <div class="text-[11px] tracking-[0.25em] uppercase font-semibold" style="color: var(--app-primary);">Cadastros</div>
+            <h1 class="font-display text-3xl font-medium mt-1" style="color: var(--app-text);">Usuários</h1>
+            <p class="text-sm mt-1" style="color: var(--app-muted);"><?= count($users) ?> usuário(s) cadastrado(s)</p>
         </div>
-        <nav class="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
-            <?php
-            $nav = [
-                ['index.php',      'layout-dashboard', 'Dashboard'],
-                ['usuarios.php',   'users',            'Usuários'],
-                ['ministerios.php','church',           'Ministérios'],
-                ['banners.php',    'image',            'Banners e Eventos'],
-                ['sobre.php',      'info',             'Sobre a Igreja'],
-                ['pgms.php',       'book-open',        'PGMs'],
-                ['tema.php',       'palette',          'Aparência'],
-                ['backup.php',     'shield',           'Backup e Segurança'],
-            ];
-            foreach ($nav as [$file, $icon, $label]):
-                $active = $current_page === $file;
-            ?>
-            <a href="<?= h($file) ?>"
-               class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors
-                      <?= $active ? 'bg-blue-700 text-white' : 'text-blue-200 hover:bg-blue-800 hover:text-white' ?>">
-                <i data-lucide="<?= h($icon) ?>" class="w-4 h-4 flex-shrink-0"></i>
-                <?= h($label) ?>
-            </a>
-            <?php endforeach; ?>
-        </nav>
-        <div class="px-3 py-4 border-t border-blue-800 space-y-0.5">
-            <a href="../index.php" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-blue-300 hover:bg-blue-800 hover:text-white transition-colors">
-                <i data-lucide="arrow-left" class="w-4 h-4"></i> Ir para Home
-            </a>
-            <a href="../logout.php" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-blue-300 hover:bg-red-700 hover:text-white transition-colors">
-                <i data-lucide="log-out" class="w-4 h-4"></i> Sair
-            </a>
-        </div>
-    </aside>
-
-    <!-- ═══ MOBILE TOP BAR ══════════════════════════════════════════════════ -->
-    <div class="md:hidden fixed top-0 left-0 right-0 z-40 flex items-center gap-3 px-4 h-14 bg-blue-900 shadow-md">
-        <button id="drawer-open" class="text-white p-1"><i data-lucide="menu" class="w-6 h-6"></i></button>
-        <span class="text-white font-semibold text-base">Usuários</span>
+        <button onclick="openModal()" class="btn-primary">
+            <i data-lucide="user-plus" class="w-4 h-4"></i> Novo usuário
+        </button>
     </div>
-    <div id="drawer-overlay" class="md:hidden fixed inset-0 z-50 hidden">
-        <div class="absolute inset-0 bg-black/50" id="drawer-backdrop"></div>
-        <aside class="absolute left-0 top-0 bottom-0 w-64 flex flex-col" style="background-color:#1e3a8a;">
-            <div class="px-6 py-5 border-b border-blue-800 flex items-center justify-between">
-                <div><p class="text-white font-bold text-lg">Painel Admin</p><p class="text-blue-300 text-sm"><?= h($user['nome']) ?></p></div>
-                <button id="drawer-close" class="text-blue-300 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
-            </div>
-            <nav class="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
-                <?php foreach ($nav as [$file, $icon, $label]): $active = $current_page === $file; ?>
-                <a href="<?= h($file) ?>" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors <?= $active ? 'bg-blue-700 text-white' : 'text-blue-200 hover:bg-blue-800 hover:text-white' ?>">
-                    <i data-lucide="<?= h($icon) ?>" class="w-4 h-4 flex-shrink-0"></i><?= h($label) ?>
-                </a>
+
+    <!-- Toast -->
+    <div id="toast" class="hidden fixed bottom-5 right-5 z-[100] px-4 py-3 rounded-lg shadow-lg text-white text-sm font-medium max-w-xs"></div>
+
+    <!-- Table card -->
+    <div class="admin-card overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr style="background-color: color-mix(in srgb, var(--app-bg) 60%, white); border-bottom: 1px solid var(--app-border);">
+                        <th class="px-4 py-3 text-left text-[10px] font-bold uppercase tracking-[0.12em]" style="color: var(--app-muted);">Usuário</th>
+                        <th class="px-4 py-3 text-left text-[10px] font-bold uppercase tracking-[0.12em] hidden sm:table-cell" style="color: var(--app-muted);">Login</th>
+                        <th class="px-4 py-3 text-left text-[10px] font-bold uppercase tracking-[0.12em]" style="color: var(--app-muted);">Perfil</th>
+                        <th class="px-4 py-3 text-left text-[10px] font-bold uppercase tracking-[0.12em] hidden md:table-cell" style="color: var(--app-muted);">Cadastro</th>
+                        <th class="px-4 py-3 text-right text-[10px] font-bold uppercase tracking-[0.12em]" style="color: var(--app-muted);">Ações</th>
+                    </tr>
+                </thead>
+                <tbody id="users-table-body">
+                <?php foreach ($users as $idx => $u): ?>
+                <?php
+                $role_info = match($u['role']) {
+                    'admin_master' => ['#FCE8E8', '#B23A3A', 'Admin'],
+                    'lider'        => ['color-mix(in srgb, var(--app-accent) 30%, transparent)', '#7A5615', 'Líder'],
+                    default        => ['color-mix(in srgb, var(--app-primary) 12%, transparent)', 'var(--app-primary)', 'Membro'],
+                };
+                ?>
+                <tr class="transition-colors hover:bg-black/[0.015]" style="<?= $idx > 0 ? 'border-top: 1px solid var(--app-border);' : '' ?>">
+                    <td class="px-4 py-3">
+                        <div class="flex items-center gap-3">
+                            <?php if (!empty($u['foto_url'])): ?>
+                                <img src="<?= h($u['foto_url']) ?>" class="w-9 h-9 rounded-full object-cover flex-shrink-0" alt="">
+                            <?php else: ?>
+                                <div class="w-9 h-9 rounded-full flex items-center justify-center font-semibold text-sm flex-shrink-0"
+                                     style="background: color-mix(in srgb, var(--app-primary) 90%, transparent); color: var(--app-primary-text);">
+                                    <?= h(mb_strtoupper(mb_substr($u['nome_completo'], 0, 1))) ?>
+                                </div>
+                            <?php endif; ?>
+                            <span class="font-semibold" style="color: var(--app-text);"><?= h($u['nome_completo']) ?></span>
+                        </div>
+                    </td>
+                    <td class="px-4 py-3 text-sm hidden sm:table-cell" style="color: var(--app-muted);">@<?= h($u['login']) ?></td>
+                    <td class="px-4 py-3">
+                        <span class="text-[10px] font-bold tracking-wide px-2 py-0.5 rounded-full"
+                              style="background-color: <?= $role_info[0] ?>; color: <?= $role_info[1] ?>;">
+                            <?= $role_info[2] ?>
+                        </span>
+                    </td>
+                    <td class="px-4 py-3 text-xs hidden md:table-cell" style="color: var(--app-muted);"><?= format_date_only($u['created_at']) ?></td>
+                    <td class="px-4 py-3">
+                        <div class="flex items-center justify-end gap-1">
+                            <button onclick="editUser(<?= (int)$u['id'] ?>)" title="Editar"
+                                    class="p-2 sm:p-1.5 rounded-lg transition-colors hover:bg-black/5" style="color: var(--app-muted);">
+                                <i data-lucide="pencil" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="deleteUser(<?= (int)$u['id'] ?>, '<?= h(addslashes($u['nome_completo'])) ?>')" title="Excluir"
+                                    class="p-2 sm:p-1.5 rounded-lg transition-colors hover:bg-red-50 hover:text-red-600" style="color: var(--app-muted);">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
                 <?php endforeach; ?>
-            </nav>
-            <div class="px-3 py-4 border-t border-blue-800 space-y-0.5">
-                <a href="../index.php" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-blue-300 hover:bg-blue-800 hover:text-white transition-colors"><i data-lucide="arrow-left" class="w-4 h-4"></i> Ir para Home</a>
-                <a href="../logout.php" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-blue-300 hover:bg-red-700 hover:text-white transition-colors"><i data-lucide="log-out" class="w-4 h-4"></i> Sair</a>
-            </div>
-        </aside>
+                <?php if (empty($users)): ?>
+                <tr><td colspan="5" class="px-4 py-10 text-center text-sm" style="color: var(--app-muted);">Nenhum usuário cadastrado.</td></tr>
+                <?php endif; ?>
+                </tbody>
+            </table>
+        </div>
     </div>
 
-    <!-- ═══ MAIN ═════════════════════════════════════════════════════════════ -->
-    <main class="flex-1 overflow-x-hidden pt-14 md:pt-0">
-        <div class="px-3 sm:px-4 md:px-8 py-4 sm:py-6 max-w-6xl mx-auto">
-
-            <!-- Header -->
-            <div class="flex items-center justify-between mb-6">
-                <div>
-                    <h1 class="text-xl sm:text-2xl font-bold text-slate-800">Usuários</h1>
-                    <p class="text-slate-500 text-sm mt-0.5"><?= count($users) ?> usuário(s) cadastrado(s)</p>
-                </div>
-                <button onclick="openModal()" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 transition-colors">
-                    <i data-lucide="user-plus" class="w-4 h-4"></i> Novo Usuário
-                </button>
-            </div>
-
-            <!-- Toast -->
-            <div id="toast" class="hidden fixed bottom-5 right-5 z-[100] px-4 py-3 rounded-lg shadow-lg text-white text-sm font-medium max-w-xs"></div>
-
-            <!-- Table -->
-            <div class="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
-                <div class="overflow-x-auto">
-                    <table class="w-full text-sm">
-                        <thead class="bg-slate-50 border-b border-slate-100">
-                            <tr>
-                                <th class="px-3 py-2.5 sm:px-4 sm:py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide">Usuário</th>
-                                <th class="px-3 py-2.5 sm:px-4 sm:py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide hidden sm:table-cell">Login</th>
-                                <th class="px-3 py-2.5 sm:px-4 sm:py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide">Perfil</th>
-                                <th class="px-3 py-2.5 sm:px-4 sm:py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide hidden md:table-cell">Cadastro</th>
-                                <th class="px-3 py-2.5 sm:px-4 sm:py-3 text-right text-xs font-semibold text-slate-500 uppercase tracking-wide">Ações</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-slate-50" id="users-table-body">
-                        <?php foreach ($users as $u): ?>
-                        <?php
-                        $role_badge = match($u['role']) {
-                            'admin_master' => 'bg-red-100 text-red-700',
-                            'lider'        => 'bg-amber-100 text-amber-700',
-                            default        => 'bg-slate-100 text-slate-600',
-                        };
-                        $role_label = match($u['role']) {
-                            'admin_master' => 'Admin',
-                            'lider'        => 'Líder',
-                            default        => 'Membro',
-                        };
-                        ?>
-                        <tr class="hover:bg-slate-50 transition-colors">
-                            <td class="px-3 py-2.5 sm:px-4 sm:py-3">
-                                <div class="flex items-center gap-3">
-                                    <?php if (!empty($u['foto_url'])): ?>
-                                        <img src="<?= h($u['foto_url']) ?>" class="w-8 h-8 rounded-full object-cover flex-shrink-0" alt="">
-                                    <?php else: ?>
-                                        <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-sm flex-shrink-0">
-                                            <?= h(mb_strtoupper(mb_substr($u['nome_completo'], 0, 1))) ?>
-                                        </div>
-                                    <?php endif; ?>
-                                    <span class="font-medium text-slate-800"><?= h($u['nome_completo']) ?></span>
-                                </div>
-                            </td>
-                            <td class="px-3 py-2.5 sm:px-4 sm:py-3 text-slate-500 hidden sm:table-cell">@<?= h($u['login']) ?></td>
-                            <td class="px-3 py-2.5 sm:px-4 sm:py-3">
-                                <span class="text-xs font-semibold px-2 py-0.5 rounded-full <?= $role_badge ?>"><?= $role_label ?></span>
-                            </td>
-                            <td class="px-3 py-2.5 sm:px-4 sm:py-3 text-slate-400 text-xs hidden md:table-cell"><?= format_date_only($u['created_at']) ?></td>
-                            <td class="px-3 py-2.5 sm:px-4 sm:py-3">
-                                <div class="flex items-center justify-end gap-1">
-                                    <button onclick="editUser(<?= (int)$u['id'] ?>)"
-                                            class="p-2 sm:p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                                            title="Editar">
-                                        <i data-lucide="pencil" class="w-4 h-4"></i>
-                                    </button>
-                                    <button onclick="deleteUser(<?= (int)$u['id'] ?>, '<?= h(addslashes($u['nome_completo'])) ?>')"
-                                            class="p-2 sm:p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                                            title="Excluir">
-                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
-                                    </button>
-                                </div>
-                            </td>
-                        </tr>
-                        <?php endforeach; ?>
-                        <?php if (empty($users)): ?>
-                        <tr><td colspan="5" class="px-3 py-8 text-center text-slate-400">Nenhum usuário cadastrado.</td></tr>
-                        <?php endif; ?>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-        </div>
-    </main>
 </div>
 
 <!-- ═══ MODAL ═════════════════════════════════════════════════════════════ -->
-<div id="user-modal" class="modal-backdrop hidden fixed inset-0 z-[60] bg-black/50 flex items-end sm:items-start justify-center p-0 sm:p-4 overflow-y-auto">
-    <div class="bg-white w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-2xl max-h-[92vh] overflow-y-auto sm:my-4">
-        <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
-            <h2 id="modal-title" class="font-bold text-slate-800 text-lg">Novo Usuário</h2>
-            <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 p-1">
+<div id="user-modal" class="hidden fixed inset-0 z-[60] bg-black/50 flex items-end sm:items-start justify-center p-0 sm:p-4 overflow-y-auto">
+    <div class="w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-2xl max-h-[92vh] overflow-y-auto sm:my-4"
+         style="background-color: var(--app-card); color: var(--app-text);">
+        <div class="flex items-center justify-between px-6 py-4 border-b" style="border-color: var(--app-border);">
+            <h2 id="modal-title" class="font-display text-xl font-medium">Novo Usuário</h2>
+            <button onclick="closeModal()" class="p-1 hover:opacity-70" style="color: var(--app-muted);">
                 <i data-lucide="x" class="w-5 h-5"></i>
             </button>
         </div>
@@ -199,20 +116,20 @@ $csrf         = csrf_token();
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div class="sm:col-span-2">
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">Nome Completo *</label>
-                    <input id="f-nome" type="text" required class="w-full border border-slate-200 rounded-lg px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <label class="admin-label">Nome completo *</label>
+                    <input id="f-nome" type="text" required class="admin-input">
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">Login *</label>
-                    <input id="f-login" type="text" required class="w-full border border-slate-200 rounded-lg px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <label class="admin-label">Login *</label>
+                    <input id="f-login" type="text" required class="admin-input">
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">Telefone</label>
-                    <input id="f-telefone" type="text" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <label class="admin-label">Telefone</label>
+                    <input id="f-telefone" type="text" class="admin-input">
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">Perfil *</label>
-                    <select id="f-role" required class="w-full border border-slate-200 rounded-lg px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+                    <label class="admin-label">Perfil *</label>
+                    <select id="f-role" required class="admin-input bg-white">
                         <option value="">Selecione...</option>
                         <option value="admin_master">Admin Master</option>
                         <option value="lider">Líder</option>
@@ -220,59 +137,60 @@ $csrf         = csrf_token();
                     </select>
                 </div>
                 <div id="senha-field">
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">Senha inicial</label>
-                    <input id="f-senha" type="text" placeholder="Igreja2026 (padrão)" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-blue-500">
-                    <p class="text-xs text-slate-400 mt-0.5">Deixe em branco para usar "Igreja2026"</p>
+                    <label class="admin-label">Senha inicial</label>
+                    <input id="f-senha" type="text" placeholder="Igreja2026 (padrão)" class="admin-input">
+                    <p class="text-[11px] mt-1" style="color: var(--app-muted);">Em branco usa "Igreja2026"</p>
                 </div>
-                <!-- Senha atual do usuário (modo edição) -->
                 <div id="senha-atual-field" class="hidden sm:col-span-2">
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">Senha cadastrada pelo usuário</label>
-                    <div class="flex items-center gap-2 border border-slate-200 rounded-lg px-3 py-2 bg-slate-50">
-                        <i data-lucide="key" class="w-4 h-4 text-slate-400 flex-shrink-0"></i>
-                        <span id="senha-atual-value" class="flex-1 text-base text-slate-800 font-mono tracking-widest select-all">••••••••</span>
-                        <button type="button" onclick="toggleSenhaAtual()" class="text-slate-400 hover:text-slate-700">
+                    <label class="admin-label">Senha definida pelo usuário</label>
+                    <div class="flex items-center gap-2 rounded-lg px-3 py-2" style="background: color-mix(in srgb, var(--app-bg) 50%, var(--app-card) 50%); border: 1px solid var(--app-border);">
+                        <i data-lucide="key" class="w-4 h-4 flex-shrink-0" style="color: var(--app-muted);"></i>
+                        <span id="senha-atual-value" class="flex-1 text-base font-mono tracking-widest select-all" style="color: var(--app-text);">••••••••</span>
+                        <button type="button" onclick="toggleSenhaAtual()" class="hover:opacity-70" style="color: var(--app-muted);">
                             <i data-lucide="eye" id="icon-senha-eye" class="w-4 h-4"></i>
                             <i data-lucide="eye-off" id="icon-senha-eye-off" class="w-4 h-4 hidden"></i>
                         </button>
                     </div>
-                    <p class="text-xs text-slate-400 mt-0.5">Senha definida pelo próprio usuário.</p>
                 </div>
             </div>
 
             <!-- Foto upload -->
             <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Foto (opcional)</label>
+                <label class="admin-label">Foto (opcional)</label>
                 <div class="flex items-center gap-3">
-                    <div id="foto-preview-wrap" class="w-12 h-12 rounded-full bg-slate-100 overflow-hidden flex-shrink-0 hidden">
+                    <div id="foto-preview-wrap" class="w-12 h-12 rounded-full overflow-hidden flex-shrink-0 hidden" style="background-color: var(--app-bg);">
                         <img id="foto-preview" class="w-full h-full object-cover" src="" alt="">
                     </div>
-                    <input id="f-foto-file" type="file" accept="image/*" class="text-xs text-slate-500 file:mr-2 file:px-3 file:py-1.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+                    <input id="f-foto-file" type="file" accept="image/*"
+                           class="text-xs file:mr-2 file:px-3 file:py-1.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold"
+                           style="color: var(--app-muted);">
                 </div>
                 <input type="hidden" id="f-foto-url">
             </div>
 
             <!-- Ministérios (lider only) -->
-            <div id="ministerios-section" class="hidden border-t border-slate-100 pt-4">
-                <p class="text-xs font-semibold text-slate-600 mb-2">Ministérios Vinculados</p>
-                <div id="ministerios-list" class="flex flex-wrap gap-2 mb-2"></div>
+            <div id="ministerios-section" class="hidden border-t pt-4" style="border-color: var(--app-border);">
+                <p class="admin-label">Ministérios vinculados</p>
+                <div id="ministerios-list" class="flex flex-wrap gap-2 mb-3"></div>
                 <div class="flex gap-2">
-                    <select id="min-add-select" class="flex-1 border border-slate-200 rounded-lg px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+                    <select id="min-add-select" class="admin-input bg-white flex-1">
                         <option value="">Adicionar ministério...</option>
                         <?php foreach ($ministerios as $m): ?>
                         <option value="<?= (int)$m['id'] ?>"><?= h($m['nome']) ?></option>
                         <?php endforeach; ?>
                     </select>
-                    <button type="button" onclick="addMinisterio()" class="px-3 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700">
+                    <button type="button" onclick="addMinisterio()" class="btn-primary !px-3">
                         <i data-lucide="plus" class="w-4 h-4"></i>
                     </button>
                 </div>
             </div>
 
-            <div id="form-error" class="hidden text-sm text-red-600 bg-red-50 px-3 py-2 rounded-lg"></div>
+            <div id="form-error" class="hidden text-sm px-3 py-2 rounded-lg"
+                 style="background-color: color-mix(in srgb, #DC2626 10%, transparent); color: #B91C1C; border: 1px solid color-mix(in srgb, #DC2626 24%, transparent);"></div>
         </form>
-        <div class="flex justify-end gap-3 px-6 py-4 border-t border-slate-100">
-            <button type="button" onclick="closeModal()" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg transition-colors">Cancelar</button>
-            <button id="save-btn" onclick="saveUser()" class="px-4 py-2 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg transition-colors flex items-center gap-2">
+        <div class="flex justify-end gap-3 px-6 py-4 border-t" style="border-color: var(--app-border);">
+            <button type="button" onclick="closeModal()" class="btn-ghost">Cancelar</button>
+            <button id="save-btn" onclick="saveUser()" class="btn-primary">
                 <i data-lucide="save" class="w-4 h-4"></i> Salvar
             </button>
         </div>
@@ -280,33 +198,26 @@ $csrf         = csrf_token();
 </div>
 
 <!-- Delete Confirm -->
-<div id="delete-modal" class="modal-backdrop hidden fixed inset-0 z-[70] bg-black/50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6 text-center">
+<div id="delete-modal" class="hidden fixed inset-0 z-[70] bg-black/50 flex items-center justify-center p-4">
+    <div class="rounded-2xl shadow-2xl w-full max-w-sm p-6 text-center" style="background-color: var(--app-card);">
         <div class="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center mx-auto mb-3">
             <i data-lucide="trash-2" class="w-6 h-6 text-red-600"></i>
         </div>
-        <h3 class="font-bold text-slate-800 mb-1">Excluir Usuário</h3>
-        <p class="text-sm text-slate-500 mb-4">Tem certeza que deseja excluir <strong id="delete-name"></strong>? Esta ação não pode ser desfeita.</p>
+        <h3 class="font-display text-xl font-medium mb-1" style="color: var(--app-text);">Excluir usuário</h3>
+        <p class="text-sm mb-5" style="color: var(--app-muted);">Tem certeza que deseja excluir <strong style="color: var(--app-text);" id="delete-name"></strong>? Esta ação não pode ser desfeita.</p>
         <div class="flex gap-3">
-            <button onclick="closeDeleteModal()" class="flex-1 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg transition-colors">Cancelar</button>
-            <button onclick="confirmDelete()" class="flex-1 py-2 text-sm font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors">Excluir</button>
+            <button onclick="closeDeleteModal()" class="btn-ghost flex-1 justify-center">Cancelar</button>
+            <button onclick="confirmDelete()" class="btn-primary flex-1 justify-center" style="background-color: #DC2626;">Excluir</button>
         </div>
     </div>
 </div>
 
-<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
 <script>
-    lucide.createIcons();
     const CSRF = '<?= h($csrf) ?>';
     let deleteId = null;
     let editId   = null;
-    let userMinisterios = []; // [{id, nome}]
+    let userMinisterios = [];
     const allMinisterios = <?= json_encode(array_map(fn($m) => ['id'=>(int)$m['id'],'nome'=>$m['nome']], $ministerios), JSON_UNESCAPED_UNICODE) ?>;
-
-    // Drawer
-    document.getElementById('drawer-open')?.addEventListener('click', () => document.getElementById('drawer-overlay').classList.remove('hidden'));
-    document.getElementById('drawer-close')?.addEventListener('click', () => document.getElementById('drawer-overlay').classList.add('hidden'));
-    document.getElementById('drawer-backdrop')?.addEventListener('click', () => document.getElementById('drawer-overlay').classList.add('hidden'));
 
     function showToast(msg, type='success') {
         const t = document.getElementById('toast');
@@ -318,11 +229,10 @@ $csrf         = csrf_token();
 
     function openModal(isEdit=false) {
         document.getElementById('user-modal').classList.remove('hidden');
-        document.getElementById('modal-title').textContent = isEdit ? 'Editar Usuário' : 'Novo Usuário';
+        document.getElementById('modal-title').textContent = isEdit ? 'Editar usuário' : 'Novo usuário';
         document.getElementById('senha-field').style.display = isEdit ? 'none' : '';
         document.getElementById('form-error').classList.add('hidden');
     }
-
     function closeModal() {
         document.getElementById('user-modal').classList.add('hidden');
         document.getElementById('user-form').reset();
@@ -334,7 +244,6 @@ $csrf         = csrf_token();
         userMinisterios = [];
         editId = null;
     }
-
     function toggleSenhaAtual() {
         const el  = document.getElementById('senha-atual-value');
         const eye = document.getElementById('icon-senha-eye');
@@ -342,13 +251,11 @@ $csrf         = csrf_token();
         if (el.dataset.visible === '0') {
             el.textContent = el.dataset.plain;
             el.dataset.visible = '1';
-            eye.classList.add('hidden');
-            eyeOff.classList.remove('hidden');
+            eye.classList.add('hidden'); eyeOff.classList.remove('hidden');
         } else {
             el.textContent = '••••••••';
             el.dataset.visible = '0';
-            eye.classList.remove('hidden');
-            eyeOff.classList.add('hidden');
+            eye.classList.remove('hidden'); eyeOff.classList.add('hidden');
         }
     }
 
@@ -368,7 +275,6 @@ $csrf         = csrf_token();
                 document.getElementById('foto-preview-wrap').classList.remove('hidden');
                 document.getElementById('f-foto-url').value = u.foto_url;
             }
-            // Senha cadastrada pelo usuário
             const senhaAtualField = document.getElementById('senha-atual-field');
             const senhaAtualValue = document.getElementById('senha-atual-value');
             if (u.senha_plain) {
@@ -381,11 +287,11 @@ $csrf         = csrf_token();
             } else {
                 senhaAtualField.classList.add('hidden');
             }
-            // Load ministerios if lider
             if (u.role === 'lider' || u.role === 'admin_master') {
                 await loadMinisterios(id);
                 document.getElementById('ministerios-section').classList.remove('hidden');
             }
+            lucide.createIcons();
         } catch(e) { showToast('Erro ao carregar dados.','error'); }
     }
 
@@ -394,22 +300,21 @@ $csrf         = csrf_token();
         userMinisterios = await r.json();
         renderMinisteriosList();
     }
-
     function renderMinisteriosList() {
         const list = document.getElementById('ministerios-list');
         list.innerHTML = '';
         if (!userMinisterios.length) {
-            list.innerHTML = '<span class="text-xs text-slate-400">Nenhum ministério vinculado.</span>';
+            list.innerHTML = '<span class="text-xs" style="color: var(--app-muted);">Nenhum ministério vinculado.</span>';
             return;
         }
         userMinisterios.forEach(m => {
             const chip = document.createElement('span');
-            chip.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-blue-100 text-blue-700 text-xs font-medium';
+            chip.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold';
+            chip.style.cssText = 'background-color: color-mix(in srgb, var(--app-primary) 15%, transparent); color: var(--app-primary);';
             chip.innerHTML = `${escHtml(m.nome)} <button type="button" onclick="removeMinisterio(${m.id})" class="ml-0.5 hover:text-red-600"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>`;
             list.appendChild(chip);
         });
     }
-
     async function addMinisterio() {
         const sel = document.getElementById('min-add-select');
         const mid = parseInt(sel.value);
@@ -424,7 +329,6 @@ $csrf         = csrf_token();
             sel.value = '';
         } catch(e) { showToast('Erro ao vincular ministério.','error'); }
     }
-
     async function removeMinisterio(mid) {
         if (!editId) return;
         try {
@@ -435,7 +339,6 @@ $csrf         = csrf_token();
         } catch(e) { showToast('Erro ao remover ministério.','error'); }
     }
 
-    // Show ministérios section when role changes to lider/admin_master
     document.getElementById('f-role').addEventListener('change', function() {
         const sec = document.getElementById('ministerios-section');
         if ((this.value === 'lider' || this.value === 'admin_master') && editId) {
@@ -445,7 +348,6 @@ $csrf         = csrf_token();
         }
     });
 
-    // Photo file -> base64
     document.getElementById('f-foto-file').addEventListener('change', function() {
         const file = this.files[0];
         if (!file) return;
@@ -464,8 +366,8 @@ $csrf         = csrf_token();
         const errEl = document.getElementById('form-error');
         errEl.classList.add('hidden');
 
-        const id       = document.getElementById('edit-id').value;
-        const payload  = {
+        const id      = document.getElementById('edit-id').value;
+        const payload = {
             nome_completo: document.getElementById('f-nome').value.trim(),
             login:         document.getElementById('f-login').value.trim(),
             telefone:      document.getElementById('f-telefone').value.trim(),
@@ -476,7 +378,6 @@ $csrf         = csrf_token();
             const senha = document.getElementById('f-senha').value.trim();
             if (senha) payload.senha = senha;
         }
-
         try {
             const method = id ? 'PUT' : 'POST';
             const url    = id ? `../api/users.php?id=${id}` : '../api/users.php';
@@ -502,7 +403,6 @@ $csrf         = csrf_token();
         document.getElementById('delete-modal').classList.remove('hidden');
     }
     function closeDeleteModal() { document.getElementById('delete-modal').classList.add('hidden'); deleteId = null; }
-
     async function confirmDelete() {
         if (!deleteId) return;
         try {
@@ -518,5 +418,5 @@ $csrf         = csrf_token();
         return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
     }
 </script>
-</body>
-</html>
+
+<?php include __DIR__ . '/_admin_close.php'; ?>

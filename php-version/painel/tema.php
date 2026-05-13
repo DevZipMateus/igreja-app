@@ -5,228 +5,220 @@ require_once __DIR__ . '/../includes/functions.php';
 $user = require_admin();
 $tema = get_tema();
 
-$current_page = basename($_SERVER['PHP_SELF']);
 $csrf         = csrf_token();
+$page_title   = 'Aparência — Painel Admin';
+$page_label   = 'Aparência';
+$current_page = basename($_SERVER['PHP_SELF']);
 
-$color_fields = [
-    'bg'                 => 'Fundo geral',
-    'header'             => 'Fundo do header',
-    'header_text'        => 'Texto do header',
-    'primary_color'      => 'Cor primária',
-    'primary_text'       => 'Texto em botões primários',
-    'card'               => 'Fundo dos cards',
-    'border_color'       => 'Cor das bordas',
-    'accent'             => 'Cor de destaque (accent)',
-    'text_color'         => 'Cor do texto principal',
-    'text_muted'         => 'Texto secundário',
-    'login_bg_color'     => 'Fundo da tela de login',
-    'section_bg_color'   => 'Fundo das seções',
-    'section_text_color' => 'Texto das seções',
+// Campos de cor agrupados por escopo — o que cada um afeta
+$color_groups = [
+    'Pública (home, eventos, ministérios, sobre, PGMs)' => [
+        'bg'            => ['Fundo geral',                   'Cor de fundo de todas as páginas públicas e do painel.'],
+        'header'        => ['Fundo do header',               'Barra superior das páginas públicas.'],
+        'header_text'   => ['Texto do header',               'Logo + nome da igreja no header.'],
+        'primary_color' => ['Cor primária',                  'Botões "Entrar", links, sidebar do admin, badges.'],
+        'primary_text'  => ['Texto em botões primários',     'Texto sobre a cor primária. Precisa contraste alto.'],
+        'card'          => ['Fundo dos cards',               'Cards de eventos, ministérios, formulários.'],
+        'border_color'  => ['Cor das bordas',                'Linhas finas em cards e separadores.'],
+        'accent'        => ['Cor de destaque (accent)',      'Botão "Entrar" no header, "Inscrever-se", badges Membros.'],
+        'text_color'    => ['Texto principal',               'Títulos e conteúdo dos cards.'],
+        'text_muted'    => ['Texto secundário',              'Legendas, datas, descrições curtas.'],
+    ],
+    'Login' => [
+        'login_bg_color' => ['Fundo da tela de login', 'Cor sólida atrás do card de login (se sem imagem).'],
+    ],
+    'Cards de seção (atalhos da home) — ⚠ contraste obrigatório' => [
+        'section_bg_color'   => ['Fundo dos cards de seção', 'Cor de fundo dos atalhos Eventos/Sobre/Ministério/PGMs. Deixe vazio para usar gradientes automáticos.'],
+        'section_text_color' => ['Texto dos cards de seção', 'Texto e ícones sobre o fundo da seção. Precisa contraste >4.5 com o fundo.'],
+    ],
 ];
 $image_fields = [
-    'logo_url'      => 'Logo da Igreja',
-    'login_bg_url'  => 'Imagem de fundo do Login',
-    'section_bg_url'=> 'Imagem de fundo das Seções',
+    'logo_url'      => ['Logo da igreja',          'Aparece no header e no login.'],
+    'login_bg_url'  => ['Imagem de fundo do login','Fica atrás do card. Sobrepõe a cor de fundo.'],
+    'section_bg_url'=> ['Imagem de fundo das seções', 'Sobrepõe a cor de fundo dos atalhos da home.'],
 ];
+
+include __DIR__ . '/_admin_open.php';
 ?>
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Painel Admin — Aparência</title>
-    <?= favicon_tag($tema) ?>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        :root { <?= tema_css_vars($tema) ?> }
-    </style>
-</head>
-<body class="bg-slate-50 min-h-screen">
 
-<div class="flex min-h-screen">
+<div class="px-4 sm:px-6 md:px-10 py-6 sm:py-8 max-w-6xl mx-auto">
 
-    <!-- ═══ SIDEBAR ═════════════════════════════════════════════════════════ -->
-    <aside class="hidden md:flex md:flex-col w-64 min-h-screen flex-shrink-0" style="background-color:#1e3a8a;">
-        <div class="px-6 py-5 border-b border-blue-800">
-            <p class="text-white font-bold text-lg">Painel Admin</p>
-            <p class="text-blue-300 text-sm mt-0.5 truncate"><?= h($user['nome']) ?></p>
-        </div>
-        <nav class="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
-            <?php
-            $nav = [
-                ['index.php',      'layout-dashboard', 'Dashboard'],
-                ['usuarios.php',   'users',            'Usuários'],
-                ['ministerios.php','church',           'Ministérios'],
-                ['banners.php',    'image',            'Banners e Eventos'],
-                ['sobre.php',      'info',             'Sobre a Igreja'],
-                ['pgms.php',       'book-open',        'PGMs'],
-                ['tema.php',       'palette',          'Aparência'],
-                ['backup.php',     'shield',           'Backup e Segurança'],
-            ];
-            foreach ($nav as [$file, $icon, $label]):
-                $active = $current_page === $file;
+    <div class="mb-7">
+        <div class="text-[11px] tracking-[0.25em] uppercase font-semibold" style="color: var(--app-primary);">Personalização</div>
+        <h1 class="font-display text-3xl font-medium mt-1" style="color: var(--app-text);">Aparência</h1>
+        <p class="text-sm mt-1" style="color: var(--app-muted);">As cores aqui valem para <strong>todas</strong> as páginas (pública + painel). O contraste é validado antes de salvar.</p>
+    </div>
+
+    <div id="toast" class="hidden fixed bottom-5 right-5 z-[100] px-4 py-3 rounded-lg shadow-lg text-white text-sm font-medium max-w-xs"></div>
+    <div id="save-error" class="hidden mb-4 text-sm px-4 py-3 rounded-xl"
+         style="background-color: color-mix(in srgb, #DC2626 10%, transparent); color: #B91C1C; border: 1px solid color-mix(in srgb, #DC2626 24%, transparent);"></div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+
+        <!-- LEFT — form -->
+        <div class="lg:col-span-2 space-y-5">
+
+            <!-- Identification -->
+            <div class="admin-card p-5 sm:p-6 space-y-4">
+                <h2 class="font-display text-lg font-medium" style="color: var(--app-text);">Identificação</h2>
+                <div>
+                    <label class="admin-label">Nome da igreja</label>
+                    <input id="f-nome-igreja" type="text" value="<?= h($tema['nome_igreja'] ?? '') ?>" class="admin-input">
+                </div>
+                <div class="flex items-center gap-2">
+                    <input id="f-exibir-nome" type="checkbox" class="w-4 h-4 rounded" style="accent-color: var(--app-primary);" <?= !empty($tema['exibir_nome']) ? 'checked' : '' ?>>
+                    <label for="f-exibir-nome" class="text-sm" style="color: var(--app-text);">Exibir nome da igreja no header</label>
+                </div>
+            </div>
+
+            <!-- Color groups -->
+            <?php foreach ($color_groups as $group => $fields):
+                $isSection = str_contains($group, 'Cards de seção');
+                $isLogin   = $group === 'Login';
+                $badge = $isSection ? 'Seções' : ($isLogin ? 'Login' : 'Pública');
+                $badgeColor = $isSection ? '#7A5615' : ($isLogin ? '#1E40AF' : 'var(--app-primary)');
+                $badgeBg    = $isSection ? 'color-mix(in srgb, var(--app-accent) 25%, transparent)' :
+                              ($isLogin  ? 'color-mix(in srgb, #1E40AF 12%, transparent)' :
+                                           'color-mix(in srgb, var(--app-primary) 12%, transparent)');
             ?>
-            <a href="<?= h($file) ?>" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors <?= $active ? 'bg-blue-700 text-white' : 'text-blue-200 hover:bg-blue-800 hover:text-white' ?>">
-                <i data-lucide="<?= h($icon) ?>" class="w-4 h-4 flex-shrink-0"></i><?= h($label) ?>
-            </a>
-            <?php endforeach; ?>
-        </nav>
-        <div class="px-3 py-4 border-t border-blue-800 space-y-0.5">
-            <a href="../index.php" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-blue-300 hover:bg-blue-800 hover:text-white transition-colors"><i data-lucide="arrow-left" class="w-4 h-4"></i> Ir para Home</a>
-            <a href="../logout.php" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-blue-300 hover:bg-red-700 hover:text-white transition-colors"><i data-lucide="log-out" class="w-4 h-4"></i> Sair</a>
-        </div>
-    </aside>
+            <div class="admin-card p-5 sm:p-6">
+                <div class="flex items-center gap-2 mb-4">
+                    <h2 class="font-display text-lg font-medium" style="color: var(--app-text);">
+                        <?= h(explode(' (', $group)[0]) ?>
+                    </h2>
+                    <span class="text-[10px] font-bold tracking-wide px-2 py-0.5 rounded-full uppercase"
+                          style="background-color: <?= $badgeBg ?>; color: <?= $badgeColor ?>;">
+                        <?= h($badge) ?>
+                    </span>
+                </div>
+                <?php if (str_contains($group, '(')): ?>
+                <p class="text-xs mb-4" style="color: var(--app-muted);">
+                    <?= h(trim(explode('(', $group, 2)[1] ?? '', ') ')) ?>
+                </p>
+                <?php endif; ?>
 
-    <!-- ═══ MOBILE TOP BAR ══════════════════════════════════════════════════ -->
-    <div class="md:hidden fixed top-0 left-0 right-0 z-40 flex items-center gap-3 px-4 h-14 bg-blue-900 shadow-md">
-        <button id="drawer-open" class="text-white p-1"><i data-lucide="menu" class="w-6 h-6"></i></button>
-        <span class="text-white font-semibold text-base">Aparência</span>
-    </div>
-    <div id="drawer-overlay" class="md:hidden fixed inset-0 z-50 hidden">
-        <div class="absolute inset-0 bg-black/50" id="drawer-backdrop"></div>
-        <aside class="absolute left-0 top-0 bottom-0 w-64 flex flex-col" style="background-color:#1e3a8a;">
-            <div class="px-6 py-5 border-b border-blue-800 flex items-center justify-between">
-                <div><p class="text-white font-bold text-lg">Painel Admin</p><p class="text-blue-300 text-sm"><?= h($user['nome']) ?></p></div>
-                <button id="drawer-close" class="text-blue-300 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
-            </div>
-            <nav class="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
-                <?php foreach ($nav as [$file, $icon, $label]): $active = $current_page === $file; ?>
-                <a href="<?= h($file) ?>" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors <?= $active ? 'bg-blue-700 text-white' : 'text-blue-200 hover:bg-blue-800 hover:text-white' ?>">
-                    <i data-lucide="<?= h($icon) ?>" class="w-4 h-4 flex-shrink-0"></i><?= h($label) ?>
-                </a>
+                <div class="space-y-3">
+                <?php foreach ($fields as $key => [$label, $desc]):
+                    $val = $tema[$key] ?? '#ffffff';
+                ?>
+                    <div class="flex items-start gap-3" data-color-field="<?= h($key) ?>">
+                        <input id="f-<?= h($key) ?>"
+                               type="color"
+                               value="<?= h($val) ?>"
+                               class="w-10 h-10 rounded-lg border p-0.5 cursor-pointer flex-shrink-0"
+                               style="border-color: var(--app-border);"
+                               oninput="updatePreview()">
+                        <div class="flex-1 min-w-0">
+                            <label for="f-<?= h($key) ?>" class="block text-sm font-semibold cursor-pointer" style="color: var(--app-text);">
+                                <?= h($label) ?>
+                            </label>
+                            <p class="text-[11px] mt-0.5" style="color: var(--app-muted);"><?= h($desc) ?></p>
+                        </div>
+                        <span class="text-[10px] font-mono px-2 py-0.5 rounded flex-shrink-0 hidden sm:inline-block"
+                              style="background-color: var(--app-bg); color: var(--app-muted);"
+                              id="hex-<?= h($key) ?>"><?= h($val) ?></span>
+                    </div>
                 <?php endforeach; ?>
-            </nav>
-            <div class="px-3 py-4 border-t border-blue-800 space-y-0.5">
-                <a href="../index.php" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-blue-300 hover:bg-blue-800 hover:text-white transition-colors"><i data-lucide="arrow-left" class="w-4 h-4"></i> Ir para Home</a>
-                <a href="../logout.php" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-blue-300 hover:bg-red-700 hover:text-white transition-colors"><i data-lucide="log-out" class="w-4 h-4"></i> Sair</a>
-            </div>
-        </aside>
-    </div>
-
-    <!-- ═══ MAIN ═════════════════════════════════════════════════════════════ -->
-    <main class="flex-1 overflow-x-hidden pt-14 md:pt-0">
-        <div class="px-3 sm:px-4 md:px-8 py-4 sm:py-6 max-w-5xl mx-auto">
-
-            <div class="mb-6">
-                <h1 class="text-xl sm:text-2xl font-bold text-slate-800">Aparência</h1>
-                <p class="text-slate-500 text-sm mt-0.5">Personalize as cores, logo e imagens do aplicativo</p>
-            </div>
-
-            <div id="toast" class="hidden fixed bottom-5 right-5 z-[100] px-4 py-3 rounded-lg shadow-lg text-white text-sm font-medium max-w-xs"></div>
-            <div id="save-error" class="hidden mb-4 text-sm text-red-600 bg-red-50 px-4 py-3 rounded-xl border border-red-200"></div>
-
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
-                <!-- Left: form -->
-                <div class="lg:col-span-2 space-y-6">
-
-                    <!-- Igreja name -->
-                    <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-6 space-y-4">
-                        <h2 class="font-semibold text-slate-700 text-sm uppercase tracking-wide">Identificação</h2>
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1">Nome da Igreja</label>
-                            <input id="f-nome-igreja" type="text" value="<?= h($tema['nome_igreja'] ?? '') ?>" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <input id="f-exibir-nome" type="checkbox" class="w-4 h-4 rounded accent-blue-600" <?= !empty($tema['exibir_nome']) ? 'checked' : '' ?>>
-                            <label for="f-exibir-nome" class="text-sm text-slate-600">Exibir nome da igreja no header</label>
-                        </div>
-                    </div>
-
-                    <!-- Colors -->
-                    <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-6">
-                        <h2 class="font-semibold text-slate-700 text-sm uppercase tracking-wide mb-4">Cores</h2>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <?php foreach ($color_fields as $key => $label): ?>
-                            <div class="flex items-center gap-3">
-                                <input id="f-<?= h($key) ?>"
-                                       type="color"
-                                       value="<?= h($tema[$key] ?? '#ffffff') ?>"
-                                       class="w-10 h-10 rounded-lg border border-slate-200 p-0.5 cursor-pointer flex-shrink-0"
-                                       oninput="updatePreview()">
-                                <label for="f-<?= h($key) ?>" class="text-sm text-slate-600 cursor-pointer"><?= h($label) ?></label>
-                            </div>
-                            <?php endforeach; ?>
-                        </div>
-                    </div>
-
-                    <!-- Images -->
-                    <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-6 space-y-6">
-                        <h2 class="font-semibold text-slate-700 text-sm uppercase tracking-wide">Imagens</h2>
-                        <?php foreach ($image_fields as $key => $label): ?>
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-2"><?= h($label) ?></label>
-                            <?php if (!empty($tema[$key])): ?>
-                            <div id="prev-<?= h($key) ?>" class="mb-2 h-24 rounded-xl overflow-hidden bg-slate-100">
-                                <img src="<?= h($tema[$key]) ?>" class="w-full h-full object-cover" alt="<?= h($label) ?>">
-                            </div>
-                            <?php else: ?>
-                            <div id="prev-<?= h($key) ?>" class="mb-2 h-24 rounded-xl overflow-hidden bg-slate-100 hidden">
-                                <img src="" class="w-full h-full object-cover" alt="">
-                            </div>
-                            <?php endif; ?>
-                            <input id="file-<?= h($key) ?>"
-                                   data-field="<?= h($key) ?>"
-                                   type="file" accept="image/*"
-                                   class="text-xs text-slate-500 file:mr-2 file:px-3 file:py-1.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
-                            <input type="hidden" id="f-<?= h($key) ?>" value="<?= h($tema[$key] ?? '') ?>">
-                        </div>
-                        <?php endforeach; ?>
-                    </div>
-
                 </div>
 
-                <!-- Right: live preview -->
-                <div class="lg:col-span-1">
-                    <div class="sticky top-4">
-                        <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5">
-                            <h2 class="font-semibold text-slate-700 text-sm uppercase tracking-wide mb-4">Pré-visualização</h2>
-                            <!-- Mini header preview -->
-                            <div id="prev-header" class="rounded-xl p-3 mb-3 flex items-center gap-2">
-                                <div class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center">
-                                    <i data-lucide="church" class="w-4 h-4 text-white"></i>
-                                </div>
-                                <span id="prev-nome" class="font-bold text-sm"></span>
-                            </div>
-                            <!-- Button preview -->
-                            <div class="mb-3">
-                                <p class="text-xs text-slate-500 mb-1">Botão primário</p>
-                                <button id="prev-btn" class="px-4 py-2 rounded-lg text-sm font-semibold w-full">Entrar</button>
-                            </div>
-                            <!-- Card preview -->
-                            <div id="prev-card" class="rounded-xl p-4 border">
-                                <p id="prev-card-text" class="text-sm font-medium mb-1">Card de exemplo</p>
-                                <p id="prev-card-muted" class="text-xs">Texto secundário aqui</p>
-                            </div>
-                            <div class="mt-3 flex items-center gap-2">
-                                <div id="prev-accent" class="w-6 h-6 rounded-full border border-slate-200"></div>
-                                <span class="text-xs text-slate-500">Cor de destaque</span>
-                            </div>
-                        </div>
+                <?php if ($isSection): ?>
+                <!-- Contrast warning -->
+                <div id="contrast-warning" class="hidden mt-4 p-3 rounded-xl flex items-start gap-3"
+                     style="background-color: color-mix(in srgb, #DC2626 8%, transparent); border: 1px solid color-mix(in srgb, #DC2626 22%, transparent);">
+                    <i data-lucide="alert-triangle" class="w-5 h-5 flex-shrink-0 mt-0.5" style="color: #B91C1C;"></i>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm font-semibold" style="color: #B91C1C;">Contraste baixo</p>
+                        <p class="text-[11px] mt-0.5" style="color: #7F1D1D;">
+                            Razão de contraste: <strong id="contrast-ratio">—</strong> · mínimo recomendado: 4.5.
+                            Os textos dos cards podem ficar ilegíveis.
+                        </p>
                     </div>
                 </div>
+                <div id="contrast-ok" class="hidden mt-4 p-3 rounded-xl flex items-start gap-3"
+                     style="background-color: color-mix(in srgb, #10B981 10%, transparent); border: 1px solid color-mix(in srgb, #10B981 24%, transparent);">
+                    <i data-lucide="check-circle" class="w-5 h-5 flex-shrink-0 mt-0.5" style="color: #047857;"></i>
+                    <p class="text-sm" style="color: #065F46;">Contraste OK: <strong id="contrast-ratio-ok">—</strong></p>
+                </div>
+                <?php endif; ?>
+            </div>
+            <?php endforeach; ?>
 
+            <!-- Images -->
+            <div class="admin-card p-5 sm:p-6 space-y-5">
+                <h2 class="font-display text-lg font-medium" style="color: var(--app-text);">Imagens</h2>
+                <?php foreach ($image_fields as $key => [$label, $desc]): ?>
+                <div>
+                    <label class="admin-label"><?= h($label) ?></label>
+                    <p class="text-[11px] mb-2" style="color: var(--app-muted);"><?= h($desc) ?></p>
+                    <div id="prev-<?= h($key) ?>" class="<?= empty($tema[$key]) ? 'hidden' : '' ?> mb-2 h-24 rounded-xl overflow-hidden" style="background-color: var(--app-bg);">
+                        <img src="<?= h($tema[$key] ?? '') ?>" class="w-full h-full object-cover" alt="<?= h($label) ?>">
+                    </div>
+                    <input id="file-<?= h($key) ?>" data-field="<?= h($key) ?>" type="file" accept="image/*"
+                           class="text-xs file:mr-2 file:px-3 file:py-1.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold"
+                           style="color: var(--app-muted);">
+                    <input type="hidden" id="f-<?= h($key) ?>" value="<?= h($tema[$key] ?? '') ?>">
+                </div>
+                <?php endforeach; ?>
             </div>
 
             <!-- Save -->
-            <div class="flex justify-end mt-6">
-                <button id="save-btn" onclick="saveTema()" class="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 transition-colors shadow-sm">
-                    <i data-lucide="save" class="w-4 h-4"></i> Salvar Aparência
+            <div class="flex justify-end">
+                <button id="save-btn" onclick="saveTema()" class="btn-primary">
+                    <i data-lucide="save" class="w-4 h-4"></i> Salvar aparência
                 </button>
             </div>
 
         </div>
-    </main>
+
+        <!-- RIGHT — live preview -->
+        <div class="lg:col-span-1">
+            <div class="sticky top-4 space-y-3">
+                <div class="admin-card p-5">
+                    <h2 class="font-display text-lg font-medium mb-4" style="color: var(--app-text);">Pré-visualização</h2>
+
+                    <!-- Mini header -->
+                    <div class="text-[10px] uppercase tracking-wider font-semibold mb-1" style="color: var(--app-muted);">Header público</div>
+                    <div id="prev-header" class="rounded-xl p-3 mb-4 flex items-center gap-2">
+                        <div class="w-8 h-8 rounded-lg bg-white/95 flex items-center justify-center">
+                            <i data-lucide="church" class="w-4 h-4" style="color: var(--app-primary);"></i>
+                        </div>
+                        <span id="prev-nome" class="font-display text-sm italic"></span>
+                        <span id="prev-btn-mini" class="ml-auto text-[10px] font-semibold px-2.5 py-1 rounded-full">Entrar</span>
+                    </div>
+
+                    <!-- Section card mini -->
+                    <div class="text-[10px] uppercase tracking-wider font-semibold mb-1" style="color: var(--app-muted);">Card de seção</div>
+                    <div id="prev-section" class="rounded-xl p-3 mb-4 flex flex-col items-center justify-center text-center aspect-[2/1]">
+                        <i data-lucide="calendar" class="w-6 h-6 mb-1"></i>
+                        <span class="font-display text-sm">Eventos</span>
+                    </div>
+
+                    <!-- Card normal -->
+                    <div class="text-[10px] uppercase tracking-wider font-semibold mb-1" style="color: var(--app-muted);">Card normal</div>
+                    <div id="prev-card" class="rounded-xl p-3 mb-4 border">
+                        <p id="prev-card-text" class="font-display text-base mb-1">Card de exemplo</p>
+                        <p id="prev-card-muted" class="text-xs">Texto secundário aqui.</p>
+                    </div>
+
+                    <!-- Primary button -->
+                    <div class="text-[10px] uppercase tracking-wider font-semibold mb-1" style="color: var(--app-muted);">Botão primário</div>
+                    <button id="prev-btn" class="w-full px-4 py-2 rounded-xl text-sm font-semibold mb-2">Salvar</button>
+
+                    <!-- Accent -->
+                    <div class="flex items-center gap-2 mt-3">
+                        <div id="prev-accent" class="w-6 h-6 rounded-full" style="border: 1px solid var(--app-border);"></div>
+                        <span class="text-xs" style="color: var(--app-muted);">Cor de destaque</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
 </div>
 
-<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
 <script>
-    lucide.createIcons();
     const CSRF = '<?= h($csrf) ?>';
-
-    document.getElementById('drawer-open')?.addEventListener('click', () => document.getElementById('drawer-overlay').classList.remove('hidden'));
-    document.getElementById('drawer-close')?.addEventListener('click', () => document.getElementById('drawer-overlay').classList.add('hidden'));
-    document.getElementById('drawer-backdrop')?.addEventListener('click', () => document.getElementById('drawer-overlay').classList.add('hidden'));
+    const get  = id => document.getElementById(id)?.value || '';
 
     function showToast(msg, type='success') {
         const t = document.getElementById('toast');
@@ -236,8 +228,35 @@ $image_fields = [
         setTimeout(() => t.classList.add('hidden'), 3000);
     }
 
+    // ── WCAG contrast ratio ──────────────────────────────────────
+    function hexToRgb(hex) {
+        const m = hex.replace('#','').match(/^([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);
+        if (!m) return null;
+        return [parseInt(m[1],16), parseInt(m[2],16), parseInt(m[3],16)];
+    }
+    function luminance(rgb) {
+        const [r,g,b] = rgb.map(v => {
+            v /= 255;
+            return v <= 0.03928 ? v/12.92 : Math.pow((v+0.055)/1.055, 2.4);
+        });
+        return 0.2126*r + 0.7152*g + 0.0722*b;
+    }
+    function contrastRatio(hex1, hex2) {
+        const r1 = hexToRgb(hex1), r2 = hexToRgb(hex2);
+        if (!r1 || !r2) return null;
+        const l1 = luminance(r1), l2 = luminance(r2);
+        const lighter = Math.max(l1,l2), darker = Math.min(l1,l2);
+        return (lighter + 0.05) / (darker + 0.05);
+    }
+
     function updatePreview() {
-        const get = id => document.getElementById(id)?.value || '';
+        // Update hex chips
+        document.querySelectorAll('[data-color-field]').forEach(el => {
+            const key = el.dataset.colorField;
+            const val = get(`f-${key}`);
+            const chip = document.getElementById(`hex-${key}`);
+            if (chip) chip.textContent = val.toUpperCase();
+        });
 
         // Header
         const hdr = document.getElementById('prev-header');
@@ -245,21 +264,48 @@ $image_fields = [
         const nomeEl = document.getElementById('prev-nome');
         nomeEl.textContent = document.getElementById('f-nome-igreja').value || 'Nome da Igreja';
         nomeEl.style.color = get('f-header_text');
+        const btnMini = document.getElementById('prev-btn-mini');
+        btnMini.style.backgroundColor = get('f-accent');
+        btnMini.style.color = '#1A1A1A';
 
-        // Button
-        const btn = document.getElementById('prev-btn');
-        btn.style.backgroundColor = get('f-primary_color');
-        btn.style.color = get('f-primary_text');
+        // Section card (with contrast check)
+        const sectionBg = get('f-section_bg_color') || get('f-primary_color');
+        const sectionFg = get('f-section_text_color') || '#fff';
+        const sec = document.getElementById('prev-section');
+        sec.style.backgroundColor = sectionBg;
+        sec.style.color = sectionFg;
 
-        // Card
+        // Card normal
         const card = document.getElementById('prev-card');
         card.style.backgroundColor = get('f-card');
         card.style.borderColor = get('f-border_color');
         document.getElementById('prev-card-text').style.color = get('f-text_color');
         document.getElementById('prev-card-muted').style.color = get('f-text_muted');
 
-        // Accent
+        // Primary button
+        const btn = document.getElementById('prev-btn');
+        btn.style.backgroundColor = get('f-primary_color');
+        btn.style.color = get('f-primary_text');
+
+        // Accent dot
         document.getElementById('prev-accent').style.backgroundColor = get('f-accent');
+
+        // Contrast validation for section colors
+        const ratio = contrastRatio(sectionBg, sectionFg);
+        const warn = document.getElementById('contrast-warning');
+        const ok   = document.getElementById('contrast-ok');
+        if (warn && ok) {
+            if (ratio == null) {
+                warn.classList.add('hidden'); ok.classList.add('hidden');
+            } else if (ratio < 4.5) {
+                document.getElementById('contrast-ratio').textContent = ratio.toFixed(2);
+                warn.classList.remove('hidden'); ok.classList.add('hidden');
+            } else {
+                document.getElementById('contrast-ratio-ok').textContent = ratio.toFixed(2);
+                ok.classList.remove('hidden'); warn.classList.add('hidden');
+            }
+        }
+        if (window.lucide) lucide.createIcons();
     }
 
     // Image file inputs
@@ -281,12 +327,11 @@ $image_fields = [
         });
     });
 
-    // Nome field updates preview
     document.getElementById('f-nome-igreja').addEventListener('input', updatePreview);
     document.querySelectorAll('input[type="color"]').forEach(el => el.addEventListener('input', updatePreview));
 
-    // Init preview
-    updatePreview();
+    // Init
+    setTimeout(updatePreview, 50);
 
     async function saveTema() {
         const btn = document.getElementById('save-btn');
@@ -294,7 +339,18 @@ $image_fields = [
         const errEl = document.getElementById('save-error');
         errEl.classList.add('hidden');
 
-        const get = id => document.getElementById(id)?.value || '';
+        // Pre-flight contrast check on section colors
+        const sectionBg = get('f-section_bg_color');
+        const sectionFg = get('f-section_text_color');
+        if (sectionBg && sectionFg) {
+            const r = contrastRatio(sectionBg, sectionFg);
+            if (r && r < 3) {
+                if (!confirm(`Atenção: o contraste dos cards de seção é muito baixo (${r.toFixed(2)}). O texto pode ficar invisível. Deseja salvar mesmo assim?`)) {
+                    btn.disabled = false;
+                    return;
+                }
+            }
+        }
 
         const payload = {
             bg:                  get('f-bg'),
@@ -331,5 +387,5 @@ $image_fields = [
         } finally { btn.disabled = false; }
     }
 </script>
-</body>
-</html>
+
+<?php include __DIR__ . '/_admin_close.php'; ?>

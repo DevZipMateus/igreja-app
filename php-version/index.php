@@ -10,7 +10,7 @@ $banners     = db_query('SELECT * FROM banners WHERE ativo = 1 ORDER BY ordem AS
 
 $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
 ?>
-<!-- ibc-v3 -->
+<!-- ibc-v4-refinado -->
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -18,26 +18,47 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= h($nome_exibido) ?></title>
     <?= favicon_tag($tema) ?>
+
+    <!-- Tipografia editorial: serif para títulos, sans humanista para corpo -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        :root { <?= tema_css_vars($tema) ?> }
-        .section-card-overlay { background: linear-gradient(to top, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0.15) 60%, transparent 100%); }
-        .carousel-slide { transition: opacity 0.7s ease-in-out; }
+        :root {
+            <?= tema_css_vars($tema) ?>
+            --font-display: 'Spectral', 'Georgia', serif;
+            --font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
+        }
+        body { font-family: var(--font-body); -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+        .font-display { font-family: var(--font-display); font-style: italic; letter-spacing: -0.01em; }
 
-        /* ── Carousel responsive heights ── */
+        .section-card-overlay { background: linear-gradient(to top, rgba(0,0,0,0.78) 0%, rgba(0,0,0,0.25) 55%, transparent 100%); }
+        .carousel-slide { transition: opacity .7s ease-in-out; }
+
+        /* Carousel responsive heights */
         .carousel-wrap {
             position: relative; width: 100%; overflow: hidden;
-            border-radius: 1rem; background: var(--app-bg);
+            border-radius: 1.25rem; background: var(--app-bg);
             aspect-ratio: 4/3;
+            box-shadow: 0 1px 2px rgba(15,26,20,.04), 0 12px 32px rgba(15,26,20,.08);
         }
         @media (min-width: 480px)  { .carousel-wrap { aspect-ratio: 16/9; } }
-        @media (min-width: 768px)  { .carousel-wrap { aspect-ratio: 16/9; max-height: 400px; } }
-        @media (min-width: 1024px) { .carousel-wrap { aspect-ratio: 16/9; max-height: 480px; } }
-        @media (min-width: 1280px) { .carousel-wrap { aspect-ratio: 16/9; max-height: 520px; } }
-        @media (min-width: 1536px) { .carousel-wrap { aspect-ratio: 16/9; max-height: 560px; } }
-        @media (min-width: 1920px) { .carousel-wrap { max-height: 600px; } }
+        @media (min-width: 768px)  { .carousel-wrap { aspect-ratio: 16/9; max-height: 420px; } }
+        @media (min-width: 1024px) { .carousel-wrap { aspect-ratio: 16/9; max-height: 500px; } }
+        @media (min-width: 1280px) { .carousel-wrap { aspect-ratio: 16/9; max-height: 540px; } }
+        @media (min-width: 1536px) { .carousel-wrap { max-height: 580px; } }
 
-        /* ── Lightbox responsive ── */
+        /* Accent rule */
+        .accent-rule { display:block; width:32px; height:2px; background: var(--app-accent); margin-top: 8px; }
+
+        /* Card hover */
+        .card-section { transition: transform .25s ease, box-shadow .25s ease; }
+        .card-section:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(15,26,20,.10); }
+        .card-section:active { transform: scale(.97); }
+
+        /* Lightbox responsive */
         #lightbox { align-items: flex-start; overflow-y: auto; padding-top: 56px; }
         @media (min-width: 640px) { #lightbox { align-items: center; padding-top: 1rem; } }
         #lightbox-img { width: 100%; max-height: 52vw; object-fit: contain; border-radius: 0.75rem; }
@@ -46,28 +67,33 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
         @media (min-width: 1024px) { #lightbox-img { max-height: 70vh; } }
     </style>
 </head>
-<body class="min-h-screen flex flex-col" style="background-color: var(--app-bg);">
+<body class="min-h-screen flex flex-col" style="background-color: var(--app-bg); color: var(--app-text);">
 
 <!-- ═══ HEADER ════════════════════════════════════════════════════════════ -->
-<header class="sticky top-0 z-40 border-b shadow-sm" style="background-color: var(--app-header); border-color: var(--app-border);">
-    <div class="px-4">
-        <div class="flex items-center justify-between h-16">
+<header class="sticky top-0 z-40 border-b" style="background-color: var(--app-header); border-color: color-mix(in srgb, var(--app-header) 80%, black);">
+    <div class="max-w-screen-2xl mx-auto px-4 sm:px-6">
+        <div class="flex items-center justify-between h-16 sm:h-[68px]">
             <!-- Logo + nome -->
-            <a href="index.php" class="flex items-center gap-2.5 min-w-0">
+            <a href="index.php" class="flex items-center gap-3 min-w-0">
                 <?php if (!empty($tema['logo_url'])): ?>
-                    <div class="w-11 h-11 flex-shrink-0 rounded-xl overflow-hidden bg-white">
+                    <div class="w-11 h-11 flex-shrink-0 rounded-xl overflow-hidden bg-white shadow-sm">
                         <img src="<?= h($tema['logo_url']) ?>" alt="<?= h($nome_exibido) ?>" class="w-full h-full object-contain p-0.5">
                     </div>
                 <?php else: ?>
-                    <div class="w-10 h-10 flex-shrink-0 rounded-full flex items-center justify-center" style="background-color: var(--app-bg);">
+                    <div class="w-11 h-11 flex-shrink-0 rounded-xl flex items-center justify-center bg-white/95 shadow-sm">
                         <i data-lucide="church" class="w-5 h-5" style="color: var(--app-primary);"></i>
                     </div>
                 <?php endif; ?>
 
                 <?php if (!empty($tema['exibir_nome']) && $nome_exibido): ?>
-                    <span class="font-bold text-base truncate" style="color: var(--app-header-text);">
-                        <?= h($nome_exibido) ?>
-                    </span>
+                    <div class="leading-none min-w-0">
+                        <div class="font-display text-lg sm:text-xl font-medium truncate" style="color: var(--app-header-text);">
+                            <?= h($nome_exibido) ?>
+                        </div>
+                        <div class="hidden sm:block text-[10px] tracking-[0.2em] uppercase mt-1.5 opacity-70" style="color: var(--app-header-text);">
+                            Igreja · Família
+                        </div>
+                    </div>
                 <?php endif; ?>
             </a>
 
@@ -76,14 +102,15 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
                 <div class="relative" id="user-menu-wrapper">
                     <button
                         id="user-menu-btn"
-                        class="flex items-center gap-2 bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 px-2 py-1.5 rounded-full text-sm font-medium transition-all"
+                        class="flex items-center gap-2 bg-white/15 hover:bg-white/25 active:scale-95 px-2 py-1.5 rounded-full text-sm font-medium transition-all"
+                        style="color: var(--app-header-text);"
                         aria-haspopup="true"
                         aria-expanded="false"
                     >
                         <?php if (!empty($user['foto_url'])): ?>
-                            <img src="<?= h($user['foto_url']) ?>" alt="<?= h($user['nome']) ?>" class="w-8 h-8 rounded-full object-cover ring-2 ring-white">
+                            <img src="<?= h($user['foto_url']) ?>" alt="<?= h($user['nome']) ?>" class="w-8 h-8 rounded-full object-cover ring-2 ring-white/40">
                         <?php else: ?>
-                            <div class="w-8 h-8 rounded-full overflow-hidden flex items-center justify-center bg-blue-700 text-white text-xs font-bold ring-2 ring-white">
+                            <div class="w-8 h-8 rounded-full overflow-hidden flex items-center justify-center text-xs font-bold ring-2 ring-white/40" style="background-color: var(--app-accent); color: #1a1a1a;">
                                 <?= h(mb_strtoupper(mb_substr($user['nome'], 0, 1))) ?>
                             </div>
                         <?php endif; ?>
@@ -91,28 +118,28 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
                     </button>
 
                     <!-- Dropdown -->
-                    <div id="user-dropdown" class="hidden absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-lg border border-slate-100 z-50 overflow-hidden" role="menu">
-                        <div class="px-4 py-3 border-b border-slate-100">
-                            <p class="text-[11px] text-slate-400 leading-tight">Logado como</p>
-                            <p class="text-sm font-semibold text-slate-700 truncate"><?= h($user['nome']) ?></p>
+                    <div id="user-dropdown" class="hidden absolute right-0 mt-2 w-60 rounded-2xl shadow-xl z-50 overflow-hidden border" style="background-color: var(--app-card); border-color: var(--app-border);" role="menu">
+                        <div class="px-4 py-3 border-b" style="border-color: var(--app-border);">
+                            <p class="text-[10px] uppercase tracking-wider leading-tight" style="color: var(--app-muted);">Logado como</p>
+                            <p class="font-display text-base font-medium truncate mt-0.5" style="color: var(--app-text);"><?= h($user['nome']) ?></p>
                         </div>
                         <?php if ($user['role'] === 'admin_master'): ?>
-                        <a href="painel/index.php" class="flex items-center gap-2 px-4 py-3 text-sm text-slate-700 hover:bg-slate-50" role="menuitem">
-                            <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Painel Admin
+                        <a href="painel/index.php" class="flex items-center gap-3 px-4 py-3 text-sm hover:opacity-80" style="color: var(--app-text);" role="menuitem">
+                            <i data-lucide="layout-dashboard" class="w-4 h-4" style="color: var(--app-muted);"></i> Painel Admin
                         </a>
                         <?php endif; ?>
                         <?php if (in_array($user['role'], ['lider', 'admin_master'])): ?>
-                        <a href="lider/index.php" class="flex items-center gap-2 px-4 py-3 text-sm text-slate-700 hover:bg-slate-50" role="menuitem">
-                            <i data-lucide="users" class="w-4 h-4"></i> Área Líder
+                        <a href="lider/index.php" class="flex items-center gap-3 px-4 py-3 text-sm hover:opacity-80" style="color: var(--app-text);" role="menuitem">
+                            <i data-lucide="users" class="w-4 h-4" style="color: var(--app-muted);"></i> Área Líder
                         </a>
                         <?php endif; ?>
-                        <a href="minha-foto.php" class="flex items-center gap-2 px-4 py-3 text-sm text-slate-700 hover:bg-slate-50" role="menuitem">
-                            <i data-lucide="camera" class="w-4 h-4"></i> Minha Foto
+                        <a href="minha-foto.php" class="flex items-center gap-3 px-4 py-3 text-sm hover:opacity-80" style="color: var(--app-text);" role="menuitem">
+                            <i data-lucide="camera" class="w-4 h-4" style="color: var(--app-muted);"></i> Minha Foto
                         </a>
-                        <a href="trocar-senha.php" class="flex items-center gap-2 px-4 py-3 text-sm text-slate-700 hover:bg-slate-50" role="menuitem">
-                            <i data-lucide="key-round" class="w-4 h-4"></i> Minha Conta
+                        <a href="trocar-senha.php" class="flex items-center gap-3 px-4 py-3 text-sm hover:opacity-80" style="color: var(--app-text);" role="menuitem">
+                            <i data-lucide="key-round" class="w-4 h-4" style="color: var(--app-muted);"></i> Minha Conta
                         </a>
-                        <a href="logout.php" class="flex items-center gap-2 px-4 py-3 text-sm text-red-600 hover:bg-red-50 border-t border-slate-100" role="menuitem">
+                        <a href="logout.php" class="flex items-center gap-3 px-4 py-3 text-sm text-red-600 hover:bg-red-50 border-t" style="border-color: var(--app-border);" role="menuitem">
                             <i data-lucide="log-out" class="w-4 h-4"></i> Sair
                         </a>
                     </div>
@@ -120,8 +147,8 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
             <?php else: ?>
                 <a
                     href="login.php"
-                    class="inline-flex items-center gap-1.5 text-white text-sm font-semibold px-4 py-2 rounded-full transition-all active:scale-95"
-                    style="background-color: var(--app-primary);"
+                    class="inline-flex items-center gap-1.5 text-sm font-semibold px-4 sm:px-5 py-2 sm:py-2.5 rounded-full transition-all active:scale-95"
+                    style="background-color: var(--app-accent); color: #1A1A1A;"
                 >
                     <i data-lucide="log-in" class="w-4 h-4"></i>
                     Entrar
@@ -133,9 +160,9 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
 
 <!-- ═══ BANNER CAROUSEL ══════════════════════════════════════════════════ -->
 <?php if (!empty($banners)): ?>
-<section class="px-4 pt-4" id="carousel-section">
+<section class="px-4 sm:px-6 pt-4 sm:pt-6" id="carousel-section">
     <div class="max-w-screen-2xl mx-auto">
-    <div class="carousel-wrap shadow-sm">
+    <div class="carousel-wrap">
         <?php foreach ($banners as $i => $banner): ?>
         <div
             class="carousel-slide absolute inset-0 <?= $i === 0 ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none' ?>"
@@ -155,22 +182,22 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
 
         <?php if (count($banners) > 1): ?>
         <!-- Arrows -->
-        <button onclick="carouselPrev()" aria-label="Banner anterior"
-            class="hidden sm:block absolute left-3 top-1/2 -translate-y-1/2 z-20 p-2 rounded-full bg-black/40 hover:bg-black/60 text-white transition-colors backdrop-blur-sm">
+        <button onclick="event.stopPropagation(); carouselPrev();" aria-label="Banner anterior"
+            class="hidden sm:flex absolute left-3 top-1/2 -translate-y-1/2 z-20 w-10 h-10 items-center justify-center rounded-full bg-black/35 hover:bg-black/55 text-white transition-colors backdrop-blur-sm">
             <i data-lucide="chevron-left" class="w-5 h-5"></i>
         </button>
-        <button onclick="carouselNext()" aria-label="Próximo banner"
-            class="hidden sm:block absolute right-3 top-1/2 -translate-y-1/2 z-20 p-2 rounded-full bg-black/40 hover:bg-black/60 text-white transition-colors backdrop-blur-sm">
+        <button onclick="event.stopPropagation(); carouselNext();" aria-label="Próximo banner"
+            class="hidden sm:flex absolute right-3 top-1/2 -translate-y-1/2 z-20 w-10 h-10 items-center justify-center rounded-full bg-black/35 hover:bg-black/55 text-white transition-colors backdrop-blur-sm">
             <i data-lucide="chevron-right" class="w-5 h-5"></i>
         </button>
 
         <!-- Dots -->
-        <div class="absolute bottom-2 left-1/2 -translate-x-1/2 z-20 flex gap-1.5" id="carousel-dots">
+        <div class="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex gap-1.5" id="carousel-dots">
             <?php foreach ($banners as $i => $_): ?>
             <button
-                onclick="carouselGoTo(<?= $i ?>)"
+                onclick="event.stopPropagation(); carouselGoTo(<?= $i ?>);"
                 aria-label="Banner <?= $i + 1 ?>"
-                class="h-1.5 rounded-full transition-all <?= $i === 0 ? 'w-6 bg-white' : 'w-1.5 bg-white/60' ?>"
+                class="h-1.5 rounded-full transition-all <?= $i === 0 ? 'w-7 bg-white' : 'w-1.5 bg-white/60' ?>"
                 data-dot="<?= $i ?>"
             ></button>
             <?php endforeach; ?>
@@ -182,21 +209,19 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
 
 <!-- Lightbox -->
 <div id="lightbox" class="fixed inset-0 z-50 hidden bg-black/92 backdrop-blur-sm flex justify-center p-3 sm:p-6" onclick="closeLightbox()">
-    <!-- Botão fechar fixo -->
     <button onclick="closeLightbox()" aria-label="Fechar"
         class="fixed top-3 right-3 z-10 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white/20 hover:bg-white/35 text-white flex items-center justify-center transition-colors">
         <i data-lucide="x" class="w-5 h-5 sm:w-6 sm:h-6"></i>
     </button>
-    <!-- Conteúdo -->
     <div class="relative w-full max-w-4xl flex flex-col items-center pb-8 sm:pb-4 sm:justify-center sm:my-auto">
         <img id="lightbox-img" src="" alt="">
         <div class="text-center mt-3 sm:mt-5 px-4 py-3 sm:px-6 sm:py-4 rounded-2xl bg-black/65 backdrop-blur-sm max-w-2xl w-full mx-2"
              onclick="event.stopPropagation()">
-            <h3 id="lightbox-title" class="text-white text-base sm:text-xl lg:text-2xl font-bold leading-snug"></h3>
+            <h3 id="lightbox-title" class="font-display text-white text-xl sm:text-2xl lg:text-3xl font-medium leading-snug"></h3>
             <p id="lightbox-desc" class="text-white/85 text-xs sm:text-sm mt-1.5 leading-relaxed"></p>
             <a id="lightbox-inscricao" href="#" target="_blank" rel="noopener noreferrer"
                class="hidden mt-4 inline-flex items-center gap-2 px-5 py-2.5 sm:px-7 sm:py-3 rounded-full font-semibold text-sm sm:text-base transition-opacity hover:opacity-90 active:scale-95"
-               style="background-color: var(--app-primary); color: var(--app-primary-text);">
+               style="background-color: var(--app-accent); color: #1A1A1A;">
                 <i data-lucide="clipboard-list" class="w-4 h-4"></i>
                 Inscrever-se
             </a>
@@ -205,22 +230,33 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
 </div>
 
 <?php else: ?>
-<!-- Placeholder when no banners -->
-<section class="px-4 pt-4">
-    <div class="rounded-2xl text-white p-6 text-center" style="background: linear-gradient(135deg, var(--app-primary), color-mix(in srgb, var(--app-primary) 70%, black));">
-        <i data-lucide="calendar" class="w-10 h-10 mx-auto mb-2 opacity-80" style="color: var(--app-accent);"></i>
-        <p class="font-semibold">Nenhum evento em destaque</p>
-        <p class="text-white/70 text-xs mt-1">Em breve novidades aparecerão por aqui.</p>
+<section class="px-4 sm:px-6 pt-4 sm:pt-6">
+    <div class="max-w-screen-2xl mx-auto rounded-2xl p-8 text-center" style="background: linear-gradient(135deg, var(--app-primary), color-mix(in srgb, var(--app-primary) 65%, black)); color: var(--app-primary-text);">
+        <i data-lucide="calendar" class="w-12 h-12 mx-auto mb-3 opacity-80" style="color: var(--app-accent);"></i>
+        <p class="font-display text-xl font-medium">Nenhum evento em destaque</p>
+        <p class="opacity-75 text-sm mt-1">Em breve, novidades por aqui.</p>
     </div>
 </section>
 <?php endif; ?>
 
+<!-- ═══ SECTION TITLE ═════════════════════════════════════════════════════ -->
+<section class="px-4 sm:px-6 pt-6 sm:pt-10">
+    <div class="max-w-screen-2xl mx-auto">
+        <div class="text-[10px] sm:text-[11px] tracking-[0.25em] uppercase font-semibold" style="color: var(--app-muted);">
+            Conheça
+        </div>
+        <h2 class="font-display text-[26px] sm:text-3xl lg:text-4xl font-medium mt-1" style="color: var(--app-text);">
+            Nossa casa
+        </h2>
+        <span class="accent-rule"></span>
+    </div>
+</section>
+
 <!-- ═══ GRID DE MINISTÉRIOS ══════════════════════════════════════════════ -->
-<main class="flex-1 px-4 py-5">
+<main class="flex-1 px-4 sm:px-6 pt-4 pb-10 sm:pb-16">
     <div class="max-w-screen-2xl mx-auto">
     <div class="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
 
-        <!-- EVENTOS (fixo) -->
         <?php
         $hasSectionBg = !empty($tema['section_bg_color']) && $tema['section_bg_color'] !== 'none' && $tema['section_bg_color'] !== 'transparent';
         $sectionStyle = $hasSectionBg
@@ -228,41 +264,43 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
             : '';
         $sectionTextColor = $tema['section_text_color'] ?? '#FFFFFF';
         ?>
+
+        <!-- EVENTOS (fixo) -->
         <a href="eventos.php"
-           class="group block rounded-2xl overflow-hidden shadow-sm border active:scale-[0.97] transition-transform"
-           style="background-color: var(--app-card); border-color: var(--app-border);">
-            <div class="relative aspect-square overflow-hidden flex flex-col items-center justify-end p-3 text-white <?= $hasSectionBg ? '' : 'bg-gradient-to-br from-amber-500 via-orange-500 to-rose-600' ?>"
-                 style="<?= $sectionStyle ?>; color: <?= h($sectionTextColor) ?>;">
-                <p class="font-bold text-base sm:text-lg leading-tight text-center drop-shadow">Eventos</p>
+           class="card-section group block rounded-2xl overflow-hidden border"
+           style="background-color: var(--app-card); border-color: var(--app-border); box-shadow: 0 1px 2px rgba(15,26,20,.04);">
+            <div class="relative aspect-square overflow-hidden flex flex-col items-center justify-end p-4"
+                 style="<?= $hasSectionBg ? $sectionStyle : 'background: linear-gradient(160deg, var(--app-accent), color-mix(in srgb, var(--app-accent) 65%, black));' ?> color: <?= $hasSectionBg ? h($sectionTextColor) : '#1A1A1A' ?>;">
+                <p class="font-display text-lg sm:text-xl font-medium leading-tight text-center">Eventos</p>
             </div>
         </a>
 
         <!-- SOBRE (fixo) -->
         <a href="sobre.php"
-           class="group block rounded-2xl overflow-hidden shadow-sm border active:scale-[0.97] transition-transform"
-           style="background-color: var(--app-card); border-color: var(--app-border);">
-            <div class="relative aspect-square overflow-hidden flex flex-col items-center justify-end p-3 text-white <?= $hasSectionBg ? '' : 'bg-gradient-to-br from-emerald-600 via-teal-700 to-cyan-800' ?>"
-                 style="<?= $sectionStyle ?>; color: <?= h($sectionTextColor) ?>;">
-                <p class="font-bold text-base sm:text-lg leading-tight text-center drop-shadow">Sobre</p>
+           class="card-section group block rounded-2xl overflow-hidden border"
+           style="background-color: var(--app-card); border-color: var(--app-border); box-shadow: 0 1px 2px rgba(15,26,20,.04);">
+            <div class="relative aspect-square overflow-hidden flex flex-col items-center justify-end p-4"
+                 style="<?= $hasSectionBg ? $sectionStyle : 'background: linear-gradient(160deg, var(--app-primary), color-mix(in srgb, var(--app-primary) 65%, black));' ?> color: <?= h($sectionTextColor) ?>;">
+                <p class="font-display text-lg sm:text-xl font-medium leading-tight text-center">Sobre</p>
             </div>
         </a>
 
         <!-- MINISTÉRIOS dinâmicos -->
         <?php foreach ($ministerios as $min): ?>
         <a href="ministerio.php?slug=<?= urlencode($min['slug']) ?>"
-           class="group block rounded-2xl overflow-hidden shadow-sm border active:scale-[0.97] transition-transform"
-           style="background-color: var(--app-card); border-color: var(--app-border);">
-            <div class="relative aspect-square overflow-hidden flex flex-col items-end justify-end p-3">
+           class="card-section group block rounded-2xl overflow-hidden border"
+           style="background-color: var(--app-card); border-color: var(--app-border); box-shadow: 0 1px 2px rgba(15,26,20,.04);">
+            <div class="relative aspect-square overflow-hidden flex flex-col items-end justify-end p-4">
                 <?php if (!empty($min['imagem_capa'])): ?>
                     <img src="<?= h($min['imagem_capa']) ?>" alt="<?= h($min['nome']) ?>"
                          class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
                     <div class="absolute inset-0 section-card-overlay"></div>
                 <?php else: ?>
-                    <div class="absolute inset-0 <?= $hasSectionBg ? '' : 'bg-gradient-to-br from-slate-600 to-slate-800' ?>"
-                         style="<?= $hasSectionBg ? 'background-color:' . h($tema['section_bg_color']) . ';' : '' ?>"></div>
+                    <div class="absolute inset-0"
+                         style="<?= $hasSectionBg ? 'background-color:' . h($tema['section_bg_color']) . ';' : 'background: linear-gradient(160deg, #1a1a1a, #3a3a3a);' ?>"></div>
                 <?php endif; ?>
                 <div class="relative z-10 w-full text-left" style="color: <?= h($sectionTextColor) ?>;">
-                    <p class="font-bold text-base sm:text-lg leading-tight drop-shadow"><?= h($min['nome']) ?></p>
+                    <p class="font-display text-lg sm:text-xl font-medium leading-tight drop-shadow"><?= h($min['nome']) ?></p>
                 </div>
             </div>
         </a>
@@ -270,28 +308,48 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
 
         <!-- PGMs (fixo, sempre por último) -->
         <a href="pgms.php"
-           class="group block rounded-2xl overflow-hidden shadow-sm border active:scale-[0.97] transition-transform"
-           style="background-color: var(--app-card); border-color: var(--app-border);">
-            <div class="relative aspect-square overflow-hidden flex flex-col items-center justify-end p-3 text-white <?= $hasSectionBg ? '' : 'bg-gradient-to-br from-blue-800 via-blue-900 to-indigo-900' ?>"
-                 style="<?= $sectionStyle ?>; color: <?= h($sectionTextColor) ?>;">
-                <p class="font-bold text-base sm:text-lg leading-tight text-center drop-shadow">PGMs</p>
-                <span class="absolute top-2 right-2 inline-flex items-center px-2 py-0.5 rounded-full bg-yellow-400/90 text-[10px] font-bold text-slate-900">
-                    Membros
+           class="card-section group block rounded-2xl overflow-hidden border relative"
+           style="background-color: var(--app-card); border-color: var(--app-border); box-shadow: 0 1px 2px rgba(15,26,20,.04);">
+            <div class="relative aspect-square overflow-hidden flex flex-col items-center justify-end p-4"
+                 style="<?= $hasSectionBg ? $sectionStyle : 'background: linear-gradient(160deg, color-mix(in srgb, var(--app-primary) 80%, black), color-mix(in srgb, var(--app-primary) 50%, black));' ?> color: <?= h($sectionTextColor) ?>;">
+                <p class="font-display text-lg sm:text-xl font-medium leading-tight text-center">PGMs</p>
+                <span class="absolute top-2.5 right-2.5 inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-bold tracking-wide"
+                      style="background-color: var(--app-accent); color: #1A1A1A;">
+                    MEMBROS
                 </span>
             </div>
         </a>
 
         <!-- Placeholder se sem ministérios -->
         <?php if (empty($ministerios)): ?>
-        <div class="col-span-2 sm:col-span-3 lg:col-span-4 xl:col-span-5 2xl:col-span-6 text-center py-8 text-slate-400">
+        <div class="col-span-2 sm:col-span-3 lg:col-span-4 xl:col-span-5 2xl:col-span-6 text-center py-10" style="color: var(--app-muted);">
             <i data-lucide="church" class="w-12 h-12 mx-auto mb-2 opacity-30"></i>
             <p class="text-sm">Os ministérios aparecerão aqui</p>
         </div>
         <?php endif; ?>
 
     </div>
-    </div><!-- /max-w-screen-2xl -->
+    </div>
 </main>
+
+<!-- ═══ FOOTER ═══════════════════════════════════════════════════════════ -->
+<footer class="border-t mt-auto" style="background-color: color-mix(in srgb, var(--app-bg) 60%, var(--app-card) 40%); border-color: var(--app-border); color: var(--app-muted);">
+    <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 py-6 sm:py-8 text-center">
+        <?php if (!empty($tema['logo_url'])): ?>
+            <img src="<?= h($tema['logo_url']) ?>" alt="<?= h($nome_exibido) ?>" class="w-10 h-10 mx-auto rounded-lg object-contain bg-white p-1 shadow-sm">
+        <?php else: ?>
+            <div class="w-10 h-10 mx-auto rounded-lg bg-white flex items-center justify-center shadow-sm">
+                <i data-lucide="church" class="w-5 h-5" style="color: var(--app-primary);"></i>
+            </div>
+        <?php endif; ?>
+        <div class="font-display text-base sm:text-lg font-medium mt-3" style="color: var(--app-text);">
+            <?= h($nome_exibido) ?>
+        </div>
+        <div class="text-[10px] tracking-[0.2em] uppercase mt-1 opacity-70">
+            Uma família. Muitas histórias.
+        </div>
+    </div>
+</footer>
 
 <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
 <script>
@@ -342,7 +400,7 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
         slides[current].classList.remove('pointer-events-none');
         slides[current].setAttribute('aria-hidden', 'false');
         if (dots[current]) {
-            dots[current].className = 'h-1.5 rounded-full transition-all w-6 bg-white';
+            dots[current].className = 'h-1.5 rounded-full transition-all w-7 bg-white';
         }
     }
 
@@ -355,7 +413,6 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
             cs.addEventListener('mouseenter', () => { paused = true; });
             cs.addEventListener('mouseleave', () => { paused = false; });
 
-            // Touch swipe support
             let touchStartX = 0;
             cs.addEventListener('touchstart', (e) => { touchStartX = e.touches[0].clientX; paused = true; }, { passive: true });
             cs.addEventListener('touchend', (e) => {

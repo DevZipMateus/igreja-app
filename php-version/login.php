@@ -18,36 +18,88 @@ $tema = get_tema();
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login — <?= h($tema['nome_igreja'] ?? APP_NAME) ?></title>
     <?= favicon_tag($tema) ?>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        :root { <?= tema_css_vars($tema) ?> }
+        :root {
+            <?= tema_css_vars($tema) ?>
+            --font-display: 'Spectral', 'Georgia', serif;
+            --font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
+        }
+        body { font-family: var(--font-body); -webkit-font-smoothing: antialiased; }
+        .font-display { font-family: var(--font-display); font-style: italic; letter-spacing: -0.01em; }
+
+        /* Login background: imagem do tema, ou gradiente verde rico se não tiver */
+        .login-bg {
+            background-image: var(--app-login-bg);
+            background-color: var(--app-login-bg-color);
+            background-size: cover;
+            background-position: center;
+            position: relative;
+        }
+        /* Texturinha sutil de pontos dourados quando não há imagem */
+        .login-bg::before {
+            content: '';
+            position: absolute; inset: 0;
+            opacity: 0.07;
+            background-image:
+              radial-gradient(circle at 20% 30%, var(--app-accent) 1px, transparent 2px),
+              radial-gradient(circle at 80% 70%, var(--app-accent) 1px, transparent 2px),
+              radial-gradient(circle at 50% 50%, var(--app-accent) 1px, transparent 2px);
+            background-size: 120px 120px, 90px 90px, 150px 150px;
+            pointer-events: none;
+        }
+        /* Vinheta radial pra dar profundidade */
+        .login-bg::after {
+            content: '';
+            position: absolute; inset: 0;
+            background: radial-gradient(circle at 50% 40%, transparent 0%, transparent 50%, rgba(0,0,0,0.25) 100%);
+            pointer-events: none;
+        }
+
+        /* Inputs: focus ring usando primary do tema */
+        .input-themed { transition: border-color .15s, box-shadow .15s; }
+        .input-themed:focus { outline: none; border-color: var(--app-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--app-primary) 18%, transparent); }
+
+        /* Botão primário com brilho sutil ao hover */
+        .btn-primary { background-color: var(--app-primary); color: var(--app-primary-text); transition: opacity .15s, transform .12s; }
+        .btn-primary:hover { opacity: 0.92; }
+        .btn-primary:active { transform: scale(0.98); }
     </style>
 </head>
-<body class="min-h-screen flex items-center justify-center p-4 bg-cover bg-center"
-      style="background-image: var(--app-login-bg); background-color: var(--app-login-bg-color);">
+<body class="min-h-screen flex items-center justify-center p-4 sm:p-6 login-bg">
 
-    <div class="w-full max-w-sm">
+    <div class="w-full max-w-sm relative z-10">
 
         <!-- Logo / título -->
-        <div class="text-center mb-6">
-            <div class="inline-flex items-center justify-center w-20 h-20 bg-white/10 rounded-2xl mb-4 overflow-hidden">
+        <div class="text-center mb-7">
+            <div class="inline-flex items-center justify-center w-20 h-20 sm:w-[88px] sm:h-[88px] rounded-3xl mb-5 overflow-hidden shadow-2xl"
+                 style="background-color: #fff;">
                 <?php if (!empty($tema['logo_url'])): ?>
                     <img src="<?= h($tema['logo_url']) ?>" alt="logo" class="w-full h-full object-contain p-2">
                 <?php else: ?>
-                    <i data-lucide="church" class="w-10 h-10 text-white"></i>
+                    <i data-lucide="church" class="w-10 h-10" style="color: var(--app-primary);"></i>
                 <?php endif; ?>
             </div>
-            <h1 class="text-2xl font-bold text-white"><?= h($tema['nome_igreja'] ?? APP_NAME) ?></h1>
-            <p class="text-white/70 text-sm mt-1">Faça login para continuar</p>
+            <h1 class="font-display text-3xl sm:text-[34px] font-medium text-white drop-shadow">
+                <?= h($tema['nome_igreja'] ?? APP_NAME) ?>
+            </h1>
+            <p class="text-white/80 text-sm mt-1.5 tracking-wide">Faça login para continuar</p>
         </div>
 
         <!-- Card do formulário -->
-        <div class="bg-white rounded-2xl shadow-2xl p-6">
+        <div class="rounded-2xl shadow-2xl p-6 sm:p-7"
+             style="background-color: var(--app-card); color: var(--app-text);">
             <form id="login-form" class="space-y-4" novalidate>
                 <?= csrf_field() ?>
 
                 <div>
-                    <label class="block text-sm font-medium text-slate-700 mb-1" for="login">
+                    <label class="block text-[11px] uppercase tracking-[0.12em] font-semibold mb-1.5"
+                           style="color: var(--app-muted);" for="login">
                         Login
                     </label>
                     <input
@@ -57,13 +109,14 @@ $tema = get_tema();
                         required
                         autocomplete="username"
                         placeholder="Seu login"
-                        class="w-full border border-slate-300 rounded-lg px-3 py-2 text-base text-slate-800 focus:outline-none focus:ring-2 focus:border-transparent"
-                        style="--tw-ring-color: var(--app-primary);"
+                        class="input-themed w-full rounded-xl px-3.5 py-2.5 text-[15px]"
+                        style="border: 1px solid var(--app-border); background-color: color-mix(in srgb, var(--app-bg) 40%, var(--app-card) 60%); color: var(--app-text);"
                     >
                 </div>
 
                 <div>
-                    <label class="block text-sm font-medium text-slate-700 mb-1" for="senha">
+                    <label class="block text-[11px] uppercase tracking-[0.12em] font-semibold mb-1.5"
+                           style="color: var(--app-muted);" for="senha">
                         Senha
                     </label>
                     <div class="relative">
@@ -74,14 +127,15 @@ $tema = get_tema();
                             required
                             autocomplete="current-password"
                             placeholder="Sua senha"
-                            class="w-full border border-slate-300 rounded-lg px-3 py-2 pr-10 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:border-transparent"
-                            style="--tw-ring-color: var(--app-primary);"
+                            class="input-themed w-full rounded-xl px-3.5 py-2.5 pr-10 text-[15px]"
+                            style="border: 1px solid var(--app-border); background-color: color-mix(in srgb, var(--app-bg) 40%, var(--app-card) 60%); color: var(--app-text);"
                         >
                         <button
                             type="button"
                             id="toggle-senha"
                             aria-label="Mostrar/ocultar senha"
-                            class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                            class="absolute right-3 top-1/2 -translate-y-1/2 hover:opacity-80 p-0.5"
+                            style="color: var(--app-muted);"
                         >
                             <i data-lucide="eye" id="icon-eye" class="w-4 h-4"></i>
                             <i data-lucide="eye-off" id="icon-eye-off" class="w-4 h-4 hidden"></i>
@@ -90,13 +144,13 @@ $tema = get_tema();
                 </div>
 
                 <!-- Erro -->
-                <div id="error-msg" class="hidden bg-red-50 border border-red-200 rounded-lg px-3 py-2 text-sm text-red-600"></div>
+                <div id="error-msg" class="hidden rounded-xl px-3.5 py-2.5 text-sm"
+                     style="background-color: color-mix(in srgb, #DC2626 8%, transparent); border: 1px solid color-mix(in srgb, #DC2626 28%, transparent); color: #B91C1C;"></div>
 
                 <button
                     type="submit"
                     id="btn-submit"
-                    class="w-full flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 font-semibold text-sm transition-opacity"
-                    style="background-color: var(--app-primary); color: var(--app-primary-text);"
+                    class="btn-primary w-full flex items-center justify-center gap-2 rounded-xl px-4 py-3 font-semibold text-sm mt-1"
                 >
                     <span id="btn-label" class="flex items-center gap-2">
                         <i data-lucide="log-in" class="w-4 h-4"></i>
@@ -124,9 +178,10 @@ $tema = get_tema();
             <span class="text-sm">Não tem login? Solicite no WhatsApp</span>
         </a>
 
-        <div class="text-center mt-4">
-            <a href="index.php" class="text-white/70 hover:text-white text-sm transition-colors">
-                &larr; Voltar para home
+        <div class="text-center mt-5">
+            <a href="index.php" class="text-white/75 hover:text-white text-sm transition-colors inline-flex items-center gap-1.5">
+                <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                Voltar para home
             </a>
         </div>
     </div>

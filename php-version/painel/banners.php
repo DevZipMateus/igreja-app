@@ -5,251 +5,192 @@ require_once __DIR__ . '/../includes/functions.php';
 $user = require_admin();
 $tema = get_tema();
 
-$banners      = db_query('SELECT id, titulo, descricao, imagem_url, link_url, ordem, ativo, data_evento, local_evento FROM banners ORDER BY ordem ASC, created_at DESC');
-$current_page = basename($_SERVER['PHP_SELF']);
+$banners = db_query('SELECT id, titulo, descricao, imagem_url, link_url, ordem, ativo, data_evento, local_evento FROM banners ORDER BY ordem ASC, created_at DESC');
+
 $csrf         = csrf_token();
+$page_title   = 'Banners e Eventos — Painel Admin';
+$page_label   = 'Banners e Eventos';
+$current_page = basename($_SERVER['PHP_SELF']);
+
+include __DIR__ . '/_admin_open.php';
 ?>
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Painel Admin — Banners e Eventos</title>
-    <?= favicon_tag($tema) ?>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        :root { <?= tema_css_vars($tema) ?> }
-        .modal-backdrop { animation: fadeIn .15s ease; }
-        @keyframes fadeIn { from { opacity:0 } to { opacity:1 } }
-    </style>
-</head>
-<body class="bg-slate-50 min-h-screen">
 
-<div class="flex min-h-screen">
+<div class="px-4 sm:px-6 md:px-10 py-6 sm:py-8 max-w-6xl mx-auto">
 
-    <!-- ═══ SIDEBAR ═════════════════════════════════════════════════════════ -->
-    <aside class="hidden md:flex md:flex-col w-64 min-h-screen flex-shrink-0" style="background-color:#1e3a8a;">
-        <div class="px-6 py-5 border-b border-blue-800">
-            <p class="text-white font-bold text-lg">Painel Admin</p>
-            <p class="text-blue-300 text-sm mt-0.5 truncate"><?= h($user['nome']) ?></p>
+    <div class="flex flex-wrap items-end justify-between gap-3 mb-7">
+        <div>
+            <div class="text-[11px] tracking-[0.25em] uppercase font-semibold" style="color: var(--app-primary);">Conteúdo</div>
+            <h1 class="font-display text-3xl font-medium mt-1" style="color: var(--app-text);">Banners e eventos</h1>
+            <p class="text-sm mt-1" style="color: var(--app-muted);"><?= count($banners) ?> banner(s) cadastrado(s)</p>
         </div>
-        <nav class="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
-            <?php
-            $nav = [
-                ['index.php',      'layout-dashboard', 'Dashboard'],
-                ['usuarios.php',   'users',            'Usuários'],
-                ['ministerios.php','church',           'Ministérios'],
-                ['banners.php',    'image',            'Banners e Eventos'],
-                ['sobre.php',      'info',             'Sobre a Igreja'],
-                ['pgms.php',       'book-open',        'PGMs'],
-                ['tema.php',       'palette',          'Aparência'],
-                ['backup.php',     'shield',           'Backup e Segurança'],
-            ];
-            foreach ($nav as [$file, $icon, $label]):
-                $active = $current_page === $file;
-            ?>
-            <a href="<?= h($file) ?>" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors <?= $active ? 'bg-blue-700 text-white' : 'text-blue-200 hover:bg-blue-800 hover:text-white' ?>">
-                <i data-lucide="<?= h($icon) ?>" class="w-4 h-4 flex-shrink-0"></i><?= h($label) ?>
-            </a>
-            <?php endforeach; ?>
-        </nav>
-        <div class="px-3 py-4 border-t border-blue-800 space-y-0.5">
-            <a href="../index.php" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-blue-300 hover:bg-blue-800 hover:text-white transition-colors"><i data-lucide="arrow-left" class="w-4 h-4"></i> Ir para Home</a>
-            <a href="../logout.php" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-blue-300 hover:bg-red-700 hover:text-white transition-colors"><i data-lucide="log-out" class="w-4 h-4"></i> Sair</a>
-        </div>
-    </aside>
-
-    <!-- ═══ MOBILE TOP BAR ══════════════════════════════════════════════════ -->
-    <div class="md:hidden fixed top-0 left-0 right-0 z-40 flex items-center gap-3 px-4 h-14 bg-blue-900 shadow-md">
-        <button id="drawer-open" class="text-white p-1"><i data-lucide="menu" class="w-6 h-6"></i></button>
-        <span class="text-white font-semibold text-base">Banners e Eventos</span>
-    </div>
-    <div id="drawer-overlay" class="md:hidden fixed inset-0 z-50 hidden">
-        <div class="absolute inset-0 bg-black/50" id="drawer-backdrop"></div>
-        <aside class="absolute left-0 top-0 bottom-0 w-64 flex flex-col" style="background-color:#1e3a8a;">
-            <div class="px-6 py-5 border-b border-blue-800 flex items-center justify-between">
-                <div><p class="text-white font-bold text-lg">Painel Admin</p><p class="text-blue-300 text-sm"><?= h($user['nome']) ?></p></div>
-                <button id="drawer-close" class="text-blue-300 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
-            </div>
-            <nav class="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
-                <?php foreach ($nav as [$file, $icon, $label]): $active = $current_page === $file; ?>
-                <a href="<?= h($file) ?>" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors <?= $active ? 'bg-blue-700 text-white' : 'text-blue-200 hover:bg-blue-800 hover:text-white' ?>">
-                    <i data-lucide="<?= h($icon) ?>" class="w-4 h-4 flex-shrink-0"></i><?= h($label) ?>
-                </a>
-                <?php endforeach; ?>
-            </nav>
-            <div class="px-3 py-4 border-t border-blue-800 space-y-0.5">
-                <a href="../index.php" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-blue-300 hover:bg-blue-800 hover:text-white transition-colors"><i data-lucide="arrow-left" class="w-4 h-4"></i> Ir para Home</a>
-                <a href="../logout.php" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-blue-300 hover:bg-red-700 hover:text-white transition-colors"><i data-lucide="log-out" class="w-4 h-4"></i> Sair</a>
-            </div>
-        </aside>
+        <button onclick="openModal()" class="btn-primary">
+            <i data-lucide="plus" class="w-4 h-4"></i> Novo banner
+        </button>
     </div>
 
-    <!-- ═══ MAIN ═════════════════════════════════════════════════════════════ -->
-    <main class="flex-1 overflow-x-hidden pt-14 md:pt-0">
-        <div class="px-3 sm:px-4 md:px-8 py-4 sm:py-6 max-w-6xl mx-auto">
+    <div id="toast" class="hidden fixed bottom-5 right-5 z-[100] px-4 py-3 rounded-lg shadow-lg text-white text-sm font-medium max-w-xs"></div>
 
-            <div class="flex items-center justify-between mb-6">
-                <div>
-                    <h1 class="text-xl sm:text-2xl font-bold text-slate-800">Banners e Eventos</h1>
-                    <p class="text-slate-500 text-sm mt-0.5"><?= count($banners) ?> banner(s) cadastrado(s)</p>
-                </div>
-                <button onclick="openModal()" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 transition-colors">
-                    <i data-lucide="plus" class="w-4 h-4"></i> Novo Banner
-                </button>
-            </div>
-
-            <div id="toast" class="hidden fixed bottom-5 right-5 z-[100] px-4 py-3 rounded-lg shadow-lg text-white text-sm font-medium max-w-xs"></div>
-
-            <div class="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
-                <div class="overflow-x-auto">
-                    <table class="w-full text-sm">
-                        <thead class="bg-slate-50 border-b border-slate-100">
-                            <tr>
-                                <th class="px-3 py-2.5 sm:px-4 sm:py-3 text-left text-xs font-semibold text-slate-500 uppercase w-16 hidden sm:table-cell">Imagem</th>
-                                <th class="px-3 py-2.5 sm:px-4 sm:py-3 text-left text-xs font-semibold text-slate-500 uppercase">Título</th>
-                                <th class="px-3 py-2.5 sm:px-4 sm:py-3 text-left text-xs font-semibold text-slate-500 uppercase hidden sm:table-cell">Ordem</th>
-                                <th class="px-3 py-2.5 sm:px-4 sm:py-3 text-left text-xs font-semibold text-slate-500 uppercase hidden md:table-cell">Data Evento</th>
-                                <th class="px-3 py-2.5 sm:px-4 sm:py-3 text-left text-xs font-semibold text-slate-500 uppercase">Status</th>
-                                <th class="px-3 py-2.5 sm:px-4 sm:py-3 text-right text-xs font-semibold text-slate-500 uppercase">Ações</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-slate-50">
-                        <?php foreach ($banners as $b): ?>
-                        <tr class="hover:bg-slate-50 transition-colors" id="row-<?= (int)$b['id'] ?>">
-                            <td class="px-3 py-2.5 sm:px-4 sm:py-3 hidden sm:table-cell">
-                                <div class="w-16 h-10 rounded-lg overflow-hidden bg-slate-100">
-                                    <?php if (!empty($b['imagem_url'])): ?>
-                                        <img src="<?= h($b['imagem_url']) ?>" class="w-full h-full object-cover" alt="">
-                                    <?php else: ?>
-                                        <div class="w-full h-full flex items-center justify-center"><i data-lucide="image" class="w-5 h-5 text-slate-300"></i></div>
-                                    <?php endif; ?>
-                                </div>
-                            </td>
-                            <td class="px-3 py-2.5 sm:px-4 sm:py-3">
-                                <p class="font-medium text-slate-800 truncate max-w-[200px]"><?= h($b['titulo'] ?? 'Sem título') ?></p>
-                                <?php if (!empty($b['local_evento'])): ?>
-                                <p class="text-xs text-slate-400"><?= h($b['local_evento']) ?></p>
-                                <?php endif; ?>
-                            </td>
-                            <td class="px-3 py-2.5 sm:px-4 sm:py-3 hidden sm:table-cell">
-                                <div class="flex items-center gap-1">
-                                    <span class="text-slate-600"><?= (int)$b['ordem'] ?></span>
-                                    <div class="flex flex-col gap-0.5 ml-1">
-                                        <button onclick="reorder(<?= (int)$b['id'] ?>, 'up')" class="text-slate-300 hover:text-blue-600" title="Mover para cima"><i data-lucide="chevron-up" class="w-3.5 h-3.5"></i></button>
-                                        <button onclick="reorder(<?= (int)$b['id'] ?>, 'down')" class="text-slate-300 hover:text-blue-600" title="Mover para baixo"><i data-lucide="chevron-down" class="w-3.5 h-3.5"></i></button>
-                                    </div>
-                                </div>
-                            </td>
-                            <td class="px-3 py-2.5 sm:px-4 sm:py-3 text-slate-400 text-xs hidden md:table-cell">
-                                <?= !empty($b['data_evento']) ? format_date_br($b['data_evento']) : '—' ?>
-                            </td>
-                            <td class="px-3 py-2.5 sm:px-4 sm:py-3">
-                                <?php if ($b['ativo']): ?>
-                                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">Ativo</span>
-                                <?php else: ?>
-                                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">Inativo</span>
-                                <?php endif; ?>
-                            </td>
-                            <td class="px-3 py-2.5 sm:px-4 sm:py-3">
-                                <div class="flex items-center justify-end gap-1">
-                                    <button onclick="editBanner(<?= (int)$b['id'] ?>)" class="p-2 sm:p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"><i data-lucide="pencil" class="w-4 h-4"></i></button>
-                                    <button onclick="deleteBanner(<?= (int)$b['id'] ?>, '<?= h(addslashes($b['titulo'] ?? '')) ?>')" class="p-2 sm:p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
-                                </div>
-                            </td>
-                        </tr>
-                        <?php endforeach; ?>
-                        <?php if (empty($banners)): ?>
-                        <tr><td colspan="6" class="px-3 py-8 text-center text-slate-400">Nenhum banner cadastrado.</td></tr>
+    <div class="admin-card overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr style="background-color: color-mix(in srgb, var(--app-bg) 60%, white); border-bottom: 1px solid var(--app-border);">
+                        <th class="px-4 py-3 text-left text-[10px] font-bold uppercase tracking-[0.12em] w-16 hidden sm:table-cell" style="color: var(--app-muted);">Imagem</th>
+                        <th class="px-4 py-3 text-left text-[10px] font-bold uppercase tracking-[0.12em]" style="color: var(--app-muted);">Título</th>
+                        <th class="px-4 py-3 text-left text-[10px] font-bold uppercase tracking-[0.12em] hidden sm:table-cell" style="color: var(--app-muted);">Ordem</th>
+                        <th class="px-4 py-3 text-left text-[10px] font-bold uppercase tracking-[0.12em] hidden md:table-cell" style="color: var(--app-muted);">Data</th>
+                        <th class="px-4 py-3 text-left text-[10px] font-bold uppercase tracking-[0.12em]" style="color: var(--app-muted);">Status</th>
+                        <th class="px-4 py-3 text-right text-[10px] font-bold uppercase tracking-[0.12em]" style="color: var(--app-muted);">Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                <?php foreach ($banners as $idx => $b): ?>
+                <tr class="transition-colors hover:bg-black/[0.015]" style="<?= $idx > 0 ? 'border-top: 1px solid var(--app-border);' : '' ?>" id="row-<?= (int)$b['id'] ?>">
+                    <td class="px-4 py-3 hidden sm:table-cell">
+                        <div class="w-16 h-10 rounded-lg overflow-hidden" style="background-color: var(--app-bg);">
+                            <?php if (!empty($b['imagem_url'])): ?>
+                                <img src="<?= h($b['imagem_url']) ?>" class="w-full h-full object-cover" alt="">
+                            <?php else: ?>
+                                <div class="w-full h-full flex items-center justify-center"><i data-lucide="image" class="w-5 h-5 opacity-30" style="color: var(--app-muted);"></i></div>
+                            <?php endif; ?>
+                        </div>
+                    </td>
+                    <td class="px-4 py-3">
+                        <p class="font-semibold truncate max-w-[220px]" style="color: var(--app-text);"><?= h($b['titulo'] ?? 'Sem título') ?></p>
+                        <?php if (!empty($b['local_evento'])): ?>
+                        <p class="text-xs mt-0.5" style="color: var(--app-muted);"><?= h($b['local_evento']) ?></p>
                         <?php endif; ?>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
+                    </td>
+                    <td class="px-4 py-3 hidden sm:table-cell">
+                        <div class="inline-flex items-center gap-1">
+                            <span class="font-mono text-sm" style="color: var(--app-text);"><?= (int)$b['ordem'] ?></span>
+                            <div class="flex flex-col gap-0.5 ml-1">
+                                <button onclick="reorder(<?= (int)$b['id'] ?>, 'up')" title="Subir" class="hover:opacity-100 opacity-50" style="color: var(--app-primary);">
+                                    <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button onclick="reorder(<?= (int)$b['id'] ?>, 'down')" title="Descer" class="hover:opacity-100 opacity-50" style="color: var(--app-primary);">
+                                    <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="px-4 py-3 text-xs hidden md:table-cell" style="color: var(--app-muted);">
+                        <?= !empty($b['data_evento']) ? format_date_br($b['data_evento']) : '—' ?>
+                    </td>
+                    <td class="px-4 py-3">
+                        <?php if ($b['ativo']): ?>
+                            <span class="text-[10px] font-bold tracking-wide px-2 py-0.5 rounded-full"
+                                  style="background-color: color-mix(in srgb, #10B981 22%, transparent); color: #065F46;">Ativo</span>
+                        <?php else: ?>
+                            <span class="text-[10px] font-bold tracking-wide px-2 py-0.5 rounded-full"
+                                  style="background-color: color-mix(in srgb, var(--app-muted) 20%, transparent); color: var(--app-muted);">Inativo</span>
+                        <?php endif; ?>
+                    </td>
+                    <td class="px-4 py-3">
+                        <div class="flex items-center justify-end gap-1">
+                            <button onclick="editBanner(<?= (int)$b['id'] ?>)" class="p-2 sm:p-1.5 rounded-lg transition-colors hover:bg-black/5" style="color: var(--app-muted);">
+                                <i data-lucide="pencil" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="deleteBanner(<?= (int)$b['id'] ?>, '<?= h(addslashes($b['titulo'] ?? '')) ?>')" class="p-2 sm:p-1.5 rounded-lg transition-colors hover:bg-red-50 hover:text-red-600" style="color: var(--app-muted);">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                <?php endforeach; ?>
+                <?php if (empty($banners)): ?>
+                <tr><td colspan="6" class="px-4 py-10 text-center text-sm" style="color: var(--app-muted);">Nenhum banner cadastrado.</td></tr>
+                <?php endif; ?>
+                </tbody>
+            </table>
         </div>
-    </main>
+    </div>
+
 </div>
 
 <!-- Modal -->
-<div id="banner-modal" class="modal-backdrop hidden fixed inset-0 z-[60] bg-black/50 flex items-end sm:items-start justify-center p-0 sm:p-4 overflow-y-auto">
-    <div class="bg-white w-full sm:max-w-2xl rounded-t-2xl sm:rounded-2xl shadow-2xl max-h-[92vh] overflow-y-auto sm:my-4">
-        <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
-            <h2 id="modal-title" class="font-bold text-slate-800 text-lg">Novo Banner</h2>
-            <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+<div id="banner-modal" class="hidden fixed inset-0 z-[60] bg-black/50 flex items-end sm:items-start justify-center p-0 sm:p-4 overflow-y-auto">
+    <div class="w-full sm:max-w-2xl rounded-t-2xl sm:rounded-2xl shadow-2xl max-h-[92vh] overflow-y-auto sm:my-4"
+         style="background-color: var(--app-card); color: var(--app-text);">
+        <div class="flex items-center justify-between px-6 py-4 border-b" style="border-color: var(--app-border);">
+            <h2 id="modal-title" class="font-display text-xl font-medium">Novo banner</h2>
+            <button onclick="closeModal()" class="p-1 hover:opacity-70" style="color: var(--app-muted);">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
         </div>
         <div class="px-6 py-5 space-y-4">
             <input type="hidden" id="edit-id">
 
-            <!-- Imagem (REQUIRED) -->
             <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Imagem *</label>
-                <div id="img-preview-wrap" class="mb-2 hidden rounded-xl overflow-hidden h-40 bg-slate-100">
+                <label class="admin-label">Imagem *</label>
+                <div id="img-preview-wrap" class="mb-2 hidden rounded-xl overflow-hidden h-40" style="background-color: var(--app-bg);">
                     <img id="img-preview" src="" alt="" class="w-full h-full object-cover">
                 </div>
-                <input id="f-img-file" type="file" accept="image/*" required class="text-xs text-slate-500 file:mr-2 file:px-3 file:py-1.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+                <input id="f-img-file" type="file" accept="image/*" required
+                       class="text-xs file:mr-2 file:px-3 file:py-1.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold"
+                       style="color: var(--app-muted);">
                 <input type="hidden" id="f-imagem-url">
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div class="sm:col-span-2">
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">Título</label>
-                    <input id="f-titulo" type="text" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <label class="admin-label">Título</label>
+                    <input id="f-titulo" type="text" class="admin-input">
                 </div>
                 <div class="sm:col-span-2">
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">Descrição</label>
-                    <textarea id="f-descricao" rows="2" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"></textarea>
+                    <label class="admin-label">Descrição</label>
+                    <textarea id="f-descricao" rows="2" class="admin-input resize-none"></textarea>
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">Link URL</label>
-                    <input id="f-link" type="url" placeholder="https://..." class="w-full border border-slate-200 rounded-lg px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <label class="admin-label">Link URL</label>
+                    <input id="f-link" type="url" placeholder="https://..." class="admin-input">
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">Ordem</label>
-                    <input id="f-ordem" type="number" value="0" min="0" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <label class="admin-label">Ordem</label>
+                    <input id="f-ordem" type="number" value="0" min="0" class="admin-input">
                 </div>
             </div>
 
-            <!-- Evento fields -->
-            <div class="border-t border-slate-100 pt-4">
-                <p class="text-xs font-semibold text-slate-500 uppercase mb-3">Detalhes do Evento (opcional)</p>
+            <div class="border-t pt-4" style="border-color: var(--app-border);">
+                <p class="text-[10px] tracking-[0.18em] uppercase font-bold mb-3" style="color: var(--app-muted);">Detalhes do evento (opcional)</p>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Data/Hora do Evento</label>
-                        <input id="f-data-evento" type="datetime-local" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <label class="admin-label">Data/Hora do evento</label>
+                        <input id="f-data-evento" type="datetime-local" class="admin-input">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Local do Evento</label>
-                        <input id="f-local" type="text" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <label class="admin-label">Local</label>
+                        <input id="f-local" type="text" class="admin-input">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Valor</label>
-                        <input id="f-valor" type="text" placeholder="Ex: Gratuito, R$ 20,00" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <label class="admin-label">Valor</label>
+                        <input id="f-valor" type="text" placeholder="Ex: Gratuito, R$ 20,00" class="admin-input">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Vestimenta</label>
-                        <input id="f-vestimenta" type="text" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <label class="admin-label">Vestimenta</label>
+                        <input id="f-vestimenta" type="text" class="admin-input">
                     </div>
                     <div class="sm:col-span-2">
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">O que levar</label>
-                        <textarea id="f-o-que-levar" rows="2" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"></textarea>
+                        <label class="admin-label">O que levar</label>
+                        <textarea id="f-o-que-levar" rows="2" class="admin-input resize-none"></textarea>
                     </div>
                     <div class="sm:col-span-2">
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Link de Inscrição</label>
-                        <input id="f-inscricao" type="url" placeholder="https://..." class="w-full border border-slate-200 rounded-lg px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <label class="admin-label">Link de inscrição</label>
+                        <input id="f-inscricao" type="url" placeholder="https://..." class="admin-input">
                     </div>
                 </div>
             </div>
 
             <div class="flex items-center gap-2">
-                <input id="f-ativo" type="checkbox" class="w-4 h-4 rounded accent-blue-600" checked>
-                <label for="f-ativo" class="text-sm text-slate-600">Ativo (visível no carousel)</label>
+                <input id="f-ativo" type="checkbox" class="w-4 h-4 rounded" style="accent-color: var(--app-primary);" checked>
+                <label for="f-ativo" class="text-sm" style="color: var(--app-text);">Ativo (visível no carousel)</label>
             </div>
-            <div id="form-error" class="hidden text-sm text-red-600 bg-red-50 px-3 py-2 rounded-lg"></div>
+            <div id="form-error" class="hidden text-sm px-3 py-2 rounded-lg"
+                 style="background-color: color-mix(in srgb, #DC2626 10%, transparent); color: #B91C1C; border: 1px solid color-mix(in srgb, #DC2626 24%, transparent);"></div>
         </div>
-        <div class="flex justify-end gap-3 px-6 py-4 border-t border-slate-100">
-            <button onclick="closeModal()" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg">Cancelar</button>
-            <button id="save-btn" onclick="saveBanner()" class="px-4 py-2 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg flex items-center gap-2">
+        <div class="flex justify-end gap-3 px-6 py-4 border-t" style="border-color: var(--app-border);">
+            <button onclick="closeModal()" class="btn-ghost">Cancelar</button>
+            <button id="save-btn" onclick="saveBanner()" class="btn-primary">
                 <i data-lucide="save" class="w-4 h-4"></i> Salvar
             </button>
         </div>
@@ -257,29 +198,23 @@ $csrf         = csrf_token();
 </div>
 
 <!-- Delete confirm -->
-<div id="delete-modal" class="modal-backdrop hidden fixed inset-0 z-[70] bg-black/50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6 text-center">
+<div id="delete-modal" class="hidden fixed inset-0 z-[70] bg-black/50 flex items-center justify-center p-4">
+    <div class="rounded-2xl shadow-2xl w-full max-w-sm p-6 text-center" style="background-color: var(--app-card);">
         <div class="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center mx-auto mb-3">
             <i data-lucide="trash-2" class="w-6 h-6 text-red-600"></i>
         </div>
-        <h3 class="font-bold text-slate-800 mb-1">Excluir Banner</h3>
-        <p class="text-sm text-slate-500 mb-4">Excluir <strong id="delete-name"></strong>?</p>
+        <h3 class="font-display text-xl font-medium mb-1" style="color: var(--app-text);">Excluir banner</h3>
+        <p class="text-sm mb-5" style="color: var(--app-muted);">Excluir <strong style="color: var(--app-text);" id="delete-name"></strong>?</p>
         <div class="flex gap-3">
-            <button onclick="closeDeleteModal()" class="flex-1 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg">Cancelar</button>
-            <button onclick="confirmDelete()" class="flex-1 py-2 text-sm font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg">Excluir</button>
+            <button onclick="closeDeleteModal()" class="btn-ghost flex-1 justify-center">Cancelar</button>
+            <button onclick="confirmDelete()" class="btn-primary flex-1 justify-center" style="background-color: #DC2626;">Excluir</button>
         </div>
     </div>
 </div>
 
-<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
 <script>
-    lucide.createIcons();
     const CSRF = '<?= h($csrf) ?>';
     let deleteId = null;
-
-    document.getElementById('drawer-open')?.addEventListener('click', () => document.getElementById('drawer-overlay').classList.remove('hidden'));
-    document.getElementById('drawer-close')?.addEventListener('click', () => document.getElementById('drawer-overlay').classList.add('hidden'));
-    document.getElementById('drawer-backdrop')?.addEventListener('click', () => document.getElementById('drawer-overlay').classList.add('hidden'));
 
     function showToast(msg, type='success') {
         const t = document.getElementById('toast');
@@ -293,7 +228,7 @@ $csrf         = csrf_token();
 
     function openModal() {
         document.getElementById('banner-modal').classList.remove('hidden');
-        document.getElementById('modal-title').textContent = 'Novo Banner';
+        document.getElementById('modal-title').textContent = 'Novo banner';
         document.getElementById('f-ativo').checked = true;
         document.getElementById('f-ordem').value = '0';
         document.getElementById('form-error').classList.add('hidden');
@@ -322,7 +257,7 @@ $csrf         = csrf_token();
     });
 
     async function editBanner(id) {
-        document.getElementById('modal-title').textContent = 'Editar Banner';
+        document.getElementById('modal-title').textContent = 'Editar banner';
         document.getElementById('form-error').classList.add('hidden');
         document.getElementById('banner-modal').classList.remove('hidden');
         try {
@@ -394,7 +329,6 @@ $csrf         = csrf_token();
     }
 
     async function reorder(id, direction) {
-        // Simple reorder: fetch banner, increment/decrement ordem, save
         try {
             const r = await fetch(`../api/banners.php?id=${id}`, {headers:{'X-CSRF-TOKEN':CSRF}});
             const b = await r.json();
@@ -425,5 +359,5 @@ $csrf         = csrf_token();
         } catch(e) { showToast(e.message,'error'); }
     }
 </script>
-</body>
-</html>
+
+<?php include __DIR__ . '/_admin_close.php'; ?>
