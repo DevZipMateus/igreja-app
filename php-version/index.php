@@ -65,6 +65,13 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
         @media (max-width: 479px) { #lightbox-img { max-height: 56vw; } }
         @media (min-width: 640px) { #lightbox-img { max-height: 65vh; } }
         @media (min-width: 1024px) { #lightbox-img { max-height: 70vh; } }
+
+        /* Bottom tab bar */
+        .bottom-nav-link { color: var(--app-muted); transition: color .18s, background-color .18s; -webkit-tap-highlight-color: transparent; }
+        .bottom-nav-link.active { color: var(--app-primary); background-color: color-mix(in srgb, var(--app-primary) 12%, transparent); }
+        /* Fade-in on scroll */
+        .js .fade-in-up { opacity: 0; transform: translateY(16px); transition: opacity .45s ease, transform .45s ease; }
+        .js .fade-in-up.visible { opacity: 1; transform: translateY(0); }
     </style>
 </head>
 <body class="min-h-screen flex flex-col" style="background-color: var(--app-bg); color: var(--app-text);">
@@ -241,7 +248,7 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
 
 <!-- ═══ SECTION TITLE ═════════════════════════════════════════════════════ -->
 <section class="px-4 sm:px-6 pt-6 sm:pt-10">
-    <div class="max-w-screen-2xl mx-auto">
+    <div class="max-w-screen-2xl mx-auto fade-in-up">
         <div class="text-[10px] sm:text-[11px] tracking-[0.25em] uppercase font-semibold" style="color: var(--app-muted);">
             Conheça
         </div>
@@ -253,7 +260,7 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
 </section>
 
 <!-- ═══ GRID DE MINISTÉRIOS ══════════════════════════════════════════════ -->
-<main class="flex-1 px-4 sm:px-6 pt-4 pb-10 sm:pb-16">
+<main class="flex-1 px-4 sm:px-6 pt-4 pb-28 sm:pb-16">
     <div class="max-w-screen-2xl mx-auto">
     <div class="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
 
@@ -267,7 +274,7 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
 
         <!-- EVENTOS (fixo) -->
         <a href="eventos.php"
-           class="card-section group block rounded-2xl overflow-hidden border"
+           class="card-section fade-in-up group block rounded-2xl overflow-hidden border"
            style="background-color: var(--app-card); border-color: var(--app-border); box-shadow: 0 1px 2px rgba(15,26,20,.04);">
             <div class="relative aspect-square overflow-hidden flex flex-col items-center justify-end p-4"
                  style="<?= $hasSectionBg ? $sectionStyle : 'background: linear-gradient(160deg, var(--app-accent), color-mix(in srgb, var(--app-accent) 65%, black));' ?> color: <?= $hasSectionBg ? h($sectionTextColor) : '#1A1A1A' ?>;">
@@ -277,7 +284,7 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
 
         <!-- SOBRE (fixo) -->
         <a href="sobre.php"
-           class="card-section group block rounded-2xl overflow-hidden border"
+           class="card-section fade-in-up group block rounded-2xl overflow-hidden border"
            style="background-color: var(--app-card); border-color: var(--app-border); box-shadow: 0 1px 2px rgba(15,26,20,.04);">
             <div class="relative aspect-square overflow-hidden flex flex-col items-center justify-end p-4"
                  style="<?= $hasSectionBg ? $sectionStyle : 'background: linear-gradient(160deg, var(--app-primary), color-mix(in srgb, var(--app-primary) 65%, black));' ?> color: <?= h($sectionTextColor) ?>;">
@@ -288,7 +295,7 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
         <!-- MINISTÉRIOS dinâmicos -->
         <?php foreach ($ministerios as $min): ?>
         <a href="ministerio.php?slug=<?= urlencode($min['slug']) ?>"
-           class="card-section group block rounded-2xl overflow-hidden border"
+           class="card-section fade-in-up group block rounded-2xl overflow-hidden border"
            style="background-color: var(--app-card); border-color: var(--app-border); box-shadow: 0 1px 2px rgba(15,26,20,.04);">
             <div class="relative aspect-square overflow-hidden flex flex-col items-end justify-end p-4">
                 <?php if (!empty($min['imagem_capa'])): ?>
@@ -308,7 +315,7 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
 
         <!-- PGMs (fixo, sempre por último) -->
         <a href="pgms.php"
-           class="card-section group block rounded-2xl overflow-hidden border relative"
+           class="card-section fade-in-up group block rounded-2xl overflow-hidden border relative"
            style="background-color: var(--app-card); border-color: var(--app-border); box-shadow: 0 1px 2px rgba(15,26,20,.04);">
             <div class="relative aspect-square overflow-hidden flex flex-col items-center justify-end p-4"
                  style="<?= $hasSectionBg ? $sectionStyle : 'background: linear-gradient(160deg, color-mix(in srgb, var(--app-primary) 80%, black), color-mix(in srgb, var(--app-primary) 50%, black));' ?> color: <?= h($sectionTextColor) ?>;">
@@ -332,6 +339,29 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
     </div>
 </main>
 
+
+<!-- ═══ BOTTOM TAB BAR (mobile) ══════════════════════════════════════════ -->
+<nav class="md:hidden fixed bottom-0 left-0 right-0 z-50 border-t"
+     style="background-color: var(--app-card); border-color: var(--app-border); padding-bottom: env(safe-area-inset-bottom, 0px);">
+    <div class="grid grid-cols-4 h-16">
+        <a href="index.php" class="bottom-nav-link active flex flex-col items-center justify-center gap-0.5 mx-1 my-1 rounded-xl">
+            <i data-lucide="home" class="w-5 h-5"></i>
+            <span class="text-[10px] font-medium leading-none">Home</span>
+        </a>
+        <a href="eventos.php" class="bottom-nav-link flex flex-col items-center justify-center gap-0.5 mx-1 my-1 rounded-xl">
+            <i data-lucide="calendar" class="w-5 h-5"></i>
+            <span class="text-[10px] font-medium leading-none">Eventos</span>
+        </a>
+        <a href="pgms.php" class="bottom-nav-link flex flex-col items-center justify-center gap-0.5 mx-1 my-1 rounded-xl">
+            <i data-lucide="users" class="w-5 h-5"></i>
+            <span class="text-[10px] font-medium leading-none">PGMs</span>
+        </a>
+        <a href="sobre.php" class="bottom-nav-link flex flex-col items-center justify-center gap-0.5 mx-1 my-1 rounded-xl">
+            <i data-lucide="info" class="w-5 h-5"></i>
+            <span class="text-[10px] font-medium leading-none">Sobre</span>
+        </a>
+    </div>
+</nav>
 
 <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
 <script>
@@ -440,6 +470,18 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') closeLightbox();
     });
+
+    // Fade-in on scroll
+    document.documentElement.classList.add('js');
+    const fadeEls = document.querySelectorAll('.fade-in-up');
+    if ('IntersectionObserver' in window) {
+        const io = new IntersectionObserver((entries) => {
+            entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+        }, { threshold: 0.06 });
+        fadeEls.forEach((el, i) => { el.style.transitionDelay = (i * 50) + 'ms'; io.observe(el); });
+    } else {
+        fadeEls.forEach(el => el.classList.add('visible'));
+    }
 </script>
 </body>
 </html>

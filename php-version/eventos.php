@@ -67,9 +67,19 @@ function is_hoje(string $date): bool {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Eventos — <?= h($tema['nome_igreja'] ?? APP_NAME) ?></title>
     <?= favicon_tag($tema) ?>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         :root { <?= tema_css_vars($tema) ?> }
+        body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+        /* Bottom tab bar */
+        .bottom-nav-link { color: var(--app-muted); transition: color .18s, background-color .18s; -webkit-tap-highlight-color: transparent; }
+        .bottom-nav-link.active { color: var(--app-primary); background-color: color-mix(in srgb, var(--app-primary) 12%, transparent); }
+        /* Fade-in on scroll */
+        .js .fade-in-up { opacity: 0; transform: translateY(16px); transition: opacity .45s ease, transform .45s ease; }
+        .js .fade-in-up.visible { opacity: 1; transform: translateY(0); }
         @keyframes slideUp {
             from { transform: translateY(100%); opacity: 0; }
             to   { transform: translateY(0);    opacity: 1; }
@@ -114,7 +124,7 @@ function is_hoje(string $date): bool {
 </div>
 
 <!-- ═══ CONTEÚDO ══════════════════════════════════════════════════════════ -->
-<main class="flex-1 px-4 py-5 sm:py-8">
+<main class="flex-1 px-4 py-5 pb-28 sm:pb-8">
     <div class="max-w-4xl mx-auto space-y-7">
 
         <?php if (empty($banners)): ?>
@@ -140,7 +150,7 @@ function is_hoje(string $date): bool {
                     <button
                         type="button"
                         onclick="openModal('<?= h(addslashes(json_encode($b, JSON_UNESCAPED_UNICODE))) ?>')"
-                        class="group block w-full text-left rounded-2xl overflow-hidden border shadow-sm active:scale-[0.98] transition-transform"
+                        class="fade-in-up group block w-full text-left rounded-2xl overflow-hidden border shadow-sm active:scale-[0.98] transition-transform"
                         style="background-color: var(--app-card); border-color: var(--app-border);"
                     >
                         <!-- Imagem em tamanho natural, sem corte nem margens -->
@@ -194,7 +204,7 @@ function is_hoje(string $date): bool {
                     <button
                         type="button"
                         onclick="openModal('<?= h(addslashes(json_encode($b, JSON_UNESCAPED_UNICODE))) ?>')"
-                        class="group block w-full text-left rounded-2xl overflow-hidden border shadow-sm active:scale-[0.98] transition-transform"
+                        class="fade-in-up group block w-full text-left rounded-2xl overflow-hidden border shadow-sm active:scale-[0.98] transition-transform"
                         style="background-color: var(--app-card); border-color: var(--app-border);"
                     >
                         <div class="event-img-wrap">
@@ -244,9 +254,44 @@ function is_hoje(string $date): bool {
     </div>
 </div>
 
+<!-- ═══ BOTTOM TAB BAR (mobile) ══════════════════════════════════════════ -->
+<nav class="md:hidden fixed bottom-0 left-0 right-0 z-50 border-t"
+     style="background-color: var(--app-card); border-color: var(--app-border); padding-bottom: env(safe-area-inset-bottom, 0px);">
+    <div class="grid grid-cols-4 h-16">
+        <a href="index.php" class="bottom-nav-link flex flex-col items-center justify-center gap-0.5 mx-1 my-1 rounded-xl">
+            <i data-lucide="home" class="w-5 h-5"></i>
+            <span class="text-[10px] font-medium leading-none">Home</span>
+        </a>
+        <a href="eventos.php" class="bottom-nav-link active flex flex-col items-center justify-center gap-0.5 mx-1 my-1 rounded-xl">
+            <i data-lucide="calendar" class="w-5 h-5"></i>
+            <span class="text-[10px] font-medium leading-none">Eventos</span>
+        </a>
+        <a href="pgms.php" class="bottom-nav-link flex flex-col items-center justify-center gap-0.5 mx-1 my-1 rounded-xl">
+            <i data-lucide="users" class="w-5 h-5"></i>
+            <span class="text-[10px] font-medium leading-none">PGMs</span>
+        </a>
+        <a href="sobre.php" class="bottom-nav-link flex flex-col items-center justify-center gap-0.5 mx-1 my-1 rounded-xl">
+            <i data-lucide="info" class="w-5 h-5"></i>
+            <span class="text-[10px] font-medium leading-none">Sobre</span>
+        </a>
+    </div>
+</nav>
+
 <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
 <script>
     lucide.createIcons();
+
+    // Fade-in on scroll
+    document.documentElement.classList.add('js');
+    const fadeEls = document.querySelectorAll('.fade-in-up');
+    if ('IntersectionObserver' in window) {
+        const io = new IntersectionObserver((entries) => {
+            entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+        }, { threshold: 0.06 });
+        fadeEls.forEach((el, i) => { el.style.transitionDelay = (i * 40) + 'ms'; io.observe(el); });
+    } else {
+        fadeEls.forEach(el => el.classList.add('visible'));
+    }
 
     function fmt_valor(valor) {
         if (valor === null || valor === undefined || valor === '') return '';

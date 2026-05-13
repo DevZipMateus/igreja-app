@@ -25,10 +25,17 @@ $temConteudo = $pagina && (
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sobre — <?= h($tema['nome_igreja'] ?? APP_NAME) ?></title>
     <?= favicon_tag($tema) ?>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         :root { <?= tema_css_vars($tema) ?> }
+        body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
         .galeria-slide { transition: opacity 0.5s ease-in-out; }
+        /* Bottom tab bar */
+        .bottom-nav-link { color: var(--app-muted); transition: color .18s, background-color .18s; -webkit-tap-highlight-color: transparent; }
+        .bottom-nav-link.active { color: var(--app-primary); background-color: color-mix(in srgb, var(--app-primary) 12%, transparent); }
     </style>
 </head>
 <body class="min-h-screen flex flex-col" style="background-color: var(--app-bg);">
@@ -63,7 +70,7 @@ $temConteudo = $pagina && (
 </div>
 
 <!-- ═══ CONTEÚDO ══════════════════════════════════════════════════════════ -->
-<main class="flex-1 px-4 py-5 sm:py-8">
+<main class="flex-1 px-4 py-5 pb-28 sm:pb-8">
     <div class="max-w-3xl mx-auto space-y-6">
 
         <?php if (!$temConteudo): ?>
@@ -221,6 +228,29 @@ $temConteudo = $pagina && (
 
     </div>
 </main>
+
+<!-- ═══ BOTTOM TAB BAR (mobile) ══════════════════════════════════════════ -->
+<nav class="md:hidden fixed bottom-0 left-0 right-0 z-50 border-t"
+     style="background-color: var(--app-card); border-color: var(--app-border); padding-bottom: env(safe-area-inset-bottom, 0px);">
+    <div class="grid grid-cols-4 h-16">
+        <a href="index.php" class="bottom-nav-link flex flex-col items-center justify-center gap-0.5 mx-1 my-1 rounded-xl">
+            <i data-lucide="home" class="w-5 h-5"></i>
+            <span class="text-[10px] font-medium leading-none">Home</span>
+        </a>
+        <a href="eventos.php" class="bottom-nav-link flex flex-col items-center justify-center gap-0.5 mx-1 my-1 rounded-xl">
+            <i data-lucide="calendar" class="w-5 h-5"></i>
+            <span class="text-[10px] font-medium leading-none">Eventos</span>
+        </a>
+        <a href="pgms.php" class="bottom-nav-link flex flex-col items-center justify-center gap-0.5 mx-1 my-1 rounded-xl">
+            <i data-lucide="users" class="w-5 h-5"></i>
+            <span class="text-[10px] font-medium leading-none">PGMs</span>
+        </a>
+        <a href="sobre.php" class="bottom-nav-link active flex flex-col items-center justify-center gap-0.5 mx-1 my-1 rounded-xl">
+            <i data-lucide="info" class="w-5 h-5"></i>
+            <span class="text-[10px] font-medium leading-none">Sobre</span>
+        </a>
+    </div>
+</nav>
 
 <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
 <script>
