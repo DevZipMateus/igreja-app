@@ -17,7 +17,7 @@ $tema = get_tema();
         :root { <?= tema_css_vars($tema) ?> }
     </style>
 </head>
-<body class="min-h-screen flex items-center justify-center p-4 overflow-x-hidden"
+<body class="min-h-screen flex items-center justify-center p-4"
       style="background: linear-gradient(135deg, color-mix(in srgb, var(--app-primary) 90%, black), color-mix(in srgb, var(--app-primary) 60%, black));">
 
     <div class="w-full max-w-sm">

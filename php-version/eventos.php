@@ -92,7 +92,7 @@ function is_hoje(string $date): bool {
         }
     </style>
 </head>
-<body class="min-h-screen flex flex-col overflow-x-hidden" style="background-color: var(--app-bg);">
+<body class="min-h-screen flex flex-col" style="background-color: var(--app-bg);">
 
 <!-- ═══ HEADER ════════════════════════════════════════════════════════════ -->
 <div class="text-white px-4 py-5 sm:py-8"

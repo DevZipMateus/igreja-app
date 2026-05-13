@@ -67,7 +67,7 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
         @media (min-width: 1024px) { #lightbox-img { max-height: 70vh; } }
     </style>
 </head>
-<body class="min-h-screen flex flex-col overflow-x-hidden" style="background-color: var(--app-bg); color: var(--app-text);">
+<body class="min-h-screen flex flex-col" style="background-color: var(--app-bg); color: var(--app-text);">
 
 <!-- ═══ HEADER ════════════════════════════════════════════════════════════ -->
 <header class="sticky top-0 z-40 border-b" style="background-color: var(--app-header); border-color: color-mix(in srgb, var(--app-header) 80%, black);">

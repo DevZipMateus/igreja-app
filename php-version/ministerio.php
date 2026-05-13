@@ -78,7 +78,7 @@ function is_hoje(string $date): bool {
         .animate-slide-up { animation: slideUp 0.3s ease-out; }
     </style>
 </head>
-<body class="min-h-screen flex flex-col overflow-x-hidden" style="background-color: #f8fafc;">
+<body class="min-h-screen flex flex-col" style="background-color: #f8fafc;">
 
 <!-- ═══ HERO CAPA ════════════════════════════════════════════════════════ -->
 <div class="relative h-52 sm:h-72 md:h-80 lg:h-96 overflow-hidden" style="background-color: var(--app-primary);">

@@ -62,7 +62,13 @@ $ADMIN_NAV = [
             --sidebar-border:    color-mix(in srgb, var(--app-primary-text) 15%, transparent);
             --sidebar-active-bg: var(--app-accent);
             --sidebar-active-fg: #1A1A1A;
-            --admin-page-bg:     color-mix(in srgb, var(--app-bg) 70%, white);
+            /* Painel admin: fundo e texto fixos para melhor legibilidade */
+            --app-bg:        #ffffff;
+            --app-card:      #ffffff;
+            --app-text:      #111827;
+            --app-muted:     #6b7280;
+            --app-border:    #e5e7eb;
+            --admin-page-bg: #f1f5f9;
         }
         body { font-family: var(--font-body); -webkit-font-smoothing: antialiased; background-color: var(--admin-page-bg); }
         .font-display { font-family: var(--font-display); font-style: italic; letter-spacing: -0.01em; }
