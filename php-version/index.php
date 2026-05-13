@@ -289,20 +289,22 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
         <!-- MINISTÉRIOS dinâmicos -->
         <?php foreach ($ministerios as $min): ?>
         <a href="ministerio.php?slug=<?= urlencode($min['slug']) ?>"
-           class="card-section fade-in-up group block rounded-2xl overflow-hidden border"
+           class="card-section fade-in-up group flex flex-col rounded-2xl overflow-hidden border"
            style="background-color: var(--app-card); border-color: var(--app-border); box-shadow: 0 1px 2px rgba(15,26,20,.04);">
-            <div class="relative aspect-square overflow-hidden flex flex-col items-end justify-end p-4">
+            <!-- Imagem quadrada -->
+            <div class="relative aspect-square overflow-hidden">
                 <?php if (!empty($min['imagem_capa'])): ?>
                     <img src="<?= h($min['imagem_capa']) ?>" alt="<?= h($min['nome']) ?>"
-                         class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
-                    <div class="absolute inset-0 section-card-overlay"></div>
+                         class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
                 <?php else: ?>
-                    <div class="absolute inset-0"
-                         style="<?= $hasSectionBg ? 'background-color:' . h($tema['section_bg_color']) . ';' : 'background: linear-gradient(160deg, #1a1a1a, #3a3a3a);' ?>"></div>
+                    <div class="w-full h-full"
+                         style="<?= $hasSectionBg ? 'background-color:' . h($tema['section_bg_color']) . ';' : 'background: linear-gradient(160deg, var(--app-primary), color-mix(in srgb, var(--app-primary) 55%, black));' ?>">
+                    </div>
                 <?php endif; ?>
-                <div class="relative z-10 w-full text-left" style="color: <?= h($sectionTextColor) ?>;">
-                    <p class="font-display text-lg sm:text-xl font-medium leading-tight drop-shadow"><?= h($min['nome']) ?></p>
-                </div>
+            </div>
+            <!-- Nome em fundo sólido — sempre legível -->
+            <div class="px-3 py-2.5 border-t" style="border-color: var(--app-border);">
+                <p class="font-display text-sm sm:text-base font-medium leading-tight truncate" style="color: var(--app-text);"><?= h($min['nome']) ?></p>
             </div>
         </a>
         <?php endforeach; ?>
