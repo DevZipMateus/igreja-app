@@ -6,7 +6,7 @@ require_once __DIR__ . '/../includes/push.php';
 
 $user = get_session_user();
 if (!$user) json_error('Não autenticado.', 401);
-if ($user['role'] !== 'admin_master') json_error('Acesso negado.', 403);
+if (!in_array($user['role'], ['admin_master', 'lider'])) json_error('Acesso negado.', 403);
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') json_error('Método não permitido.', 405);
 

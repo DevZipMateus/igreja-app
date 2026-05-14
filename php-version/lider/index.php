@@ -460,18 +460,29 @@ $is_admin = $user['role'] === 'admin_master';
         </form>
 
         <!-- Footer -->
-        <div class="px-6 py-4 border-t flex flex-col-reverse sm:flex-row gap-2 sm:gap-3 sm:justify-end" style="border-color: var(--app-border);">
-            <button type="button" onclick="closeEventoModal()"
-                    class="w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-lg border text-sm font-medium transition-colors hover:bg-slate-50"
-                    style="border-color: var(--app-border); color: var(--app-text);">
-                Cancelar
-            </button>
-            <button type="submit" form="evento-form" id="evento-submit-btn"
-                    class="w-full sm:w-auto px-5 py-2.5 sm:py-2 rounded-lg text-sm font-semibold text-white transition-opacity hover:opacity-90 flex items-center justify-center gap-1.5"
-                    style="background-color: var(--app-primary);">
-                <i data-lucide="save" class="w-4 h-4"></i>
-                <span id="evento-submit-label">Salvar</span>
-            </button>
+        <div class="px-6 py-4 border-t" style="border-color: var(--app-border);">
+            <!-- Checkbox notificar (só para novo evento) -->
+            <label id="notif-check-wrap" class="flex items-center gap-2 mb-3 cursor-pointer select-none">
+                <input type="checkbox" id="evento-notificar" checked
+                       class="w-4 h-4 rounded accent-[var(--app-primary)]">
+                <span class="text-sm" style="color: var(--app-muted);">
+                    <i data-lucide="bell" class="w-3.5 h-3.5 inline -mt-0.5 mr-0.5"></i>
+                    Notificar membros do ministério
+                </span>
+            </label>
+            <div class="flex flex-col-reverse sm:flex-row gap-2 sm:gap-3 sm:justify-end">
+                <button type="button" onclick="closeEventoModal()"
+                        class="w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-lg border text-sm font-medium transition-colors hover:bg-slate-50"
+                        style="border-color: var(--app-border); color: var(--app-text);">
+                    Cancelar
+                </button>
+                <button type="submit" form="evento-form" id="evento-submit-btn"
+                        class="w-full sm:w-auto px-5 py-2.5 sm:py-2 rounded-lg text-sm font-semibold text-white transition-opacity hover:opacity-90 flex items-center justify-center gap-1.5"
+                        style="background-color: var(--app-primary);">
+                    <i data-lucide="save" class="w-4 h-4"></i>
+                    <span id="evento-submit-label">Salvar</span>
+                </button>
+            </div>
         </div>
     </div>
 </div>
@@ -877,6 +888,10 @@ async function openEventoModal(id) {
     const title   = document.getElementById('evento-modal-title');
     const label   = document.getElementById('evento-submit-label');
 
+    // Mostra checkbox "Notificar" só ao criar, não ao editar
+    const notifWrap = document.getElementById('notif-check-wrap');
+    if (notifWrap) notifWrap.style.display = id ? 'none' : 'flex';
+
     if (id) {
         title.textContent = 'Editar Evento';
         label.textContent = 'Salvar alterações';
@@ -1009,6 +1024,31 @@ async function submitEvento(e) {
         if (!res.ok) throw new Error(json.error || 'Erro desconhecido');
 
         showToast(id ? 'Evento atualizado!' : 'Evento criado!');
+
+        // Envia notificação push ao criar novo evento (se checkbox marcado)
+        if (!id && document.getElementById('evento-notificar')?.checked && selectedMinisterioId) {
+            const dataFmt = payload.data_evento
+                ? new Date(payload.data_evento).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+                : null;
+            const notifBody = [
+                dataFmt ? `📅 ${dataFmt}` : null,
+                payload.local_evento ? `📍 ${payload.local_evento}` : null,
+            ].filter(Boolean).join(' · ') || 'Confira os detalhes no app.';
+
+            fetch('../api/push-notify.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': CSRF },
+                body: JSON.stringify({
+                    ministerio_id: selectedMinisterioId,
+                    title: `📣 ${payload.titulo}`,
+                    body:  notifBody,
+                    url:   '/eventos.php',
+                }),
+            }).then(r => r.json()).then(d => {
+                if (d.sent > 0) showToast(`Notificação enviada para ${d.sent} membro(s)!`);
+            }).catch(() => {});
+        }
+
         closeEventoModal();
         loadEventos(selectedMinisterioId);
     } catch (err) {
