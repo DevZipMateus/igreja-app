@@ -64,3 +64,33 @@ foreach ($horarios as $h) {
 }
 
 echo "Total: {$sent_total} notificações\n";
+
+// ── Notificações agendadas de banners/eventos ─────────────────────────────────
+$pending = db_query(
+    "SELECT * FROM push_scheduled_notifications WHERE sent = 0 AND send_at <= NOW()",
+    []
+);
+
+$sched_total = 0;
+
+foreach ($pending as $notif) {
+    $subs  = db_query('SELECT * FROM push_subscriptions', []);
+    $count = 0;
+    foreach ($subs as $sub) {
+        if (push_send($sub, $notif['title'], $notif['body'], ['url' => $notif['url'] ?? '/eventos.php'])) {
+            $count++;
+        }
+    }
+
+    db_execute(
+        'UPDATE push_scheduled_notifications SET sent = 1, sent_at = NOW() WHERE id = ?',
+        [(int) $notif['id']]
+    );
+
+    $sched_total += $count;
+    echo "[{$now->format('H:i')}] Agendada #{$notif['id']} \"{$notif['title']}\": {$count} notificações enviadas\n";
+}
+
+if ($sched_total > 0) {
+    echo "Agendadas: {$sched_total} notificações enviadas\n";
+}

@@ -28,3 +28,17 @@ CREATE TABLE IF NOT EXISTS push_notification_log (
     created_at    DATETIME DEFAULT NOW(),
     UNIQUE KEY uq_lock (lock_key)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Notificações agendadas para banners/eventos
+CREATE TABLE IF NOT EXISTS push_scheduled_notifications (
+    id         INT AUTO_INCREMENT PRIMARY KEY,
+    banner_id  INT NULL,
+    title      VARCHAR(255) NOT NULL,
+    body       TEXT NOT NULL,
+    url        VARCHAR(500) DEFAULT '/eventos.php',
+    send_at    DATETIME NOT NULL,
+    sent       TINYINT(1) NOT NULL DEFAULT 0,
+    sent_at    DATETIME NULL,
+    created_at DATETIME DEFAULT NOW(),
+    INDEX idx_pending (sent, send_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

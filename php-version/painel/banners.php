@@ -181,6 +181,18 @@ include __DIR__ . '/_admin_open.php';
                 </div>
             </div>
 
+            <!-- Notificações agendadas (aparece só quando data_evento está preenchida) -->
+            <div id="notif-schedule-wrap" class="hidden border-t pt-4" style="border-color: var(--app-border);">
+                <p class="text-[10px] tracking-[0.18em] uppercase font-bold mb-3" style="color: var(--app-muted);">
+                    <i data-lucide="bell" class="w-3 h-3 inline -mt-0.5 mr-1"></i>
+                    Notificações automáticas
+                </p>
+                <p class="text-xs mb-3" style="color: var(--app-muted);">Selecione quando enviar notificação push para todos os membros:</p>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2" id="notif-timings">
+                    <!-- checkboxes injected by JS -->
+                </div>
+            </div>
+
             <div class="flex items-center gap-2">
                 <input id="f-ativo" type="checkbox" class="w-4 h-4 rounded" style="accent-color: var(--app-primary);" checked>
                 <label for="f-ativo" class="text-sm" style="color: var(--app-text);">Ativo (visível no carousel)</label>
@@ -242,7 +254,42 @@ include __DIR__ . '/_admin_open.php';
         document.getElementById('f-img-file').value = '';
         document.getElementById('img-preview-wrap').classList.add('hidden');
         document.getElementById('edit-id').value = '';
+        // Reset notification section
+        const wrap = document.getElementById('notif-schedule-wrap');
+        if (wrap) wrap.classList.add('hidden');
+        const grid = document.getElementById('notif-timings');
+        if (grid) grid.innerHTML = '';
     }
+
+    const NOTIF_OPTIONS = [
+        { value: 'now', label: 'Ao salvar (agora)' },
+        { value: '7d',  label: '1 semana antes' },
+        { value: '3d',  label: '3 dias antes' },
+        { value: '1d',  label: '1 dia antes' },
+        { value: '2h',  label: '2 horas antes' },
+        { value: '30m', label: '30 min antes' },
+    ];
+
+    function updateNotifSection() {
+        const dataVal = document.getElementById('f-data-evento').value;
+        const wrap    = document.getElementById('notif-schedule-wrap');
+        if (!wrap) return;
+        if (!dataVal) { wrap.classList.add('hidden'); return; }
+        wrap.classList.remove('hidden');
+        // Build checkboxes if not already built
+        const grid = document.getElementById('notif-timings');
+        if (grid.children.length === 0) {
+            NOTIF_OPTIONS.forEach(opt => {
+                const label = document.createElement('label');
+                label.className = 'flex items-center gap-2 text-sm cursor-pointer select-none';
+                label.style.color = 'var(--app-text)';
+                label.innerHTML = `<input type="checkbox" value="${opt.value}" class="notif-timing w-4 h-4 rounded" style="accent-color:var(--app-primary);" ${opt.value === 'now' || opt.value === '2h' || opt.value === '1d' ? 'checked' : ''}> ${opt.label}`;
+                grid.appendChild(label);
+            });
+        }
+    }
+
+    document.getElementById('f-data-evento').addEventListener('change', updateNotifSection);
 
     document.getElementById('f-img-file').addEventListener('change', function() {
         const file = this.files[0];
@@ -320,6 +367,25 @@ include __DIR__ . '/_admin_open.php';
             const data = await r.json();
             if (!r.ok) throw new Error(data.error || 'Erro ao salvar.');
             showToast(id ? 'Banner atualizado!' : 'Banner criado!');
+            // Schedule push notifications if timings selected
+            const timings = [...document.querySelectorAll('.notif-timing:checked')].map(c => c.value);
+            if (dataEvento && timings.length > 0) {
+                const bannerId = id ? parseInt(id) : (data.id || null);
+                fetch('../api/push-schedule.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF },
+                    body: JSON.stringify({
+                        banner_id:    bannerId,
+                        titulo:       document.getElementById('f-titulo').value.trim(),
+                        local_evento: document.getElementById('f-local').value.trim(),
+                        data_evento:  dataEvento.replace('T', ' '),
+                        timings,
+                    }),
+                }).then(r => r.json()).then(d => {
+                    if (d.sent_now > 0) showToast(`Notificação enviada para ${d.sent_now} membro(s)!`);
+                    else if (d.scheduled > 0) showToast(`${d.scheduled} notificação(ões) agendada(s)!`);
+                }).catch(() => {});
+            }
             closeModal();
             setTimeout(() => location.reload(), 800);
         } catch(e) {
