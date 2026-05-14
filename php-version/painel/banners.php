@@ -323,6 +323,11 @@ include __DIR__ . '/_admin_open.php';
             document.getElementById('f-ativo').checked  = !!parseInt(b.ativo);
             if (b.data_evento) {
                 document.getElementById('f-data-evento').value = b.data_evento.replace(' ','T').substring(0,16);
+                // Força rebuild dos checkboxes com todos desmarcados para edição
+                const grid = document.getElementById('notif-timings');
+                if (grid) grid.innerHTML = '';
+                updateNotifSection();
+                document.querySelectorAll('.notif-timing').forEach(c => c.checked = false);
             }
             if (b.imagem_url) {
                 document.getElementById('f-imagem-url').value = b.imagem_url;
