@@ -33,6 +33,8 @@ if (!$user || !password_verify($senha, $user['senha_hash'])) {
 record_login_attempt($ip, $login, true);
 login_user($user);
 
+$_SESSION['show_notif_prompt'] = true;
+
 json_ok([
     'success'        => true,
     'primeiro_acesso' => (bool) $user['primeiro_acesso'],

@@ -9,6 +9,10 @@ $ministerios = db_query('SELECT * FROM ministerios WHERE ativo = 1 ORDER BY nome
 $banners     = db_query('SELECT * FROM banners WHERE ativo = 1 ORDER BY ordem ASC, created_at DESC');
 
 $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
+
+// Flag: mostrar banner de notificação só na primeira abertura após login
+$show_notif_banner = !empty($_SESSION['show_notif_prompt']);
+unset($_SESSION['show_notif_prompt']);
 ?>
 <!-- ibc-v4-refinado -->
 <!DOCTYPE html>
@@ -696,17 +700,18 @@ function dismissPushBanner() {
 
 (async function () {
     if (!('Notification' in window)) return;
-    // Já tem permissão — registra silenciosamente se ainda não registrou
+    // Já tem permissão — registra silenciosamente se ainda não registrou neste dispositivo
     if (Notification.permission === 'granted' && !localStorage.getItem('push-registered')) {
         await registerPushGlobal();
         return;
     }
-    // Ainda não perguntou — mostra banner após 3s (uma única vez)
-    if (Notification.permission === 'default' && !localStorage.getItem('push-dismissed')) {
+    // Primeira abertura após login — mostra banner se ainda não perguntou
+    const firstLogin = <?= $show_notif_banner ? 'true' : 'false' ?>;
+    if (firstLogin && Notification.permission === 'default') {
         setTimeout(() => {
             const b = document.getElementById('push-notif-banner');
             if (b) b.style.display = 'block';
-        }, 3000);
+        }, 1500);
     }
 })();
 <?php endif; ?>
