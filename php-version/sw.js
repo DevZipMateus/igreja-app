@@ -22,6 +22,34 @@ self.addEventListener('activate', e => {
     );
 });
 
+// Recebe push do servidor e exibe notificação
+self.addEventListener('push', e => {
+    let data = { title: 'Igreja', body: 'Nova notificação', icon: '/api/pwa-icon.php?size=192', url: '/' };
+    try { data = { ...data, ...e.data.json() }; } catch (_) {}
+    e.waitUntil(
+        self.registration.showNotification(data.title, {
+            body:    data.body,
+            icon:    data.icon,
+            badge:   '/api/pwa-icon.php?size=72',
+            tag:     data.tag || 'push',
+            data:    { url: data.url },
+            vibrate: [200, 100, 200],
+        })
+    );
+});
+
+// Abre a URL ao clicar na notificação
+self.addEventListener('notificationclick', e => {
+    e.notification.close();
+    const url = e.notification.data?.url || '/';
+    e.waitUntil(
+        clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+            const found = list.find(c => c.url.includes(self.location.origin));
+            return found ? found.focus() : clients.openWindow(url);
+        })
+    );
+});
+
 self.addEventListener('fetch', e => {
     if (e.request.method !== 'GET') return;
 

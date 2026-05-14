@@ -115,6 +115,44 @@ function is_hoje(string $date): bool {
 <!-- ═══ CONTEÚDO ══════════════════════════════════════════════════════════ -->
 <main class="flex-1 px-4 py-5 space-y-7 max-w-2xl md:max-w-3xl lg:max-w-4xl w-full mx-auto">
 
+    <!-- Notificações (só para membros logados) -->
+    <?php if ($user): ?>
+    <section id="notif-section" class="rounded-2xl border shadow-sm p-4"
+             style="background-color: var(--app-card); border-color: var(--app-border);">
+        <div class="flex items-center gap-2 mb-1">
+            <i data-lucide="bell" class="w-4 h-4" style="color: var(--app-primary);"></i>
+            <h2 class="font-bold text-base" style="color: var(--app-text);">Notificações deste ministério</h2>
+        </div>
+        <p class="text-xs mb-4" style="color: var(--app-muted);">Escolha o que deseja receber</p>
+
+        <div class="space-y-3">
+            <div class="flex items-center justify-between gap-3">
+                <div>
+                    <p class="text-sm font-medium" style="color: var(--app-text);">Novos eventos</p>
+                    <p class="text-xs" style="color: var(--app-muted);">Quando um evento for adicionado aqui</p>
+                </div>
+                <div id="toggle-events-track" onclick="toggleNotif('events')"
+                     class="relative w-11 h-6 rounded-full cursor-pointer flex-shrink-0 transition-colors duration-200"
+                     style="background-color: var(--app-border);">
+                    <div id="toggle-events-thumb" class="absolute left-0.5 top-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform duration-200"></div>
+                </div>
+            </div>
+            <div class="flex items-center justify-between gap-3">
+                <div>
+                    <p class="text-sm font-medium" style="color: var(--app-text);">Lembrete de horários</p>
+                    <p class="text-xs" style="color: var(--app-muted);">2h antes dos horários fixos deste ministério</p>
+                </div>
+                <div id="toggle-schedules-track" onclick="toggleNotif('schedules')"
+                     class="relative w-11 h-6 rounded-full cursor-pointer flex-shrink-0 transition-colors duration-200"
+                     style="background-color: var(--app-border);">
+                    <div id="toggle-schedules-thumb" class="absolute left-0.5 top-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform duration-200"></div>
+                </div>
+            </div>
+        </div>
+        <p id="notif-status" class="text-xs mt-3 min-h-[1rem]" style="color: var(--app-muted);"></p>
+    </section>
+    <?php endif; ?>
+
     <!-- Descrição completa (se houver e for diferente do resumo do hero) -->
     <?php if (!empty($ministerio['descricao'])): ?>
     <section class="bg-white rounded-2xl border border-slate-100 shadow-sm p-5"
@@ -422,6 +460,69 @@ function is_hoje(string $date): bool {
     }
 
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAgendaModal(); });
+
+    // ── Push Notifications ────────────────────────────────────────────────────
+    <?php if ($user): ?>
+    const VAPID_PUB = '<?= VAPID_PUBLIC_KEY ?>';
+    const MIN_ID    = <?= (int)$ministerio['id'] ?>;
+    let notifPrefs  = { notify_events: 0, notify_schedules: 0 };
+
+    function _b64u(b) {
+        const pad = '='.repeat((4 - b.length % 4) % 4);
+        const raw = atob((b + pad).replace(/-/g, '+').replace(/_/g, '/'));
+        return Uint8Array.from([...raw].map(c => c.charCodeAt(0)));
+    }
+
+    function setToggle(type, on) {
+        const track = document.getElementById(`toggle-${type}-track`);
+        const thumb = document.getElementById(`toggle-${type}-thumb`);
+        if (!track) return;
+        track.style.backgroundColor = on ? 'var(--app-primary)' : 'var(--app-border)';
+        thumb.style.transform       = on ? 'translateX(20px)' : 'translateX(0)';
+    }
+
+    async function ensureSubscription() {
+        if (!('serviceWorker' in navigator && 'PushManager' in window))
+            throw new Error('Push não suportado neste navegador');
+        const perm = await Notification.requestPermission();
+        if (perm !== 'granted') throw new Error('Permissão de notificação negada');
+        const reg = await navigator.serviceWorker.ready;
+        let sub   = await reg.pushManager.getSubscription();
+        if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: _b64u(VAPID_PUB) });
+        const j = sub.toJSON();
+        await fetch('/api/push-subscribe.php', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }),
+        });
+    }
+
+    async function toggleNotif(type) {
+        const st  = document.getElementById('notif-status');
+        const key = type === 'events' ? 'notify_events' : 'notify_schedules';
+        const next = notifPrefs[key] ? 0 : 1;
+        try {
+            if (next) { st.textContent = 'Ativando…'; await ensureSubscription(); }
+            const res  = await fetch('/api/push-ministry-prefs.php', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ministerio_id: MIN_ID, [key]: next }),
+            });
+            const data = await res.json();
+            notifPrefs = { notify_events: data.notify_events, notify_schedules: data.notify_schedules };
+            setToggle('events',    data.notify_events);
+            setToggle('schedules', data.notify_schedules);
+            st.textContent = next ? 'Notificações ativadas ✓' : 'Notificações desativadas';
+        } catch (err) {
+            st.textContent = err.message;
+        }
+        setTimeout(() => { st.textContent = ''; }, 4000);
+    }
+
+    // Carrega estado atual
+    fetch('/api/push-ministry-prefs.php?ministerio_id=' + MIN_ID)
+        .then(r => r.json())
+        .then(d => { notifPrefs = d; setToggle('events', d.notify_events); setToggle('schedules', d.notify_schedules); })
+        .catch(() => {});
+    <?php endif; ?>
 </script>
 </body>
 </html>
