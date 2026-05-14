@@ -11,11 +11,13 @@ api_require_admin();
 
 $body = get_json_body();
 
-$banner_id   = isset($body['banner_id'])   ? (int) $body['banner_id']     : null;
-$titulo      = trim($body['titulo']        ?? '');
-$local_evento = trim($body['local_evento'] ?? '');
-$data_evento  = trim($body['data_evento']  ?? '');
-$timings      = $body['timings']           ?? [];
+$banner_id      = isset($body['banner_id'])    ? (int) $body['banner_id']    : null;
+$titulo         = trim($body['titulo']         ?? '');
+$local_evento   = trim($body['local_evento']   ?? '');
+$data_evento    = trim($body['data_evento']    ?? '');
+$timings        = $body['timings']             ?? [];
+$custom_send_at = trim($body['custom_send_at'] ?? ''); // para agendamento manual
+$custom_body    = trim($body['custom_body']    ?? ''); // corpo customizado de aviso
 
 if (empty($titulo)) {
     json_error('O campo "titulo" é obrigatório.', 400);
@@ -33,6 +35,22 @@ if ($data_evento !== '') {
     } catch (\Throwable) {
         json_error('Formato de "data_evento" inválido.', 400);
     }
+}
+
+// Se custom_send_at for fornecido (agendamento manual), insere direto e retorna
+if ($custom_send_at !== '') {
+    $notif_body_manual = $custom_body !== '' ? $custom_body : 'Confira os detalhes no app.';
+    try {
+        $send_at_dt = new DateTimeImmutable($custom_send_at, $tz);
+    } catch (\Throwable) {
+        json_error('Formato de "custom_send_at" inválido.', 400);
+    }
+    db_execute(
+        'INSERT INTO push_scheduled_notifications (banner_id, title, body, url, send_at, sent, created_at)
+         VALUES (?, ?, ?, ?, ?, 0, NOW())',
+        [$banner_id, $titulo, $notif_body_manual, '/index.php', $send_at_dt->format('Y-m-d H:i:s')]
+    );
+    json_ok(['scheduled' => 1, 'sent_now' => 0]);
 }
 
 // Build notification body text

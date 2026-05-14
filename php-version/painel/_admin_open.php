@@ -34,6 +34,7 @@ $ADMIN_NAV = [
     ['sobre.php',       'info',             'Sobre a Igreja'],
     ['pgms.php',        'book-open',        'PGMs'],
     ['tema.php',        'palette',          'Aparência'],
+    ['notificacoes.php','bell',             'Notificações'],
     ['backup.php',      'shield',           'Backup e Segurança'],
 ];
 ?>
