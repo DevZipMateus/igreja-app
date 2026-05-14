@@ -133,6 +133,21 @@ function favicon_tag(array $tema): string {
     return '';
 }
 
+function pwa_meta_tags(array $tema): string {
+    $primary = h($tema['primary_color'] ?? '#166534');
+    $nome    = h($tema['nome_igreja']   ?? 'Igreja');
+    return implode("\n    ", [
+        '<link rel="manifest" href="/manifest.php">',
+        '<meta name="theme-color" content="' . $primary . '">',
+        '<meta name="mobile-web-app-capable" content="yes">',
+        '<meta name="apple-mobile-web-app-capable" content="yes">',
+        '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">',
+        '<meta name="apple-mobile-web-app-title" content="' . $nome . '">',
+        '<link rel="apple-touch-icon" href="/api/pwa-icon.php?size=192">',
+        '<script>if("serviceWorker"in navigator)navigator.serviceWorker.register("/sw.js");</script>',
+    ]);
+}
+
 function slugify(string $text): string {
     $text = mb_strtolower(trim($text), 'UTF-8');
     $text = iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $text);

@@ -25,6 +25,7 @@ $temConteudo = $pagina && (
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sobre — <?= h($tema['nome_igreja'] ?? APP_NAME) ?></title>
     <?= favicon_tag($tema) ?>
+    <?= pwa_meta_tags($tema) ?>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">

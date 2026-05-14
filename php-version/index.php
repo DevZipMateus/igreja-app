@@ -18,6 +18,7 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= h($nome_exibido) ?></title>
     <?= favicon_tag($tema) ?>
+    <?= pwa_meta_tags($tema) ?>
 
     <!-- Tipografia editorial: serif para títulos, sans humanista para corpo -->
     <link rel="preconnect" href="https://fonts.googleapis.com">

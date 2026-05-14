@@ -30,6 +30,7 @@ $is_admin = $user['role'] === 'admin_master';
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Área do Líder — <?= h($nome_exibido) ?></title>
     <?= favicon_tag($tema) ?>
+    <?= pwa_meta_tags($tema) ?>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         :root {

@@ -68,6 +68,7 @@ function is_hoje(string $date): bool {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= h($ministerio['nome']) ?> — <?= h($tema['nome_igreja'] ?? APP_NAME) ?></title>
     <?= favicon_tag($tema) ?>
+    <?= pwa_meta_tags($tema) ?>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         :root { <?= tema_css_vars($tema) ?> }
