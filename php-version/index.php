@@ -486,6 +486,49 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
     }
 </script>
 
+<!-- Banner de permissão de notificações (usuário logado) -->
+<?php if ($user): ?>
+<div id="push-notif-banner"
+     style="display:none; position:fixed; bottom:0; left:0; right:0; z-index:9997;
+            background: var(--app-card); border-top: 1px solid var(--app-border);
+            box-shadow: 0 -4px 24px rgba(0,0,0,0.12); padding: 16px 20px 28px;
+            border-radius: 20px 20px 0 0; font-family: 'Plus Jakarta Sans', system-ui, sans-serif;">
+
+    <button onclick="dismissPushBanner()"
+            style="position:absolute; top:12px; right:16px; background:none; border:none;
+                   cursor:pointer; color:var(--app-muted); padding:4px; line-height:1;">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24"
+             stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+    </button>
+
+    <div style="display:flex; align-items:center; gap:12px; margin-bottom:14px;">
+        <div style="width:42px; height:42px; border-radius:12px; background:var(--app-primary);
+                    display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" viewBox="0 0 24 24"
+                 stroke="white" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17H9a6 6 0 016-6V7a3 3 0 10-6 0v4a6 6 0 016 6zm0 0a3 3 0 01-6 0"/></svg>
+        </div>
+        <div>
+            <p style="margin:0; font-weight:700; font-size:15px; color:var(--app-text);">Ativar notificações</p>
+            <p style="margin:0; font-size:13px; color:var(--app-muted);">Receba avisos de eventos e cultos</p>
+        </div>
+    </div>
+
+    <div style="display:flex; gap:10px;">
+        <button onclick="dismissPushBanner()"
+                style="flex:1; padding:10px; border-radius:12px; border:1px solid var(--app-border);
+                       background:none; font-size:14px; font-weight:500; color:var(--app-muted); cursor:pointer;">
+            Agora não
+        </button>
+        <button id="push-notif-btn" onclick="activatePushNotif()"
+                style="flex:2; padding:10px; border-radius:12px; border:none;
+                       background:var(--app-primary); color:var(--app-primary-text);
+                       font-size:14px; font-weight:600; cursor:pointer;">
+            🔔 Ativar
+        </button>
+    </div>
+</div>
+<?php endif; ?>
+
 <!-- Banner de instalação iOS -->
 <div id="ios-install-banner"
      style="display:none; position:fixed; bottom:0; left:0; right:0; z-index:9999;
@@ -605,6 +648,68 @@ function dismissIosBanner() {
     const b = document.getElementById('ios-install-banner');
     if (b) b.style.display = 'none';
 }
+
+<?php if ($user): ?>
+// ── Notificações globais ──────────────────────────────────────────────────────
+const _VPUB = '<?= VAPID_PUBLIC_KEY ?>';
+
+function _b64uArr(b) {
+    const pad = '='.repeat((4 - b.length % 4) % 4);
+    const raw = atob((b + pad).replace(/-/g, '+').replace(/_/g, '/'));
+    return Uint8Array.from([...raw].map(c => c.charCodeAt(0)));
+}
+
+async function registerPushGlobal() {
+    if (!('serviceWorker' in navigator && 'PushManager' in window)) return false;
+    if (Notification.permission !== 'granted') return false;
+    const reg = await navigator.serviceWorker.ready;
+    let sub   = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: _b64uArr(_VPUB) });
+    const j = sub.toJSON();
+    await fetch('/api/push-subscribe.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }),
+    });
+    localStorage.setItem('push-registered', '1');
+    return true;
+}
+
+async function activatePushNotif() {
+    const btn = document.getElementById('push-notif-btn');
+    btn.textContent = 'Ativando…';
+    btn.disabled = true;
+    const perm = await Notification.requestPermission();
+    if (perm === 'granted') {
+        await registerPushGlobal();
+        document.getElementById('push-notif-banner').style.display = 'none';
+    } else {
+        localStorage.setItem('push-dismissed', '1');
+        document.getElementById('push-notif-banner').style.display = 'none';
+    }
+}
+
+function dismissPushBanner() {
+    localStorage.setItem('push-dismissed', '1');
+    document.getElementById('push-notif-banner').style.display = 'none';
+}
+
+(async function () {
+    if (!('Notification' in window)) return;
+    // Já tem permissão — registra silenciosamente se ainda não registrou
+    if (Notification.permission === 'granted' && !localStorage.getItem('push-registered')) {
+        await registerPushGlobal();
+        return;
+    }
+    // Ainda não perguntou — mostra banner após 3s (uma única vez)
+    if (Notification.permission === 'default' && !localStorage.getItem('push-dismissed')) {
+        setTimeout(() => {
+            const b = document.getElementById('push-notif-banner');
+            if (b) b.style.display = 'block';
+        }, 3000);
+    }
+})();
+<?php endif; ?>
 </script>
 </body>
 </html>
