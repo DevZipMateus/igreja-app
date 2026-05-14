@@ -19,6 +19,19 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
     <title><?= h($nome_exibido) ?></title>
     <?= favicon_tag($tema) ?>
     <?= pwa_meta_tags($tema) ?>
+    <script>
+        window._deferredInstall = null;
+        window.addEventListener('beforeinstallprompt', function(e) {
+            e.preventDefault();
+            window._deferredInstall = e;
+            var btn = document.getElementById('btn-install-app');
+            if (btn) btn.style.display = 'flex';
+        });
+        window.addEventListener('appinstalled', function() {
+            var btn = document.getElementById('btn-install-app');
+            if (btn) btn.style.display = 'none';
+        });
+    </script>
 
     <!-- Tipografia editorial: serif para títulos, sans humanista para corpo -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -161,6 +174,12 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
                         <a href="trocar-senha.php" class="flex items-center gap-3 px-4 py-3 text-sm hover:opacity-80" style="color: var(--app-text);" role="menuitem">
                             <i data-lucide="key-round" class="w-4 h-4" style="color: var(--app-muted);"></i> Minha Conta
                         </a>
+                        <button id="btn-install-app" onclick="triggerInstall()"
+                                style="display:none; color: var(--app-text);"
+                                class="flex items-center gap-3 px-4 py-3 text-sm hover:opacity-80 w-full text-left"
+                                role="menuitem">
+                            <i data-lucide="download" class="w-4 h-4" style="color: var(--app-muted);"></i> Baixar App
+                        </button>
                         <a href="logout.php" class="flex items-center gap-3 px-4 py-3 text-sm text-red-600 hover:bg-red-50 border-t" style="border-color: var(--app-border);" role="menuitem">
                             <i data-lucide="log-out" class="w-4 h-4"></i> Sair
                         </a>
@@ -535,16 +554,51 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
 
 <script>
 (function () {
-    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
-    const isSafari = /Safari/.test(navigator.userAgent) && !/CriOS|FxiOS|OPiOS|mercury/.test(navigator.userAgent);
-    const isStandalone = window.navigator.standalone === true;
-    if (isIOS && isSafari && !isStandalone && !localStorage.getItem('pwa-ios-dismissed')) {
-        setTimeout(() => {
-            const b = document.getElementById('ios-install-banner');
-            if (b) b.style.display = 'block';
-        }, 2500);
+    const isIOS       = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+    const isSafari    = /Safari/.test(navigator.userAgent) && !/CriOS|FxiOS|OPiOS|mercury/.test(navigator.userAgent);
+    const isStandalone = window.navigator.standalone === true
+                      || window.matchMedia('(display-mode: standalone)').matches;
+
+    if (isStandalone) return; // já instalado, não mostra nada
+
+    if (isIOS && isSafari) {
+        // Mostra botão no menu
+        const btn = document.getElementById('btn-install-app');
+        if (btn) btn.style.display = 'flex';
+        // Auto-mostra banner só na primeira visita
+        if (!localStorage.getItem('pwa-ios-dismissed')) {
+            setTimeout(() => {
+                const b = document.getElementById('ios-install-banner');
+                if (b) b.style.display = 'block';
+            }, 2500);
+        }
     }
+    // Android: botão aparece via evento beforeinstallprompt (script no <head>)
 })();
+
+function triggerInstall() {
+    // Fecha o dropdown
+    const dd = document.getElementById('user-dropdown');
+    if (dd) dd.classList.add('hidden');
+    const mb = document.getElementById('user-menu-btn');
+    if (mb) mb.setAttribute('aria-expanded', 'false');
+
+    if (window._deferredInstall) {
+        // Android Chrome — abre o prompt nativo
+        window._deferredInstall.prompt();
+        window._deferredInstall.userChoice.then(choice => {
+            if (choice.outcome === 'accepted') {
+                const btn = document.getElementById('btn-install-app');
+                if (btn) btn.style.display = 'none';
+            }
+            window._deferredInstall = null;
+        });
+    } else {
+        // iOS Safari — mostra instruções
+        const b = document.getElementById('ios-install-banner');
+        if (b) b.style.display = 'block';
+    }
+}
 
 function dismissIosBanner() {
     localStorage.setItem('pwa-ios-dismissed', '1');
