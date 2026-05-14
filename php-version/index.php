@@ -466,5 +466,91 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
         fadeEls.forEach(el => el.classList.add('visible'));
     }
 </script>
+
+<!-- Banner de instalação iOS -->
+<div id="ios-install-banner"
+     style="display:none; position:fixed; bottom:0; left:0; right:0; z-index:9999;
+            background: var(--app-card); border-top: 1px solid var(--app-border);
+            box-shadow: 0 -4px 24px rgba(0,0,0,0.12); padding: 16px 20px 28px;
+            border-radius: 20px 20px 0 0; font-family: 'Plus Jakarta Sans', system-ui, sans-serif;">
+
+    <button onclick="dismissIosBanner()"
+            style="position:absolute; top:12px; right:16px; background:none; border:none;
+                   cursor:pointer; color: var(--app-muted); padding:4px; line-height:1;">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24"
+             stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+    </button>
+
+    <div style="display:flex; align-items:center; gap:12px; margin-bottom:14px;">
+        <?php if (!empty($tema['logo_url'])): ?>
+        <img src="<?= h($tema['logo_url']) ?>" alt="" style="width:44px;height:44px;border-radius:10px;object-fit:contain;background:#fff;padding:2px;">
+        <?php else: ?>
+        <div style="width:44px;height:44px;border-radius:10px;background:var(--app-primary);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24"
+                 stroke="white" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 2L3 9v13h6v-6h6v6h6V9L12 2z"/></svg>
+        </div>
+        <?php endif; ?>
+        <div>
+            <p style="margin:0; font-weight:700; font-size:15px; color:var(--app-text);">Instale o app</p>
+            <p style="margin:0; font-size:13px; color:var(--app-muted);">Acesse direto da tela inicial</p>
+        </div>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:10px;">
+        <div style="display:flex; align-items:center; gap:10px;">
+            <span style="width:26px;height:26px;border-radius:50%;background:var(--app-primary);color:#fff;
+                         font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;">1</span>
+            <span style="font-size:14px;color:var(--app-text);">Toque em
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 50 50"
+                     fill="currentColor" style="display:inline;vertical-align:middle;margin:0 2px;">
+                    <path d="M30.3 13.7L25 8.4l-5.3 5.3-1.4-1.4L25 5.6l6.7 6.7z"/>
+                    <path d="M24 7h2v21h-2z"/>
+                    <path d="M35 40H15c-1.7 0-3-1.3-3-3V19c0-1.7 1.3-3 3-3h7v2h-7c-.6 0-1 .4-1 1v18c0 .6.4 1 1 1h20c.6 0 1-.4 1-1V19c0-.6-.4-1-1-1h-7v-2h7c1.7 0 3 1.3 3 3v18c0 1.7-1.3 3-3 3z"/>
+                </svg>
+                na barra inferior do Safari
+            </span>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px;">
+            <span style="width:26px;height:26px;border-radius:50%;background:var(--app-primary);color:#fff;
+                         font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;">2</span>
+            <span style="font-size:14px;color:var(--app-text);">Selecione <strong>"Adicionar à Tela de Início"</strong></span>
+        </div>
+    </div>
+
+    <!-- seta apontando para baixo -->
+    <div style="text-align:center; margin-top:14px; color:var(--app-muted);">
+        <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" fill="none" viewBox="0 0 24 24"
+             stroke="currentColor" stroke-width="1.5" style="animation: bounce-down 1.2s infinite;">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+        </svg>
+    </div>
+</div>
+
+<style>
+@keyframes bounce-down {
+    0%,100% { transform: translateY(0); }
+    50%      { transform: translateY(5px); }
+}
+</style>
+
+<script>
+(function () {
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+    const isSafari = /Safari/.test(navigator.userAgent) && !/CriOS|FxiOS|OPiOS|mercury/.test(navigator.userAgent);
+    const isStandalone = window.navigator.standalone === true;
+    if (isIOS && isSafari && !isStandalone && !localStorage.getItem('pwa-ios-dismissed')) {
+        setTimeout(() => {
+            const b = document.getElementById('ios-install-banner');
+            if (b) b.style.display = 'block';
+        }, 2500);
+    }
+})();
+
+function dismissIosBanner() {
+    localStorage.setItem('pwa-ios-dismissed', '1');
+    const b = document.getElementById('ios-install-banner');
+    if (b) b.style.display = 'none';
+}
+</script>
 </body>
 </html>
