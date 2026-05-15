@@ -5,16 +5,14 @@ require_once __DIR__ . '/../includes/functions.php';
 $user = require_admin();
 $tema = get_tema();
 
-$pgms        = db_query(
-    'SELECT p.*, u.nome_completo AS lider_usuario_nome, u.login AS lider_usuario_login
-     FROM pgms p
-     LEFT JOIN users u ON p.lider_user_id = u.id
-     ORDER BY p.nome_grupo ASC'
-);
+$_uid = get_admin_unidade_id($user);
+$pgms = $_uid === null
+    ? db_query('SELECT p.*, u.nome_completo AS lider_usuario_nome, u.login AS lider_usuario_login FROM pgms p LEFT JOIN users u ON p.lider_user_id = u.id ORDER BY p.nome_grupo ASC')
+    : db_query('SELECT p.*, u.nome_completo AS lider_usuario_nome, u.login AS lider_usuario_login FROM pgms p LEFT JOIN users u ON p.lider_user_id = u.id WHERE p.unidade_id = ? ORDER BY p.nome_grupo ASC', [$_uid]);
 $dias_semana = ['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'];
-$usuarios    = db_query(
-    "SELECT id, nome_completo, login, role FROM users WHERE role != 'admin_master' ORDER BY nome_completo"
-);
+$usuarios    = $_uid === null
+    ? db_query("SELECT id, nome_completo, login, role FROM users WHERE role != 'admin_master' ORDER BY nome_completo")
+    : db_query("SELECT id, nome_completo, login, role FROM users WHERE role != 'admin_master' AND unidade_id = ? ORDER BY nome_completo", [$_uid]);
 
 $csrf         = csrf_token();
 $page_title   = 'PGMs — Painel Admin';

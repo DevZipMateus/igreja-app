@@ -148,6 +148,24 @@ function pwa_meta_tags(array $tema): string {
     ]);
 }
 
+function get_current_unidade_id(): int {
+    if (session_status() === PHP_SESSION_NONE) {
+        session_name(SESSION_NAME);
+        session_start();
+    }
+    $user = $_SESSION['user'] ?? null;
+    if ($user && isset($user['unidade_id'])) {
+        return (int) $user['unidade_id'];
+    }
+    return (int) ($_SESSION['unidade_id'] ?? 1);
+}
+
+function get_admin_unidade_id(array $user): ?int {
+    if ($user['login'] === 'HztDavi') return null; // null = sem filtro
+    $row = db_row('SELECT unidade_id FROM users WHERE id = ?', [$user['id']]);
+    return (int) ($row['unidade_id'] ?? 1);
+}
+
 function slugify(string $text): string {
     $text = mb_strtolower(trim($text), 'UTF-8');
     $text = iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $text);

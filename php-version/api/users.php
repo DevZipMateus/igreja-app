@@ -77,7 +77,7 @@ if ($method === 'PUT') {
 
     $body = get_json_body();
 
-    $allowed = ['nome_completo', 'login', 'telefone', 'role', 'foto_url'];
+    $allowed = ['nome_completo', 'login', 'telefone', 'role', 'foto_url', 'unidade_id'];
     $sets    = [];
     $params  = [];
 

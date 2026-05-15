@@ -25,6 +25,8 @@ $page_title = $page_title ?? 'Painel Admin';
 $page_label = $page_label ?? 'Painel';
 $current_page = $current_page ?? basename($_SERVER['PHP_SELF']);
 
+$_is_superadmin = isset($user['login']) && $user['login'] === 'HztDavi';
+
 // Navegação da sidebar — mesmo array em todos os arquivos do painel
 $ADMIN_NAV = [
     ['index.php',       'layout-dashboard', 'Dashboard'],
@@ -37,6 +39,9 @@ $ADMIN_NAV = [
     ['notificacoes.php','bell',             'Notificações'],
     ['backup.php',      'shield',           'Backup e Segurança'],
 ];
+if ($_is_superadmin) {
+    $ADMIN_NAV[] = ['unidades.php', 'building-2', 'Unidades'];
+}
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">

@@ -4,7 +4,8 @@ require_once __DIR__ . '/includes/functions.php';
 
 $user   = get_session_user();
 $tema   = get_tema();
-$pagina = db_row('SELECT * FROM pagina_sobre WHERE id = 1');
+$_uid   = get_current_unidade_id();
+$pagina = db_row('SELECT * FROM pagina_sobre WHERE unidade_id = ?', [$_uid]);
 
 $galeria = [];
 if (!empty($pagina['galeria'])) {

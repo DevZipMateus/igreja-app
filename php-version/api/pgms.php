@@ -31,9 +31,11 @@ if ($method === 'GET') {
         json_ok($pgms);
     }
 
-    // GET todos os PGMs ativos (app público)
+    // GET todos os PGMs ativos (app público) — filtrado por unidade
+    $uid  = isset($_GET['unidade_id']) ? (int)$_GET['unidade_id'] : get_current_unidade_id();
     $pgms = db_query(
-        'SELECT * FROM pgms WHERE ativo = 1 ORDER BY dia_semana, horario'
+        'SELECT * FROM pgms WHERE ativo = 1 AND unidade_id = ? ORDER BY dia_semana, horario',
+        [$uid]
     );
     json_ok($pgms);
 }
@@ -72,10 +74,12 @@ if ($method === 'POST') {
         if (!$lu) json_error('Usuário líder não encontrado.', 404);
     }
 
+    $unidade_id = get_admin_unidade_id($user) ?? 1;
+
     $new_id = db_insert(
-        'INSERT INTO pgms (nome_grupo, lider_pgm, endereco, link_maps, dia_semana, horario, ativo, lider_user_id, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())',
-        [$nome_grupo, $lider_pgm, $endereco, $link_maps, $dia_semana, $horario, $ativo, $lider_user_id]
+        'INSERT INTO pgms (nome_grupo, lider_pgm, endereco, link_maps, dia_semana, horario, ativo, lider_user_id, unidade_id, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())',
+        [$nome_grupo, $lider_pgm, $endereco, $link_maps, $dia_semana, $horario, $ativo, $lider_user_id, $unidade_id]
     );
 
     // Promove usuário para lider se ainda for membro

@@ -35,9 +35,11 @@ if ($method === 'GET') {
         json_ok($ministerio);
     }
 
-    // List all active
+    // List active filtered by unit
+    $uid = isset($_GET['unidade_id']) ? (int)$_GET['unidade_id'] : get_current_unidade_id();
     $ministerios = db_query(
-        'SELECT * FROM ministerios WHERE ativo = 1 ORDER BY nome ASC'
+        'SELECT * FROM ministerios WHERE ativo = 1 AND unidade_id = ? ORDER BY nome ASC',
+        [$uid]
     );
     json_ok($ministerios);
 }
@@ -80,10 +82,12 @@ if ($method === 'POST') {
         $slug_final = $slug_final . '-' . time();
     }
 
+    $unidade_id = get_admin_unidade_id($user) ?? 1;
+
     $new_id = db_insert(
-        'INSERT INTO ministerios (nome, descricao, imagem_capa, slug, ativo, created_at)
-         VALUES (?, ?, ?, ?, ?, NOW())',
-        [$nome, $descricao, $imagem_capa, $slug_final, $ativo]
+        'INSERT INTO ministerios (nome, descricao, imagem_capa, slug, ativo, unidade_id, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, NOW())',
+        [$nome, $descricao, $imagem_capa, $slug_final, $ativo, $unidade_id]
     );
 
     json_ok(['success' => true, 'id' => $new_id], 201);

@@ -17,9 +17,11 @@ if ($method === 'GET') {
         json_ok($banner);
     }
 
-    // List active banners
+    // List active banners filtered by unit
+    $uid = isset($_GET['unidade_id']) ? (int)$_GET['unidade_id'] : get_current_unidade_id();
     json_ok(db_query(
-        'SELECT * FROM banners WHERE ativo = 1 ORDER BY ordem ASC, created_at DESC'
+        'SELECT * FROM banners WHERE ativo = 1 AND unidade_id = ? ORDER BY ordem ASC, created_at DESC',
+        [$uid]
     ));
 }
 
@@ -67,13 +69,15 @@ if ($method === 'POST') {
         json_error('Formato de "data_inscricao" inválido.', 400);
     }
 
+    $unidade_id = get_admin_unidade_id($user) ?? 1;
+
     $new_id = db_insert(
         'INSERT INTO banners
             (titulo, descricao, imagem_url, link_url, ordem, ativo,
-             data_evento, local_evento, valor, vestimenta, o_que_levar, link_inscricao, data_inscricao, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())',
+             data_evento, local_evento, valor, vestimenta, o_que_levar, link_inscricao, data_inscricao, unidade_id, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())',
         [$titulo, $descricao, $imagem_url, $link_url, $ordem, $ativo,
-         $data_evento, $local_evento, $valor, $vestimenta, $o_que_levar, $link_inscricao, $data_inscricao]
+         $data_evento, $local_evento, $valor, $vestimenta, $o_que_levar, $link_inscricao, $data_inscricao, $unidade_id]
     );
 
     json_ok(['success' => true, 'id' => $new_id], 201);

@@ -5,7 +5,10 @@ require_once __DIR__ . '/../includes/functions.php';
 $user = require_admin();
 $tema = get_tema();
 
-$banners = db_query('SELECT id, titulo, descricao, imagem_url, link_url, ordem, ativo, data_evento, local_evento FROM banners ORDER BY ordem ASC, created_at DESC');
+$_uid = get_admin_unidade_id($user);
+$banners = $_uid === null
+    ? db_query('SELECT id, titulo, descricao, imagem_url, link_url, ordem, ativo, data_evento, local_evento FROM banners ORDER BY ordem ASC, created_at DESC')
+    : db_query('SELECT id, titulo, descricao, imagem_url, link_url, ordem, ativo, data_evento, local_evento FROM banners WHERE unidade_id = ? ORDER BY ordem ASC, created_at DESC', [$_uid]);
 
 $csrf         = csrf_token();
 $page_title   = 'Banners e Eventos — Painel Admin';

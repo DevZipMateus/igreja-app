@@ -5,7 +5,10 @@ require_once __DIR__ . '/../includes/functions.php';
 $user = require_admin();
 $tema = get_tema();
 
-$ministerios  = db_query('SELECT id, nome, slug, descricao, imagem_capa, ativo, created_at FROM ministerios ORDER BY nome ASC');
+$_uid = get_admin_unidade_id($user);
+$ministerios = $_uid === null
+    ? db_query('SELECT id, nome, slug, descricao, imagem_capa, ativo, created_at FROM ministerios ORDER BY nome ASC')
+    : db_query('SELECT id, nome, slug, descricao, imagem_capa, ativo, created_at FROM ministerios WHERE unidade_id = ? ORDER BY nome ASC', [$_uid]);
 
 $csrf         = csrf_token();
 $page_title   = 'Ministérios — Painel Admin';

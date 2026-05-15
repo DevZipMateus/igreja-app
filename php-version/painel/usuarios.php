@@ -7,13 +7,16 @@ $tema = get_tema();
 
 $is_superadmin = $user['login'] === 'HztDavi';
 
-// Adm normal não vê o HztDavi na lista
+$_uid = get_admin_unidade_id($user);
+// Adm normal: só vê usuários da sua unidade e não vê o HztDavi
 if ($is_superadmin) {
     $users = db_query('SELECT id, nome_completo, login, role, telefone, foto_url, created_at FROM users ORDER BY nome_completo ASC');
 } else {
-    $users = db_query("SELECT id, nome_completo, login, role, telefone, foto_url, created_at FROM users WHERE login != 'HztDavi' ORDER BY nome_completo ASC");
+    $users = db_query("SELECT id, nome_completo, login, role, telefone, foto_url, created_at FROM users WHERE login != 'HztDavi' AND unidade_id = ? ORDER BY nome_completo ASC", [$_uid]);
 }
-$ministerios = db_query('SELECT id, nome FROM ministerios ORDER BY nome ASC');
+$ministerios = $_uid === null
+    ? db_query('SELECT id, nome FROM ministerios ORDER BY nome ASC')
+    : db_query('SELECT id, nome FROM ministerios WHERE unidade_id = ? ORDER BY nome ASC', [$_uid]);
 
 $csrf         = csrf_token();
 $page_title   = 'Usuários — Painel Admin';

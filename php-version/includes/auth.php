@@ -31,6 +31,7 @@ function login_user(array $user): void {
         'role'            => $user['role'],
         'primeiro_acesso' => (bool) $user['primeiro_acesso'],
         'foto_url'        => $user['foto_url'] ?? null,
+        'unidade_id'      => (int) ($user['unidade_id'] ?? 1),
     ];
 }
 

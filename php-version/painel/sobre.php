@@ -5,7 +5,8 @@ require_once __DIR__ . '/../includes/functions.php';
 $user = require_admin();
 $tema = get_tema();
 
-$sobre = db_row('SELECT * FROM pagina_sobre WHERE id = 1');
+$_admin_uid = get_admin_unidade_id($user) ?? 1;
+$sobre = db_row('SELECT * FROM pagina_sobre WHERE unidade_id = ?', [$_admin_uid]);
 if (!$sobre) {
     $sobre = [
         'id' => 1, 'titulo' => '', 'subtitulo' => '', 'historia' => '',

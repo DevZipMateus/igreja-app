@@ -6,7 +6,8 @@ $method = $_SERVER['REQUEST_METHOD'];
 
 // ── GET ───────────────────────────────────────────────────────────────────────
 if ($method === 'GET') {
-    $sobre = db_row('SELECT * FROM pagina_sobre WHERE id = 1');
+    $uid   = isset($_GET['unidade_id']) ? (int)$_GET['unidade_id'] : get_current_unidade_id();
+    $sobre = db_row('SELECT * FROM pagina_sobre WHERE unidade_id = ?', [$uid]);
     if (!$sobre) {
         json_ok((object) []); // Return empty object if not configured yet
     }
@@ -68,31 +69,25 @@ if ($method === 'PUT') {
         json_error('Nenhum campo válido para atualizar.', 400);
     }
 
-    // Build INSERT ... ON DUPLICATE KEY UPDATE for fixed id = 1
-    $columns      = array_keys($updates);
-    $placeholders = array_fill(0, count($columns), '?');
-    $values       = array_values($updates);
+    $admin_uid = get_admin_unidade_id($user) ?? 1;
 
-    // Add updated_at
-    $columns[]      = 'updated_at';
-    $placeholders[] = 'NOW()';
+    // Check if row exists for this unit
+    $existing_row = db_row('SELECT id FROM pagina_sobre WHERE unidade_id = ?', [$admin_uid]);
 
-    $col_list = implode(', ', array_map(fn($c) => "`{$c}`", $columns));
-    $val_list = implode(', ', $placeholders);
+    $cols   = array_keys($updates);
+    $vals   = array_values($updates);
 
-    $update_pairs = implode(', ', array_map(
-        fn($c) => $c === 'updated_at' ? '`updated_at` = NOW()' : "`{$c}` = VALUES(`{$c}`)",
-        $columns
-    ));
-
-    $insert_columns = '`id`, ' . $col_list;
-    $insert_values  = '1, ' . $val_list;
-
-    db_execute(
-        "INSERT INTO pagina_sobre ({$insert_columns}) VALUES ({$insert_values})
-         ON DUPLICATE KEY UPDATE {$update_pairs}",
-        $values
-    );
+    if ($existing_row) {
+        $set_pairs = implode(', ', array_map(fn($c) => "`{$c}` = ?", $cols));
+        $vals[]    = $existing_row['id'];
+        db_execute("UPDATE pagina_sobre SET {$set_pairs}, updated_at = NOW() WHERE id = ?", $vals);
+    } else {
+        $cols[]    = 'unidade_id';
+        $vals[]    = $admin_uid;
+        $col_list  = implode(', ', array_map(fn($c) => "`{$c}`", $cols));
+        $ph        = implode(', ', array_fill(0, count($vals), '?'));
+        db_execute("INSERT INTO pagina_sobre ({$col_list}, updated_at) VALUES ({$ph}, NOW())", $vals);
+    }
 
     json_ok(['success' => true]);
 }

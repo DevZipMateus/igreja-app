@@ -3,10 +3,29 @@ if (function_exists('opcache_invalidate')) opcache_invalidate(__FILE__, true);
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/functions.php';
 
-$user       = get_session_user();
-$tema       = get_tema();
-$ministerios = db_query('SELECT * FROM ministerios WHERE ativo = 1 ORDER BY nome ASC');
-$banners     = db_query('SELECT * FROM banners WHERE ativo = 1 ORDER BY ordem ASC, created_at DESC');
+$user        = get_session_user();
+$tema        = get_tema();
+
+// Troca de unidade via GET
+if (isset($_GET['unidade']) && (int)$_GET['unidade'] > 0) {
+    $uid_req = (int)$_GET['unidade'];
+    $uid_check = db_row('SELECT id FROM unidades WHERE id = ? AND ativa = 1', [$uid_req]);
+    if ($uid_check) {
+        if (session_status() === PHP_SESSION_NONE) { session_name(SESSION_NAME); session_start(); }
+        $_SESSION['unidade_id'] = $uid_req;
+        if ($user) {
+            db_execute('UPDATE users SET unidade_id = ? WHERE id = ?', [$uid_req, $user['id']]);
+            $_SESSION['user']['unidade_id'] = $uid_req;
+        }
+    }
+    header('Location: index.php');
+    exit;
+}
+
+$_uid        = get_current_unidade_id();
+$ministerios = db_query('SELECT * FROM ministerios WHERE ativo = 1 AND unidade_id = ? ORDER BY nome ASC', [$_uid]);
+$banners     = db_query('SELECT * FROM banners WHERE ativo = 1 AND unidade_id = ? ORDER BY ordem ASC, created_at DESC', [$_uid]);
+$_unidades   = db_query('SELECT id, nome FROM unidades WHERE ativa = 1 ORDER BY id ASC');
 
 $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
 
@@ -184,20 +203,56 @@ unset($_SESSION['show_notif_prompt']);
                                 role="menuitem">
                             <i data-lucide="download" class="w-4 h-4" style="color: var(--app-muted);"></i> Baixar App
                         </button>
+                        <?php if (count($_unidades) > 1): ?>
+                        <div class="px-4 py-3 border-t" style="border-color: var(--app-border);">
+                            <p class="text-[10px] uppercase tracking-wider mb-2" style="color: var(--app-muted);">Unidade</p>
+                            <div class="flex flex-col gap-1">
+                            <?php foreach ($_unidades as $_u): ?>
+                                <a href="index.php?unidade=<?= (int)$_u['id'] ?>"
+                                   class="text-xs px-2 py-1.5 rounded-lg <?= $_u['id'] == $_uid ? 'font-bold' : '' ?>"
+                                   style="<?= $_u['id'] == $_uid ? 'background-color: color-mix(in srgb, var(--app-primary) 12%, transparent); color: var(--app-primary);' : 'color: var(--app-text);' ?>">
+                                    <?= $_u['id'] == $_uid ? '✓ ' : '' ?><?= h($_u['nome']) ?>
+                                </a>
+                            <?php endforeach; ?>
+                            </div>
+                        </div>
+                        <?php endif; ?>
                         <a href="logout.php" class="flex items-center gap-3 px-4 py-3 text-sm text-red-600 hover:bg-red-50 border-t" style="border-color: var(--app-border);" role="menuitem">
                             <i data-lucide="log-out" class="w-4 h-4"></i> Sair
                         </a>
                     </div>
                 </div>
             <?php else: ?>
-                <a
-                    href="login.php"
-                    class="inline-flex items-center gap-1.5 text-sm font-semibold px-4 sm:px-5 py-2 sm:py-2.5 rounded-full transition-all active:scale-95"
-                    style="background-color: var(--app-accent); color: #1A1A1A;"
-                >
-                    <i data-lucide="log-in" class="w-4 h-4"></i>
-                    Entrar
-                </a>
+                <div class="flex items-center gap-2">
+                    <?php if (count($_unidades) > 1): ?>
+                    <div class="relative">
+                        <button onclick="document.getElementById('unit-dd').classList.toggle('hidden')"
+                                class="inline-flex items-center gap-1 text-xs font-medium px-3 py-2 rounded-full border"
+                                style="color: var(--app-text); border-color: var(--app-border); background-color: var(--app-card);">
+                            <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+                            <?php foreach ($_unidades as $_u): if ($_u['id'] == $_uid): echo h($_u['nome']); break; endif; endforeach; ?>
+                        </button>
+                        <div id="unit-dd" class="hidden absolute right-0 mt-1 w-48 rounded-xl shadow-xl border z-50 overflow-hidden"
+                             style="background-color: var(--app-card); border-color: var(--app-border);">
+                            <?php foreach ($_unidades as $_u): ?>
+                            <a href="index.php?unidade=<?= (int)$_u['id'] ?>"
+                               class="flex items-center gap-2 px-3 py-2.5 text-xs hover:opacity-80"
+                               style="color: <?= $_u['id'] == $_uid ? 'var(--app-primary)' : 'var(--app-text)' ?>; font-weight: <?= $_u['id'] == $_uid ? '600' : '400' ?>;">
+                                <?= $_u['id'] == $_uid ? '✓ ' : '' ?><?= h($_u['nome']) ?>
+                            </a>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                    <?php endif; ?>
+                    <a
+                        href="login.php"
+                        class="inline-flex items-center gap-1.5 text-sm font-semibold px-4 sm:px-5 py-2 sm:py-2.5 rounded-full transition-all active:scale-95"
+                        style="background-color: var(--app-accent); color: #1A1A1A;"
+                    >
+                        <i data-lucide="log-in" class="w-4 h-4"></i>
+                        Entrar
+                    </a>
+                </div>
             <?php endif; ?>
         </div>
     </div>
