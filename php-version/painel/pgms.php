@@ -5,8 +5,16 @@ require_once __DIR__ . '/../includes/functions.php';
 $user = require_admin();
 $tema = get_tema();
 
-$pgms        = db_query('SELECT * FROM pgms ORDER BY nome_grupo ASC');
-$dias_semana = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+$pgms        = db_query(
+    'SELECT p.*, u.nome_completo AS lider_usuario_nome, u.login AS lider_usuario_login
+     FROM pgms p
+     LEFT JOIN users u ON p.lider_user_id = u.id
+     ORDER BY p.nome_grupo ASC'
+);
+$dias_semana = ['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'];
+$usuarios    = db_query(
+    "SELECT id, nome_completo, login, role FROM users WHERE role != 'admin_master' ORDER BY nome_completo"
+);
 
 $csrf         = csrf_token();
 $page_title   = 'PGMs — Painel Admin';
@@ -37,7 +45,7 @@ include __DIR__ . '/_admin_open.php';
                 <thead>
                     <tr style="background-color: color-mix(in srgb, var(--app-bg) 60%, white); border-bottom: 1px solid var(--app-border);">
                         <th class="px-4 py-3 text-left text-[10px] font-bold uppercase tracking-[0.12em]" style="color: var(--app-muted);">Grupo</th>
-                        <th class="px-4 py-3 text-left text-[10px] font-bold uppercase tracking-[0.12em] hidden sm:table-cell" style="color: var(--app-muted);">Líder</th>
+                        <th class="px-4 py-3 text-left text-[10px] font-bold uppercase tracking-[0.12em] hidden sm:table-cell" style="color: var(--app-muted);">Líder / Usuário</th>
                         <th class="px-4 py-3 text-left text-[10px] font-bold uppercase tracking-[0.12em] hidden md:table-cell" style="color: var(--app-muted);">Dia / Horário</th>
                         <th class="px-4 py-3 text-left text-[10px] font-bold uppercase tracking-[0.12em]" style="color: var(--app-muted);">Status</th>
                         <th class="px-4 py-3 text-right text-[10px] font-bold uppercase tracking-[0.12em]" style="color: var(--app-muted);">Ações</th>
@@ -52,7 +60,16 @@ include __DIR__ . '/_admin_open.php';
                         <p class="text-xs truncate max-w-[200px] mt-0.5" style="color: var(--app-muted);"><?= h($p['endereco']) ?></p>
                         <?php endif; ?>
                     </td>
-                    <td class="px-4 py-3 text-sm hidden sm:table-cell" style="color: var(--app-muted);"><?= h($p['lider_pgm'] ?? '—') ?></td>
+                    <td class="px-4 py-3 text-sm hidden sm:table-cell" style="color: var(--app-muted);">
+                        <p><?= h($p['lider_pgm'] ?? '—') ?></p>
+                        <?php if (!empty($p['lider_usuario_login'])): ?>
+                        <span class="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded mt-0.5"
+                              style="background-color: color-mix(in srgb, var(--app-primary) 12%, transparent); color: var(--app-primary);">
+                            <i data-lucide="user-check" class="w-3 h-3"></i>
+                            <?= h($p['lider_usuario_login']) ?>
+                        </span>
+                        <?php endif; ?>
+                    </td>
                     <td class="px-4 py-3 text-sm hidden md:table-cell" style="color: var(--app-muted);">
                         <?= h($p['dia_semana'] ?? '') ?>
                         <?php if (!empty($p['horario'])): ?>às <?= h(substr($p['horario'],0,5)) ?><?php endif; ?>
@@ -106,8 +123,21 @@ include __DIR__ . '/_admin_open.php';
                     <input id="f-nome" type="text" required class="admin-input">
                 </div>
                 <div>
-                    <label class="admin-label">Líder</label>
-                    <input id="f-lider" type="text" class="admin-input">
+                    <label class="admin-label">Nome do Líder (exibição)</label>
+                    <input id="f-lider" type="text" class="admin-input" placeholder="Ex: João Silva">
+                </div>
+                <div class="sm:col-span-2">
+                    <label class="admin-label">Usuário Líder (acesso ao app)</label>
+                    <select id="f-lider-user" class="admin-input bg-white">
+                        <option value="">— Sem vínculo com usuário —</option>
+                        <?php foreach ($usuarios as $u): ?>
+                        <option value="<?= (int)$u['id'] ?>">
+                            <?= h($u['nome_completo']) ?> (<?= h($u['login']) ?>)
+                            <?= $u['role'] === 'lider' ? ' ★' : '' ?>
+                        </option>
+                        <?php endforeach; ?>
+                    </select>
+                    <p class="text-xs mt-1" style="color: var(--app-muted);">Ao vincular, o usuário ganha acesso ao painel de líder e pode editar os dados do PGM dele.</p>
                 </div>
                 <div>
                     <label class="admin-label">Dia da semana</label>
@@ -185,6 +215,7 @@ include __DIR__ . '/_admin_open.php';
         ['f-nome','f-lider','f-endereco','f-maps'].forEach(id => document.getElementById(id).value = '');
         document.getElementById('f-dia').value = '';
         document.getElementById('f-horario').value = '';
+        document.getElementById('f-lider-user').value = '';
         document.getElementById('edit-id').value = '';
     }
 
@@ -195,14 +226,15 @@ include __DIR__ . '/_admin_open.php';
         try {
             const r = await fetch(`../api/pgms.php?id=${id}`, {headers:{'X-CSRF-TOKEN':CSRF}});
             const p = await r.json();
-            document.getElementById('edit-id').value   = id;
-            document.getElementById('f-nome').value    = p.nome_grupo  || '';
-            document.getElementById('f-lider').value   = p.lider_pgm   || '';
-            document.getElementById('f-endereco').value= p.endereco    || '';
-            document.getElementById('f-maps').value    = p.link_maps   || '';
-            document.getElementById('f-dia').value     = p.dia_semana  || '';
-            document.getElementById('f-horario').value = p.horario     ? p.horario.substring(0,5) : '';
-            document.getElementById('f-ativo').checked = !!parseInt(p.ativo);
+            document.getElementById('edit-id').value      = id;
+            document.getElementById('f-nome').value       = p.nome_grupo   || '';
+            document.getElementById('f-lider').value      = p.lider_pgm    || '';
+            document.getElementById('f-endereco').value   = p.endereco     || '';
+            document.getElementById('f-maps').value       = p.link_maps    || '';
+            document.getElementById('f-dia').value        = p.dia_semana   || '';
+            document.getElementById('f-horario').value    = p.horario      ? p.horario.substring(0,5) : '';
+            document.getElementById('f-ativo').checked    = !!parseInt(p.ativo);
+            document.getElementById('f-lider-user').value = p.lider_user_id ? p.lider_user_id : '';
         } catch(e) { showToast('Erro ao carregar dados.','error'); }
     }
 
@@ -212,14 +244,16 @@ include __DIR__ . '/_admin_open.php';
         const errEl = document.getElementById('form-error');
         errEl.classList.add('hidden');
         const id = document.getElementById('edit-id').value;
+        const liderUserId = document.getElementById('f-lider-user').value;
         const payload = {
-            nome_grupo: document.getElementById('f-nome').value.trim(),
-            lider_pgm:  document.getElementById('f-lider').value.trim(),
-            endereco:   document.getElementById('f-endereco').value.trim(),
-            link_maps:  document.getElementById('f-maps').value.trim(),
-            dia_semana: document.getElementById('f-dia').value,
-            horario:    document.getElementById('f-horario').value,
-            ativo:      document.getElementById('f-ativo').checked ? 1 : 0,
+            nome_grupo:    document.getElementById('f-nome').value.trim(),
+            lider_pgm:     document.getElementById('f-lider').value.trim(),
+            endereco:      document.getElementById('f-endereco').value.trim(),
+            link_maps:     document.getElementById('f-maps').value.trim(),
+            dia_semana:    document.getElementById('f-dia').value,
+            horario:       document.getElementById('f-horario').value,
+            ativo:         document.getElementById('f-ativo').checked ? 1 : 0,
+            lider_user_id: liderUserId ? parseInt(liderUserId) : null,
         };
         try {
             const method = id ? 'PUT' : 'POST';

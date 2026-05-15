@@ -3,6 +3,18 @@ require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/functions.php';
 require_once __DIR__ . '/../includes/push.php';
 
+// GET — retorna timing_keys agendados (não enviados) para um banner
+if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+    $banner_id = isset($_GET['banner_id']) ? (int) $_GET['banner_id'] : 0;
+    if (!$banner_id) json_error('banner_id obrigatório.', 400);
+    $rows = db_query(
+        'SELECT timing_key FROM push_scheduled_notifications WHERE banner_id = ? AND sent = 0 AND timing_key IS NOT NULL',
+        [$banner_id]
+    );
+    $keys = array_filter(array_column($rows, 'timing_key'));
+    json_ok(['timings' => array_values($keys)]);
+}
+
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     json_error('Método não permitido.', 405);
 }
@@ -11,13 +23,14 @@ api_require_admin();
 
 $body = get_json_body();
 
-$banner_id      = isset($body['banner_id'])    ? (int) $body['banner_id']    : null;
-$titulo         = trim($body['titulo']         ?? '');
-$local_evento   = trim($body['local_evento']   ?? '');
-$data_evento    = trim($body['data_evento']    ?? '');
-$timings        = $body['timings']             ?? [];
-$custom_send_at = trim($body['custom_send_at'] ?? ''); // para agendamento manual
-$custom_body    = trim($body['custom_body']    ?? ''); // corpo customizado de aviso
+$banner_id      = isset($body['banner_id'])      ? (int) $body['banner_id']      : null;
+$titulo         = trim($body['titulo']           ?? '');
+$local_evento   = trim($body['local_evento']     ?? '');
+$data_evento    = trim($body['data_evento']      ?? '');
+$data_inscricao = trim($body['data_inscricao']   ?? '');
+$timings        = $body['timings']               ?? [];
+$custom_send_at = trim($body['custom_send_at']   ?? '');
+$custom_body    = trim($body['custom_body']      ?? '');
 
 if (empty($titulo)) {
     json_error('O campo "titulo" é obrigatório.', 400);
@@ -77,11 +90,16 @@ if ($banner_id !== null) {
 $now = new DateTimeImmutable('now', $tz);
 
 $offsets = [
+    '14d' => '-14 days',
     '7d'  => '-7 days',
     '3d'  => '-3 days',
+    '2d'  => '-2 days',
     '1d'  => '-1 day',
     '2h'  => '-2 hours',
+    '1h'  => '-1 hour',
     '30m' => '-30 minutes',
+    // Inscrição: 'insc_14d','insc_7d','insc_3d','insc_2d','insc_1d','insc_1h','insc_close'
+    // tratados separadamente abaixo usando data_inscricao
 ];
 
 $scheduled_count = 0;
@@ -91,15 +109,12 @@ foreach ($timings as $timing) {
     $timing = (string) $timing;
 
     if ($timing === 'now') {
-        // Always insert and send immediately
         $send_at = $now->format('Y-m-d H:i:s');
         db_execute(
-            'INSERT INTO push_scheduled_notifications (banner_id, title, body, url, send_at, sent, sent_at, created_at)
-             VALUES (?, ?, ?, ?, ?, 1, NOW(), NOW())',
-            [$banner_id, $titulo, $notif_body, '/eventos.php', $send_at]
+            'INSERT INTO push_scheduled_notifications (banner_id, title, body, url, send_at, timing_key, sent, sent_at, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, 1, NOW(), NOW())',
+            [$banner_id, $titulo, $notif_body, '/eventos.php', $send_at, 'now']
         );
-
-        // Send to all subscribers immediately
         $subs = db_query('SELECT * FROM push_subscriptions', []);
         foreach ($subs as $sub) {
             if (push_send($sub, $titulo, $notif_body, ['url' => '/eventos.php'])) {
@@ -110,26 +125,46 @@ foreach ($timings as $timing) {
         continue;
     }
 
-    if (!isset($offsets[$timing])) {
-        continue; // Unknown timing, skip
-    }
+    // Timings relativos à data de inscrição
+    $insc_offsets = [
+        'insc_14d'   => '-14 days',
+        'insc_7d'    => '-7 days',
+        'insc_3d'    => '-3 days',
+        'insc_2d'    => '-2 days',
+        'insc_1d'    => '-1 day',
+        'insc_1h'    => '-1 hour',
+        'insc_close' => '+0 seconds',
+    ];
 
-    if ($dt_evento === null) {
-        continue; // Can't compute relative time without event date
-    }
-
-    $send_at_dt = $dt_evento->modify($offsets[$timing]);
-
-    // Only insert if send_at is in the future
-    if ($send_at_dt <= $now) {
+    if (isset($insc_offsets[$timing])) {
+        if ($data_inscricao === '') continue;
+        try {
+            $dt_insc = new DateTimeImmutable($data_inscricao, $tz);
+        } catch (\Throwable) { continue; }
+        $send_at_dt = $dt_insc->modify($insc_offsets[$timing]);
+        if ($send_at_dt <= $now) continue;
+        $insc_body = $timing === 'insc_close'
+            ? "⏰ As inscrições para \"{$titulo}\" encerram hoje!"
+            : "⚠️ Inscrições encerram em breve — {$titulo}";
+        db_execute(
+            'INSERT INTO push_scheduled_notifications (banner_id, title, body, url, send_at, timing_key, sent, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, 0, NOW())',
+            [$banner_id, $titulo, $insc_body, '/eventos.php', $send_at_dt->format('Y-m-d H:i:s'), $timing]
+        );
+        $scheduled_count++;
         continue;
     }
 
-    $send_at = $send_at_dt->format('Y-m-d H:i:s');
+    if (!isset($offsets[$timing])) continue;
+    if ($dt_evento === null) continue;
+
+    $send_at_dt = $dt_evento->modify($offsets[$timing]);
+    if ($send_at_dt <= $now) continue;
+
     db_execute(
-        'INSERT INTO push_scheduled_notifications (banner_id, title, body, url, send_at, sent, created_at)
-         VALUES (?, ?, ?, ?, ?, 0, NOW())',
-        [$banner_id, $titulo, $notif_body, '/eventos.php', $send_at]
+        'INSERT INTO push_scheduled_notifications (banner_id, title, body, url, send_at, timing_key, sent, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, 0, NOW())',
+        [$banner_id, $titulo, $notif_body, '/eventos.php', $send_at_dt->format('Y-m-d H:i:s'), $timing]
     );
     $scheduled_count++;
 }

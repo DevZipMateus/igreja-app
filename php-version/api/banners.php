@@ -48,28 +48,32 @@ if ($method === 'POST') {
         json_error('Imagem inválida ou muito grande (máx 4 MB).', 400);
     }
 
-    $descricao      = $body['descricao']      ?? null;
-    $link_url       = $body['link_url']       ?? null;
-    $ordem          = isset($body['ordem'])   ? (int) $body['ordem'] : 0;
-    $ativo          = isset($body['ativo'])   ? (int)(bool) $body['ativo'] : 1;
-    $data_evento    = $body['data_evento']    ?? null;
-    $local_evento   = $body['local_evento']   ?? null;
-    $valor          = isset($body['valor'])   ? (float) $body['valor'] : null;
-    $vestimenta     = $body['vestimenta']     ?? null;
-    $o_que_levar    = $body['o_que_levar']    ?? null;
-    $link_inscricao = $body['link_inscricao'] ?? null;
+    $descricao       = $body['descricao']       ?? null;
+    $link_url        = $body['link_url']        ?? null;
+    $ordem           = isset($body['ordem'])    ? (int) $body['ordem'] : 0;
+    $ativo           = isset($body['ativo'])    ? (int)(bool) $body['ativo'] : 1;
+    $data_evento     = $body['data_evento']     ?? null;
+    $local_evento    = $body['local_evento']    ?? null;
+    $valor           = isset($body['valor'])    ? (float) $body['valor'] : null;
+    $vestimenta      = $body['vestimenta']      ?? null;
+    $o_que_levar     = $body['o_que_levar']     ?? null;
+    $link_inscricao  = $body['link_inscricao']  ?? null;
+    $data_inscricao  = $body['data_inscricao']  ?? null;
 
     if ($data_evento !== null && !strtotime($data_evento)) {
         json_error('Formato de "data_evento" inválido.', 400);
+    }
+    if ($data_inscricao !== null && !strtotime($data_inscricao)) {
+        json_error('Formato de "data_inscricao" inválido.', 400);
     }
 
     $new_id = db_insert(
         'INSERT INTO banners
             (titulo, descricao, imagem_url, link_url, ordem, ativo,
-             data_evento, local_evento, valor, vestimenta, o_que_levar, link_inscricao, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())',
+             data_evento, local_evento, valor, vestimenta, o_que_levar, link_inscricao, data_inscricao, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())',
         [$titulo, $descricao, $imagem_url, $link_url, $ordem, $ativo,
-         $data_evento, $local_evento, $valor, $vestimenta, $o_que_levar, $link_inscricao]
+         $data_evento, $local_evento, $valor, $vestimenta, $o_que_levar, $link_inscricao, $data_inscricao]
     );
 
     json_ok(['success' => true, 'id' => $new_id], 201);
@@ -101,7 +105,7 @@ if ($method === 'PUT') {
 
     $allowed = [
         'titulo', 'descricao', 'imagem_url', 'link_url', 'ordem', 'ativo',
-        'data_evento', 'local_evento', 'valor', 'vestimenta', 'o_que_levar', 'link_inscricao'
+        'data_evento', 'local_evento', 'valor', 'vestimenta', 'o_que_levar', 'link_inscricao', 'data_inscricao'
     ];
     $sets   = [];
     $params = [];
@@ -118,6 +122,9 @@ if ($method === 'PUT') {
         }
         if ($field === 'data_evento' && $value !== null && !strtotime($value)) {
             json_error('Formato de "data_evento" inválido.', 400);
+        }
+        if ($field === 'data_inscricao' && $value !== null && !strtotime($value)) {
+            json_error('Formato de "data_inscricao" inválido.', 400);
         }
         if ($field === 'ativo') {
             $value = (int)(bool) $value;

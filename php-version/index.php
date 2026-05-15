@@ -399,6 +399,7 @@ unset($_SESSION['show_notif_prompt']);
         'titulo'         => $b['titulo'],
         'descricao'      => $b['descricao'] ?? '',
         'link_inscricao' => $b['link_inscricao'] ?? '',
+        'data_inscricao' => $b['data_inscricao'] ?? '',
     ], $banners), JSON_UNESCAPED_UNICODE) ?>;
 
     function carouselGoTo(idx) {
@@ -452,7 +453,8 @@ unset($_SESSION['show_notif_prompt']);
         document.getElementById('lightbox-desc').textContent  = b.descricao;
 
         const btn = document.getElementById('lightbox-inscricao');
-        if (b.link_inscricao) {
+        const inscricaoPasta = b.data_inscricao && new Date(b.data_inscricao.replace(' ','T')) < new Date();
+        if (b.link_inscricao && !inscricaoPasta) {
             btn.href = b.link_inscricao;
             btn.classList.remove('hidden');
         } else {

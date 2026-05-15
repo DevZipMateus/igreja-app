@@ -12,13 +12,18 @@ if (!$sobre) {
         'missao' => '', 'visao' => '', 'valores' => '',
         'endereco' => '', 'telefone' => '', 'email' => '',
         'instagram' => '', 'facebook' => '', 'youtube' => '',
-        'imagem_url' => null, 'galeria' => null,
+        'imagem_url' => null, 'galeria' => null, 'pastores_json' => null,
     ];
 }
 
-$galeria = [];
+$galeria  = [];
 if (!empty($sobre['galeria'])) {
     $galeria = is_string($sobre['galeria']) ? (json_decode($sobre['galeria'], true) ?? []) : $sobre['galeria'];
+}
+
+$pastores = [];
+if (!empty($sobre['pastores_json'])) {
+    $pastores = is_string($sobre['pastores_json']) ? (json_decode($sobre['pastores_json'], true) ?? []) : $sobre['pastores_json'];
 }
 
 $csrf         = csrf_token();
@@ -72,6 +77,36 @@ include __DIR__ . '/_admin_open.php';
                     <textarea id="f-valores" rows="3" class="admin-input resize-none"><?= h($sobre['valores'] ?? '') ?></textarea>
                 </div>
             </div>
+        </div>
+
+        <!-- Pastores / Líderes -->
+        <div class="admin-card p-6 space-y-4">
+            <div class="flex items-center justify-between">
+                <h2 class="font-display text-lg font-medium" style="color: var(--app-text);">Pastores e Líderes</h2>
+                <button type="button" onclick="addPastor()" class="btn-primary !py-1.5 !px-3 text-xs">
+                    <i data-lucide="plus" class="w-3.5 h-3.5"></i> Adicionar
+                </button>
+            </div>
+            <p class="text-xs" style="color: var(--app-muted);">Aparecem no topo da página Sobre com botão de WhatsApp.</p>
+            <div id="pastores-list" class="space-y-3">
+                <?php foreach ($pastores as $i => $p): ?>
+                <div class="pastor-row flex items-center gap-2">
+                    <div class="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <input type="text" placeholder="Nome (ex: Pr. João Silva)" value="<?= h($p['nome'] ?? '') ?>"
+                               class="admin-input pastor-nome">
+                        <input type="text" placeholder="WhatsApp (ex: 55 27 99999-9999)" value="<?= h($p['telefone'] ?? '') ?>"
+                               class="admin-input pastor-tel">
+                    </div>
+                    <button type="button" onclick="this.closest('.pastor-row').remove()"
+                            class="p-2 rounded-lg hover:bg-red-50 flex-shrink-0" style="color: #DC2626;">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                </div>
+                <?php endforeach; ?>
+            </div>
+            <?php if (empty($pastores)): ?>
+            <p id="pastores-empty" class="text-sm text-center py-3" style="color: var(--app-muted);">Nenhum pastor adicionado.</p>
+            <?php endif; ?>
         </div>
 
         <!-- Contato -->
@@ -150,6 +185,32 @@ include __DIR__ . '/_admin_open.php';
     const CSRF = '<?= h($csrf) ?>';
     let galeriaData = <?= json_encode(array_values($galeria), JSON_UNESCAPED_UNICODE) ?>;
 
+    function addPastor(nome = '', tel = '') {
+        const empty = document.getElementById('pastores-empty');
+        if (empty) empty.remove();
+        const row = document.createElement('div');
+        row.className = 'pastor-row flex items-center gap-2';
+        row.innerHTML = `
+            <div class="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input type="text" placeholder="Nome (ex: Pr. João Silva)" value="${nome}"
+                       class="admin-input pastor-nome">
+                <input type="text" placeholder="WhatsApp (ex: 55 27 99999-9999)" value="${tel}"
+                       class="admin-input pastor-tel">
+            </div>
+            <button type="button" onclick="this.closest('.pastor-row').remove()"
+                    class="p-2 rounded-lg hover:bg-red-50 flex-shrink-0" style="color: #DC2626;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+            </button>`;
+        document.getElementById('pastores-list').appendChild(row);
+    }
+
+    function getPastoresJson() {
+        return Array.from(document.querySelectorAll('.pastor-row')).map(row => ({
+            nome:     row.querySelector('.pastor-nome').value.trim(),
+            telefone: row.querySelector('.pastor-tel').value.trim(),
+        })).filter(p => p.nome || p.telefone);
+    }
+
     function showToast(msg, type='success') {
         const t = document.getElementById('toast');
         t.textContent = msg;
@@ -224,8 +285,9 @@ include __DIR__ . '/_admin_open.php';
             instagram:  document.getElementById('f-instagram').value,
             facebook:   document.getElementById('f-facebook').value,
             youtube:    document.getElementById('f-youtube').value,
-            imagem_url: document.getElementById('f-imagem-url').value || null,
-            galeria:    galeriaData,
+            imagem_url:    document.getElementById('f-imagem-url').value || null,
+            galeria:       galeriaData,
+            pastores_json: getPastoresJson(),
         };
         try {
             const r = await fetch('../api/sobre.php', {

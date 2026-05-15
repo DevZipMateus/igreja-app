@@ -117,6 +117,12 @@ if ($method === 'PUT') {
         $values
     );
 
+    // Limpa cache de ícones PWA (serão regenerados com novo logo/cor)
+    $cache_dir = __DIR__ . '/../cache';
+    if (is_dir($cache_dir)) {
+        foreach (glob($cache_dir . '/icon-*.png') as $f) @unlink($f);
+    }
+
     json_ok(['success' => true]);
 }
 

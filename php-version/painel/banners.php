@@ -178,19 +178,32 @@ include __DIR__ . '/_admin_open.php';
                         <label class="admin-label">Link de inscrição</label>
                         <input id="f-inscricao" type="url" placeholder="https://..." class="admin-input">
                     </div>
+                    <div>
+                        <label class="admin-label">Prazo de inscrição</label>
+                        <input id="f-data-inscricao" type="datetime-local" class="admin-input">
+                        <p class="text-[11px] mt-1" style="color: var(--app-muted);">Após essa data o botão de inscrição é ocultado automaticamente</p>
+                    </div>
                 </div>
             </div>
 
-            <!-- Notificações agendadas (aparece só quando data_evento está preenchida) -->
+            <!-- Notificações do evento (aparece só quando data_evento preenchida) -->
             <div id="notif-schedule-wrap" class="hidden border-t pt-4" style="border-color: var(--app-border);">
-                <p class="text-[10px] tracking-[0.18em] uppercase font-bold mb-3" style="color: var(--app-muted);">
+                <p class="text-[10px] tracking-[0.18em] uppercase font-bold mb-1" style="color: var(--app-muted);">
                     <i data-lucide="bell" class="w-3 h-3 inline -mt-0.5 mr-1"></i>
-                    Notificações automáticas
+                    Notificações do evento
                 </p>
-                <p class="text-xs mb-3" style="color: var(--app-muted);">Selecione quando enviar notificação push para todos os membros:</p>
-                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2" id="notif-timings">
-                    <!-- checkboxes injected by JS -->
-                </div>
+                <p class="text-xs mb-3" style="color: var(--app-muted);">Quando enviar push para todos os membros sobre o evento:</p>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2" id="notif-timings"></div>
+            </div>
+
+            <!-- Notificações de prazo de inscrição (aparece quando data_inscricao preenchida) -->
+            <div id="notif-insc-wrap" class="hidden border-t pt-4" style="border-color: var(--app-border);">
+                <p class="text-[10px] tracking-[0.18em] uppercase font-bold mb-1" style="color: var(--app-muted);">
+                    <i data-lucide="clock" class="w-3 h-3 inline -mt-0.5 mr-1"></i>
+                    Notificações de prazo de inscrição
+                </p>
+                <p class="text-xs mb-3" style="color: var(--app-muted);">Quando alertar sobre o prazo de inscrição:</p>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2" id="notif-insc-timings"></div>
             </div>
 
             <div class="flex items-center gap-2">
@@ -236,7 +249,7 @@ include __DIR__ . '/_admin_open.php';
         setTimeout(() => t.classList.add('hidden'), 3000);
     }
 
-    const textFields = ['f-titulo','f-descricao','f-link','f-local','f-valor','f-vestimenta','f-o-que-levar','f-inscricao'];
+    const textFields = ['f-titulo','f-descricao','f-link','f-local','f-valor','f-vestimenta','f-o-que-levar','f-inscricao','f-data-inscricao'];
 
     function openModal() {
         document.getElementById('banner-modal').classList.remove('hidden');
@@ -249,8 +262,9 @@ include __DIR__ . '/_admin_open.php';
     function closeModal() {
         document.getElementById('banner-modal').classList.add('hidden');
         textFields.forEach(id => { const el=document.getElementById(id); if(el)el.value=''; });
-        document.getElementById('f-data-evento').value = '';
-        document.getElementById('f-imagem-url').value = '';
+        document.getElementById('f-data-evento').value    = '';
+        document.getElementById('f-data-inscricao').value = '';
+        document.getElementById('f-imagem-url').value     = '';
         document.getElementById('f-img-file').value = '';
         document.getElementById('img-preview-wrap').classList.add('hidden');
         document.getElementById('edit-id').value = '';
@@ -263,33 +277,62 @@ include __DIR__ . '/_admin_open.php';
 
     const NOTIF_OPTIONS = [
         { value: 'now', label: 'Ao salvar (agora)' },
+        { value: '14d', label: '2 semanas antes' },
         { value: '7d',  label: '1 semana antes' },
         { value: '3d',  label: '3 dias antes' },
+        { value: '2d',  label: '2 dias antes' },
         { value: '1d',  label: '1 dia antes' },
         { value: '2h',  label: '2 horas antes' },
+        { value: '1h',  label: '1 hora antes' },
         { value: '30m', label: '30 min antes' },
     ];
 
-    function updateNotifSection() {
-        const dataVal = document.getElementById('f-data-evento').value;
-        const wrap    = document.getElementById('notif-schedule-wrap');
-        if (!wrap) return;
-        if (!dataVal) { wrap.classList.add('hidden'); return; }
-        wrap.classList.remove('hidden');
-        // Build checkboxes if not already built
-        const grid = document.getElementById('notif-timings');
-        if (grid.children.length === 0) {
-            NOTIF_OPTIONS.forEach(opt => {
-                const label = document.createElement('label');
-                label.className = 'flex items-center gap-2 text-sm cursor-pointer select-none';
-                label.style.color = 'var(--app-text)';
-                label.innerHTML = `<input type="checkbox" value="${opt.value}" class="notif-timing w-4 h-4 rounded" style="accent-color:var(--app-primary);" ${opt.value === 'now' || opt.value === '2h' || opt.value === '1d' ? 'checked' : ''}> ${opt.label}`;
-                grid.appendChild(label);
-            });
+    const NOTIF_INSC_OPTIONS = [
+        { value: 'insc_14d',   label: '2 semanas antes' },
+        { value: 'insc_7d',    label: '1 semana antes' },
+        { value: 'insc_3d',    label: '3 dias antes' },
+        { value: 'insc_2d',    label: '2 dias antes' },
+        { value: 'insc_1d',    label: '1 dia antes' },
+        { value: 'insc_1h',    label: '1 hora antes' },
+        { value: 'insc_close', label: 'No dia do prazo' },
+    ];
+
+    function buildCheckboxes(gridId, options, checkedValues, cssClass) {
+        const grid = document.getElementById(gridId);
+        if (!grid) return;
+        grid.innerHTML = '';
+        options.forEach(opt => {
+            const label = document.createElement('label');
+            label.className = 'flex items-center gap-2 text-sm cursor-pointer select-none';
+            label.style.color = 'var(--app-text)';
+            const isChecked = checkedValues.includes(opt.value) ? 'checked' : '';
+            label.innerHTML = `<input type="checkbox" value="${opt.value}" class="${cssClass} w-4 h-4 rounded" style="accent-color:var(--app-primary);" ${isChecked}> ${opt.label}`;
+            grid.appendChild(label);
+        });
+    }
+
+    function updateNotifSection(checkedEvento=[], checkedInsc=[]) {
+        const dataVal  = document.getElementById('f-data-evento').value;
+        const dataInsc = document.getElementById('f-data-inscricao').value;
+        const wrapEv   = document.getElementById('notif-schedule-wrap');
+        const wrapInsc = document.getElementById('notif-insc-wrap');
+
+        if (dataVal) {
+            wrapEv.classList.remove('hidden');
+            buildCheckboxes('notif-timings', NOTIF_OPTIONS, checkedEvento, 'notif-timing');
+        } else {
+            wrapEv.classList.add('hidden');
+        }
+        if (dataInsc) {
+            wrapInsc.classList.remove('hidden');
+            buildCheckboxes('notif-insc-timings', NOTIF_INSC_OPTIONS, checkedInsc, 'notif-insc-timing');
+        } else {
+            wrapInsc.classList.add('hidden');
         }
     }
 
-    document.getElementById('f-data-evento').addEventListener('change', updateNotifSection);
+    document.getElementById('f-data-evento').addEventListener('change', () => updateNotifSection());
+    document.getElementById('f-data-inscricao').addEventListener('change', () => updateNotifSection());
 
     document.getElementById('f-img-file').addEventListener('change', function() {
         const file = this.files[0];
@@ -321,14 +364,23 @@ include __DIR__ . '/_admin_open.php';
             document.getElementById('f-o-que-levar').value= b.o_que_levar  || '';
             document.getElementById('f-inscricao').value = b.link_inscricao|| '';
             document.getElementById('f-ativo').checked  = !!parseInt(b.ativo);
+            if (b.data_inscricao) {
+                document.getElementById('f-data-inscricao').value = b.data_inscricao.replace(' ','T').substring(0,16);
+            }
+            // Load existing scheduled notification timings
+            let checkedEvento = [], checkedInsc = [];
+            try {
+                const sr = await fetch(`../api/push-schedule.php?banner_id=${id}`, {headers:{'X-CSRF-TOKEN':CSRF}});
+                const sd = await sr.json();
+                (sd.timings || []).forEach(t => {
+                    if (t.startsWith('insc_')) checkedInsc.push(t);
+                    else checkedEvento.push(t);
+                });
+            } catch(_) {}
             if (b.data_evento) {
                 document.getElementById('f-data-evento').value = b.data_evento.replace(' ','T').substring(0,16);
-                // Força rebuild dos checkboxes com todos desmarcados para edição
-                const grid = document.getElementById('notif-timings');
-                if (grid) grid.innerHTML = '';
-                updateNotifSection();
-                document.querySelectorAll('.notif-timing').forEach(c => c.checked = false);
             }
+            updateNotifSection(checkedEvento, checkedInsc);
             if (b.imagem_url) {
                 document.getElementById('f-imagem-url').value = b.imagem_url;
                 document.getElementById('img-preview').src = b.imagem_url;
@@ -350,7 +402,8 @@ include __DIR__ . '/_admin_open.php';
             btn.disabled = false;
             return;
         }
-        const dataEvento = document.getElementById('f-data-evento').value;
+        const dataEvento    = document.getElementById('f-data-evento').value;
+        const dataInscricao = document.getElementById('f-data-inscricao').value;
         const payload = {
             titulo:         document.getElementById('f-titulo').value.trim(),
             descricao:      document.getElementById('f-descricao').value.trim(),
@@ -358,7 +411,8 @@ include __DIR__ . '/_admin_open.php';
             link_url:       document.getElementById('f-link').value.trim(),
             ordem:          parseInt(document.getElementById('f-ordem').value) || 0,
             ativo:          document.getElementById('f-ativo').checked ? 1 : 0,
-            data_evento:    dataEvento ? dataEvento.replace('T',' ') : null,
+            data_evento:    dataEvento    ? dataEvento.replace('T',' ')    : null,
+            data_inscricao: dataInscricao ? dataInscricao.replace('T',' ') : null,
             local_evento:   document.getElementById('f-local').value.trim(),
             valor:          document.getElementById('f-valor').value.trim(),
             vestimenta:     document.getElementById('f-vestimenta').value.trim(),
@@ -372,19 +426,21 @@ include __DIR__ . '/_admin_open.php';
             const data = await r.json();
             if (!r.ok) throw new Error(data.error || 'Erro ao salvar.');
             showToast(id ? 'Banner atualizado!' : 'Banner criado!');
-            // Schedule push notifications if timings selected
-            const timings = [...document.querySelectorAll('.notif-timing:checked')].map(c => c.value);
-            if (dataEvento && timings.length > 0) {
-                const bannerId = id ? parseInt(id) : (data.id || null);
+            const bannerId   = id ? parseInt(id) : (data.id || null);
+            const timings    = [...document.querySelectorAll('.notif-timing:checked')].map(c => c.value);
+            const timingsInsc = [...document.querySelectorAll('.notif-insc-timing:checked')].map(c => c.value);
+            const allTimings = [...timings, ...timingsInsc];
+            if (allTimings.length > 0) {
                 fetch('../api/push-schedule.php', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF },
                     body: JSON.stringify({
-                        banner_id:    bannerId,
-                        titulo:       document.getElementById('f-titulo').value.trim(),
-                        local_evento: document.getElementById('f-local').value.trim(),
-                        data_evento:  dataEvento.replace('T', ' '),
-                        timings,
+                        banner_id:      bannerId,
+                        titulo:         document.getElementById('f-titulo').value.trim(),
+                        local_evento:   document.getElementById('f-local').value.trim(),
+                        data_evento:    dataEvento    ? dataEvento.replace('T',' ')    : '',
+                        data_inscricao: dataInscricao ? dataInscricao.replace('T',' ') : '',
+                        timings:        allTimings,
                     }),
                 }).then(r => r.json()).then(d => {
                     if (d.sent_now > 0) showToast(`Notificação enviada para ${d.sent_now} membro(s)!`);

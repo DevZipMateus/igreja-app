@@ -137,19 +137,97 @@ function is_hoje(string $date): bool {
                     <div id="toggle-events-thumb" class="absolute left-0.5 top-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform duration-200"></div>
                 </div>
             </div>
-            <div class="flex items-center justify-between gap-3">
-                <div>
-                    <p class="text-sm font-medium" style="color: var(--app-text);">Lembrete de horários</p>
-                    <p class="text-xs" style="color: var(--app-muted);">2h antes dos horários fixos deste ministério</p>
+            <div>
+                <div class="flex items-center justify-between gap-3">
+                    <div>
+                        <p class="text-sm font-medium" style="color: var(--app-text);">Lembrete de horários</p>
+                        <p class="text-xs" style="color: var(--app-muted);">Antes dos horários fixos deste ministério</p>
+                    </div>
+                    <div id="toggle-schedules-track" onclick="toggleNotif('schedules')"
+                         class="relative w-11 h-6 rounded-full cursor-pointer flex-shrink-0 transition-colors duration-200"
+                         style="background-color: var(--app-border);">
+                        <div id="toggle-schedules-thumb" class="absolute left-0.5 top-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform duration-200"></div>
+                    </div>
                 </div>
-                <div id="toggle-schedules-track" onclick="toggleNotif('schedules')"
-                     class="relative w-11 h-6 rounded-full cursor-pointer flex-shrink-0 transition-colors duration-200"
-                     style="background-color: var(--app-border);">
-                    <div id="toggle-schedules-thumb" class="absolute left-0.5 top-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform duration-200"></div>
+                <div id="schedules-timing-wrap" class="hidden mt-2 space-y-2">
+                    <label class="text-xs mb-1 block" style="color: var(--app-muted);">Quanto tempo antes?</label>
+                    <select id="schedules-antecedencia"
+                            onchange="onAntecedenciaChange()"
+                            class="text-sm rounded-lg border px-3 py-1.5 w-full"
+                            style="background-color: var(--app-card); border-color: var(--app-border); color: var(--app-text);">
+                        <option value="15">15 minutos antes</option>
+                        <option value="30">30 minutos antes</option>
+                        <option value="60">1 hora antes</option>
+                        <option value="120" selected>2 horas antes</option>
+                        <option value="1440">1 dia antes</option>
+                        <option value="custom">Personalizado…</option>
+                    </select>
+                    <div id="antecedencia-custom-wrap" class="hidden">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <div class="flex items-center gap-1">
+                                <input id="ant-dias" type="number" min="0" max="30" value="0"
+                                       class="text-sm rounded-lg border px-2 py-1.5 w-14 text-center"
+                                       style="background-color:var(--app-card);border-color:var(--app-border);color:var(--app-text);"
+                                       oninput="saveAntecedencia()">
+                                <span class="text-xs" style="color:var(--app-muted);">dias</span>
+                            </div>
+                            <div class="flex items-center gap-1">
+                                <input id="ant-horas" type="number" min="0" max="23" value="0"
+                                       class="text-sm rounded-lg border px-2 py-1.5 w-14 text-center"
+                                       style="background-color:var(--app-card);border-color:var(--app-border);color:var(--app-text);"
+                                       oninput="saveAntecedencia()">
+                                <span class="text-xs" style="color:var(--app-muted);">h</span>
+                            </div>
+                            <div class="flex items-center gap-1">
+                                <input id="ant-mins" type="number" min="0" max="59" value="0"
+                                       class="text-sm rounded-lg border px-2 py-1.5 w-14 text-center"
+                                       style="background-color:var(--app-card);border-color:var(--app-border);color:var(--app-text);"
+                                       oninput="saveAntecedencia()">
+                                <span class="text-xs" style="color:var(--app-muted);">min antes</span>
+                            </div>
+                        </div>
+                        <p id="ant-preview" class="text-xs mt-1.5" style="color:var(--app-primary);"></p>
+                    </div>
                 </div>
             </div>
         </div>
         <p id="notif-status" class="text-xs mt-3 min-h-[1rem]" style="color: var(--app-muted);"></p>
+    </section>
+    <?php endif; ?>
+
+    <!-- Contatos dos líderes (WhatsApp) -->
+    <?php
+    $contatos = [];
+    if (!empty($ministerio['contatos_json'])) {
+        $contatos = json_decode($ministerio['contatos_json'], true) ?? [];
+    }
+    if (!empty($contatos)):
+    ?>
+    <section class="rounded-2xl border shadow-sm p-4"
+             style="background-color: var(--app-card); border-color: var(--app-border);">
+        <div class="flex items-center gap-2 mb-3">
+            <i data-lucide="phone" class="w-4 h-4" style="color: var(--app-primary);"></i>
+            <h2 class="font-bold text-base" style="color: var(--app-text);">Fale com os líderes</h2>
+        </div>
+        <div class="space-y-2">
+        <?php foreach ($contatos as $c): ?>
+            <?php if (empty($c['telefone'])) continue; ?>
+            <a href="https://wa.me/<?= h(preg_replace('/\D/','',$c['telefone'])) ?>?text=Olá,+vim+pelo+app+<?= urlencode($ministerio['nome']) ?>"
+               target="_blank" rel="noopener noreferrer"
+               class="flex items-center gap-3 p-3 rounded-xl active:scale-[0.97] transition-transform"
+               style="background-color: color-mix(in srgb, #25D366 10%, transparent);">
+                <div class="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0"
+                     style="background-color: #25D366;">
+                    <svg viewBox="0 0 24 24" class="w-5 h-5 fill-white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+                </div>
+                <div class="flex-1 min-w-0">
+                    <p class="text-sm font-semibold leading-tight" style="color: var(--app-text);"><?= h($c['nome'] ?? 'Líder') ?></p>
+                    <p class="text-xs" style="color: var(--app-muted);">Toque para conversar no WhatsApp</p>
+                </div>
+                <i data-lucide="external-link" class="w-4 h-4 flex-shrink-0" style="color: var(--app-muted);"></i>
+            </a>
+        <?php endforeach; ?>
+        </div>
     </section>
     <?php endif; ?>
 
@@ -176,8 +254,12 @@ function is_hoje(string $date): bool {
             <?php
             $diaAbrev = mb_substr($hor['dia_semana'], 0, 3);
             $horario  = substr($hor['horario'] ?? '', 0, 5);
+            $hasExtra = !empty($hor['observacao']) || !empty($hor['local_evento']);
             ?>
-            <li class="bg-white rounded-2xl border border-slate-100 shadow-sm p-3 sm:p-4 flex items-center gap-3"
+            <li>
+            <button type="button"
+                onclick="openHorarioModal(<?= h(json_encode($hor, JSON_UNESCAPED_UNICODE)) ?>)"
+                class="w-full text-left bg-white rounded-2xl border border-slate-100 shadow-sm p-3 sm:p-4 flex items-center gap-3 active:scale-[0.98] transition-transform"
                 style="background-color: var(--app-card); border-color: var(--app-border);">
                 <div class="flex-shrink-0 w-14 h-14 rounded-xl text-white flex flex-col items-center justify-center"
                      style="background: linear-gradient(135deg, var(--app-primary), color-mix(in srgb, var(--app-primary) 60%, black));">
@@ -201,9 +283,13 @@ function is_hoje(string $date): bool {
                         <?php endif; ?>
                     </div>
                     <?php if (!empty($hor['observacao'])): ?>
-                    <p class="text-xs text-slate-500 mt-1 line-clamp-2"><?= h($hor['observacao']) ?></p>
+                    <p class="text-xs text-slate-500 mt-1 line-clamp-1"><?= h($hor['observacao']) ?></p>
                     <?php endif; ?>
                 </div>
+                <?php if ($hasExtra): ?>
+                <i data-lucide="chevron-right" class="w-4 h-4 flex-shrink-0 opacity-40" style="color: var(--app-muted);"></i>
+                <?php endif; ?>
+            </button>
             </li>
             <?php endforeach; ?>
         </ul>
@@ -303,6 +389,18 @@ function is_hoje(string $date): bool {
     </section>
 
 </main>
+
+<!-- ═══ MODAL HORÁRIO FIXO ════════════════════════════════════════════════ -->
+<div id="horario-modal-overlay"
+     class="fixed inset-0 z-50 hidden flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm"
+     onclick="closeHorarioModal()">
+    <div id="horario-modal"
+         class="bg-white w-full sm:max-w-md sm:rounded-2xl rounded-t-2xl shadow-2xl max-h-[80vh] overflow-y-auto animate-slide-up"
+         style="background-color: var(--app-card);"
+         onclick="event.stopPropagation()">
+        <div id="horario-modal-content"></div>
+    </div>
+</div>
 
 <!-- ═══ MODAL DETALHE EVENTO ══════════════════════════════════════════════ -->
 <div id="agenda-modal-overlay"
@@ -459,7 +557,50 @@ function is_hoje(string $date): bool {
         document.body.style.overflow = '';
     }
 
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAgendaModal(); });
+    function openHorarioModal(hor) {
+        const overlay = document.getElementById('horario-modal-overlay');
+        const content = document.getElementById('horario-modal-content');
+        const horario = substr_hm(hor.horario);
+        let html = `<div class="p-5 sm:p-6">
+            <div class="flex items-start justify-between gap-3 mb-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-14 h-14 rounded-xl text-white flex flex-col items-center justify-center flex-shrink-0"
+                         style="background: linear-gradient(135deg, var(--app-primary), color-mix(in srgb, var(--app-primary) 60%, black));">
+                        <span class="text-[10px] uppercase tracking-wide opacity-80">${escHtml(hor.dia_semana?.substring(0,3)||'')}</span>
+                        <span class="text-sm font-bold">${escHtml(horario)}</span>
+                    </div>
+                    <div>
+                        <h2 class="text-lg font-bold leading-tight" style="color: var(--app-text);">${escHtml(hor.titulo||'')}</h2>
+                        <p class="text-xs mt-0.5" style="color: var(--app-muted);">Toda ${escHtml((hor.dia_semana||'').toLowerCase())}, ${escHtml(horario)}</p>
+                    </div>
+                </div>
+                <button onclick="closeHorarioModal()" class="p-1.5 rounded-full bg-slate-100 hover:bg-slate-200 flex-shrink-0" style="color: var(--app-muted);">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <dl class="space-y-3">`;
+        if (hor.local_evento) html += detalhe('map-pin','Local', escHtml(hor.local_evento));
+        if (hor.observacao)   html += detalhe('info',   'Observação', escHtml(hor.observacao));
+        html += `</dl></div>`;
+        content.innerHTML = html;
+        overlay.classList.remove('hidden');
+        overlay.style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+        lucide.createIcons();
+    }
+
+    function closeHorarioModal() {
+        const overlay = document.getElementById('horario-modal-overlay');
+        overlay.classList.add('hidden');
+        overlay.style.display = '';
+        document.body.style.overflow = '';
+    }
+
+    function substr_hm(t) { return t ? String(t).substring(0,5) : ''; }
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { closeAgendaModal(); closeHorarioModal(); }
+    });
 
     // ── Push Notifications ────────────────────────────────────────────────────
     <?php if ($user): ?>
@@ -479,6 +620,63 @@ function is_hoje(string $date): bool {
         if (!track) return;
         track.style.backgroundColor = on ? 'var(--app-primary)' : 'var(--app-border)';
         thumb.style.transform       = on ? 'translateX(20px)' : 'translateX(0)';
+        if (type === 'schedules') {
+            const wrap = document.getElementById('schedules-timing-wrap');
+            if (wrap) wrap.classList.toggle('hidden', !on);
+        }
+    }
+
+    function onAntecedenciaChange() {
+        const sel  = document.getElementById('schedules-antecedencia');
+        const wrap = document.getElementById('antecedencia-custom-wrap');
+        if (sel.value === 'custom') {
+            wrap.classList.remove('hidden');
+        } else {
+            wrap.classList.add('hidden');
+            saveAntecedencia();
+        }
+    }
+
+    let _antSaveTimer = null;
+    async function saveAntecedencia() {
+        const sel = document.getElementById('schedules-antecedencia');
+        if (!sel) return;
+        let minutes;
+        if (sel.value === 'custom') {
+            const dias  = parseInt(document.getElementById('ant-dias')?.value)  || 0;
+            const horas = parseInt(document.getElementById('ant-horas')?.value) || 0;
+            const mins  = parseInt(document.getElementById('ant-mins')?.value)  || 0;
+            minutes = dias * 1440 + horas * 60 + mins;
+            if (minutes < 1) return;
+            // Preview label
+            const preview = document.getElementById('ant-preview');
+            if (preview) {
+                const parts = [];
+                if (dias)  parts.push(dias  + (dias  === 1 ? ' dia'   : ' dias'));
+                if (horas) parts.push(horas + (horas === 1 ? ' hora'  : ' horas'));
+                if (mins)  parts.push(mins  + ' min');
+                preview.textContent = parts.length ? parts.join(' e ') + ' antes' : '';
+            }
+            clearTimeout(_antSaveTimer);
+            _antSaveTimer = setTimeout(() => _doSaveAntecedencia(minutes), 800);
+            return;
+        }
+        minutes = parseInt(sel.value);
+        await _doSaveAntecedencia(minutes);
+    }
+
+    async function _doSaveAntecedencia(minutes) {
+        const st = document.getElementById('notif-status');
+        try {
+            await fetch('/api/push-ministry-prefs.php', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ministerio_id: MIN_ID, schedule_antecedencia: minutes }),
+            });
+            if (st) { st.textContent = 'Preferência salva ✓'; st.style.color = 'var(--app-primary)'; }
+        } catch(_) {
+            if (st) { st.textContent = 'Erro ao salvar'; st.style.color = '#DC2626'; }
+        }
+        setTimeout(() => { if (st) { st.textContent = ''; st.style.color = ''; } }, 3000);
     }
 
     async function ensureSubscription() {
@@ -520,7 +718,40 @@ function is_hoje(string $date): bool {
     // Carrega estado atual
     fetch('/api/push-ministry-prefs.php?ministerio_id=' + MIN_ID)
         .then(r => r.json())
-        .then(d => { notifPrefs = d; setToggle('events', d.notify_events); setToggle('schedules', d.notify_schedules); })
+        .then(d => {
+            notifPrefs = d;
+            setToggle('events',    d.notify_events);
+            setToggle('schedules', d.notify_schedules);
+            const sel = document.getElementById('schedules-antecedencia');
+            if (sel && d.schedule_antecedencia) {
+                const fixedVals = ['15','30','60','120','1440'];
+                const v = String(d.schedule_antecedencia);
+                if (fixedVals.includes(v)) {
+                    sel.value = v;
+                } else {
+                    sel.value = 'custom';
+                    document.getElementById('antecedencia-custom-wrap')?.classList.remove('hidden');
+                    const total = parseInt(v);
+                    const dias  = Math.floor(total / 1440);
+                    const horas = Math.floor((total % 1440) / 60);
+                    const mins  = total % 60;
+                    const dEl = document.getElementById('ant-dias');
+                    const hEl = document.getElementById('ant-horas');
+                    const mEl = document.getElementById('ant-mins');
+                    if (dEl) dEl.value = dias;
+                    if (hEl) hEl.value = horas;
+                    if (mEl) mEl.value = mins;
+                    const preview = document.getElementById('ant-preview');
+                    if (preview) {
+                        const parts = [];
+                        if (dias)  parts.push(dias  + (dias  === 1 ? ' dia'  : ' dias'));
+                        if (horas) parts.push(horas + (horas === 1 ? ' hora' : ' horas'));
+                        if (mins)  parts.push(mins  + ' min');
+                        preview.textContent = parts.length ? parts.join(' e ') + ' antes' : '';
+                    }
+                }
+            }
+        })
         .catch(() => {});
     <?php endif; ?>
 </script>

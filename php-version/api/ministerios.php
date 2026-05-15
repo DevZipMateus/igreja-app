@@ -113,7 +113,7 @@ if ($method === 'PUT') {
         json_error('Nenhum dado enviado para atualização.', 400);
     }
 
-    $allowed = ['nome', 'descricao', 'imagem_capa', 'slug', 'ativo'];
+    $allowed = ['nome', 'descricao', 'imagem_capa', 'slug', 'ativo', 'contatos_json'];
     $sets    = [];
     $params  = [];
 

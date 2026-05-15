@@ -5,12 +5,17 @@ require_once __DIR__ . '/../includes/functions.php';
 $user = require_admin();
 $tema = get_tema();
 
-$cnt_users  = db_row('SELECT COUNT(*) AS c FROM users')['c'] ?? 0;
-$cnt_min    = db_row('SELECT COUNT(*) AS c FROM ministerios')['c'] ?? 0;
-$cnt_events = db_row('SELECT COUNT(*) AS c FROM banners WHERE ativo = 1 AND (data_evento IS NULL OR data_evento >= NOW())')['c'] ?? 0;
-$cnt_pgms   = db_row('SELECT COUNT(*) AS c FROM pgms')['c'] ?? 0;
+$cnt_users      = db_row('SELECT COUNT(*) AS c FROM users')['c'] ?? 0;
+$cnt_min        = db_row('SELECT COUNT(*) AS c FROM ministerios')['c'] ?? 0;
+$cnt_events     = db_row('SELECT COUNT(*) AS c FROM banners WHERE ativo = 1 AND (data_evento IS NULL OR data_evento >= NOW())')['c'] ?? 0;
+$cnt_pgms       = db_row('SELECT COUNT(*) AS c FROM pgms')['c'] ?? 0;
+$cnt_app_users  = db_row('SELECT COUNT(DISTINCT user_id) AS c FROM push_subscriptions')['c'] ?? 0;
+$cnt_app_devices = db_row('SELECT COUNT(*) AS c FROM push_subscriptions')['c'] ?? 0;
 
-$recent_users = db_query('SELECT id, nome_completo, login, role, created_at FROM users ORDER BY created_at DESC LIMIT 5');
+$is_superadmin = $user['login'] === 'HztDavi';
+$recent_users  = $is_superadmin
+    ? db_query('SELECT id, nome_completo, login, role, created_at FROM users ORDER BY created_at DESC LIMIT 5')
+    : db_query("SELECT id, nome_completo, login, role, created_at FROM users WHERE login != 'HztDavi' ORDER BY created_at DESC LIMIT 5");
 $upcoming     = db_query(
     'SELECT b.titulo, b.data_evento, b.local_evento, m.nome AS ministerio_nome
        FROM banners b
@@ -65,6 +70,54 @@ include __DIR__ . '/_admin_open.php';
         <?php endforeach; ?>
     </div>
 
+    <!-- App install metrics -->
+    <?php
+    $app_pct = $cnt_users > 0 ? round(($cnt_app_users / $cnt_users) * 100) : 0;
+    ?>
+    <div class="admin-card p-5 mb-8">
+        <div class="flex items-center gap-3 mb-4">
+            <div class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
+                 style="background-color: #0F766E; color: #FFFFFF;">
+                <i data-lucide="smartphone" class="w-5 h-5"></i>
+            </div>
+            <div>
+                <p class="font-display text-base font-semibold" style="color: var(--app-text);">App Instalado</p>
+                <p class="text-xs" style="color: var(--app-muted);">Membros com notificações ativas</p>
+            </div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 mb-4">
+            <div>
+                <p class="font-display text-3xl font-medium" style="color: var(--app-text);"><?= $cnt_app_users ?></p>
+                <p class="text-[11px] mt-1 tracking-wide" style="color: var(--app-muted);">Membros com app</p>
+            </div>
+            <div>
+                <p class="font-display text-3xl font-medium" style="color: var(--app-text);"><?= $cnt_app_devices ?></p>
+                <p class="text-[11px] mt-1 tracking-wide" style="color: var(--app-muted);">Dispositivos</p>
+            </div>
+            <div class="col-span-2 sm:col-span-1 flex flex-col justify-center">
+                <div class="flex justify-between text-xs mb-1.5" style="color: var(--app-muted);">
+                    <span><?= $cnt_app_users ?> de <?= $cnt_users ?> membros</span>
+                    <span class="font-semibold" style="color: var(--app-text);"><?= $app_pct ?>%</span>
+                </div>
+                <div class="w-full h-2 rounded-full" style="background-color: var(--app-border);">
+                    <div class="h-2 rounded-full transition-all" style="width: <?= $app_pct ?>%; background-color: #0F766E;"></div>
+                </div>
+            </div>
+        </div>
+        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pt-1">
+            <div>
+                <p class="text-xs font-semibold" style="color: var(--app-text);">Link de instalação</p>
+                <p class="text-xs mt-0.5" style="color: var(--app-muted);">Envie para membros instalarem o app no celular</p>
+            </div>
+            <button onclick="copyInstallLink(this)"
+                    class="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold flex-shrink-0 transition-colors"
+                    style="background: color-mix(in srgb, #0F766E 12%, transparent); color: #0F766E;">
+                <i data-lucide="link" class="w-4 h-4"></i>
+                <span>Copiar link</span>
+            </button>
+        </div>
+    </div>
+
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
 
         <!-- Recent users -->
@@ -92,8 +145,10 @@ include __DIR__ . '/_admin_open.php';
                         <p class="text-xs truncate" style="color: var(--app-muted);">@<?= h($u['login']) ?></p>
                     </div>
                     <?php
-                    $role_badge = match($u['role']) {
-                        'admin_master' => ['#FCE8E8', '#B23A3A', 'Admin'],
+                    $role_badge = ($u['login'] === 'HztDavi')
+                        ? ['#1E3A8A', '#FFFFFF', 'Adm Master']
+                        : match($u['role']) {
+                        'admin_master' => ['#FCE8E8', '#B23A3A', 'Adm'],
                         'lider'        => ['color-mix(in srgb, var(--app-accent) 30%, transparent)', '#7A5615', 'Líder'],
                         default        => ['color-mix(in srgb, var(--app-primary) 12%, transparent)', 'var(--app-primary)', 'Membro'],
                     };
@@ -144,4 +199,22 @@ include __DIR__ . '/_admin_open.php';
 
 </div>
 
+<script>
+function copyInstallLink(btn) {
+    const url = '<?= (isset($_SERVER['HTTPS']) ? 'https' : 'http') . '://' . $_SERVER['HTTP_HOST'] ?>/instalar.php';
+    navigator.clipboard.writeText(url).then(function() {
+        const span = btn.querySelector('span');
+        const icon = btn.querySelector('i');
+        const orig = span.textContent;
+        span.textContent = 'Copiado!';
+        icon.setAttribute('data-lucide', 'check');
+        lucide.createIcons();
+        setTimeout(function() {
+            span.textContent = orig;
+            icon.setAttribute('data-lucide', 'link');
+            lucide.createIcons();
+        }, 2000);
+    });
+}
+</script>
 <?php include __DIR__ . '/_admin_close.php'; ?>

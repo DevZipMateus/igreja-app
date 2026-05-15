@@ -112,6 +112,13 @@ $ADMIN_NAV = [
                 <div class="min-w-0">
                     <p class="font-display text-lg leading-tight font-medium">Painel Admin</p>
                     <p class="text-xs truncate mt-0.5" style="color: var(--sidebar-text-dim);"><?= h($user['nome']) ?></p>
+                    <?php if ($user['login'] === 'HztDavi'): ?>
+                    <span class="inline-block text-[9px] font-bold tracking-widest uppercase px-1.5 py-0.5 rounded mt-1"
+                          style="background-color: #1E3A8A; color: #fff;">Adm Master</span>
+                    <?php else: ?>
+                    <span class="inline-block text-[9px] font-bold tracking-widest uppercase px-1.5 py-0.5 rounded mt-1"
+                          style="background-color: rgba(255,255,255,0.15); color: rgba(255,255,255,0.7);">Adm</span>
+                    <?php endif; ?>
                 </div>
             </div>
         </div>
@@ -162,6 +169,13 @@ $ADMIN_NAV = [
                     <div>
                         <p class="font-display text-lg font-medium leading-none">Painel Admin</p>
                         <p class="text-xs mt-1" style="color: var(--sidebar-text-dim);"><?= h($user['nome']) ?></p>
+                        <?php if ($user['login'] === 'HztDavi'): ?>
+                        <span class="inline-block text-[9px] font-bold tracking-widest uppercase px-1.5 py-0.5 rounded mt-1"
+                              style="background-color: #1E3A8A; color: #fff;">Adm Master</span>
+                        <?php else: ?>
+                        <span class="inline-block text-[9px] font-bold tracking-widest uppercase px-1.5 py-0.5 rounded mt-1"
+                              style="background-color: rgba(255,255,255,0.15); color: rgba(255,255,255,0.7);">Adm</span>
+                        <?php endif; ?>
                     </div>
                 </div>
                 <button id="drawer-close" style="color: var(--sidebar-text-dim);" class="hover:opacity-80">

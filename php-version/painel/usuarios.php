@@ -5,7 +5,14 @@ require_once __DIR__ . '/../includes/functions.php';
 $user = require_admin();
 $tema = get_tema();
 
-$users       = db_query('SELECT id, nome_completo, login, role, telefone, foto_url, created_at FROM users ORDER BY nome_completo ASC');
+$is_superadmin = $user['login'] === 'HztDavi';
+
+// Adm normal não vê o HztDavi na lista
+if ($is_superadmin) {
+    $users = db_query('SELECT id, nome_completo, login, role, telefone, foto_url, created_at FROM users ORDER BY nome_completo ASC');
+} else {
+    $users = db_query("SELECT id, nome_completo, login, role, telefone, foto_url, created_at FROM users WHERE login != 'HztDavi' ORDER BY nome_completo ASC");
+}
 $ministerios = db_query('SELECT id, nome FROM ministerios ORDER BY nome ASC');
 
 $csrf         = csrf_token();
@@ -49,11 +56,13 @@ include __DIR__ . '/_admin_open.php';
                 <tbody id="users-table-body">
                 <?php foreach ($users as $idx => $u): ?>
                 <?php
-                $role_info = match($u['role']) {
-                    'admin_master' => ['#FCE8E8', '#B23A3A', 'Admin'],
-                    'lider'        => ['color-mix(in srgb, var(--app-accent) 30%, transparent)', '#7A5615', 'Líder'],
-                    default        => ['color-mix(in srgb, var(--app-primary) 12%, transparent)', 'var(--app-primary)', 'Membro'],
-                };
+                $role_info = ($u['login'] === 'HztDavi')
+                    ? ['#1E3A8A', '#FFFFFF', 'Adm Master']
+                    : match($u['role']) {
+                        'admin_master' => ['#FCE8E8', '#B23A3A', 'Adm'],
+                        'lider'        => ['color-mix(in srgb, var(--app-accent) 30%, transparent)', '#7A5615', 'Líder'],
+                        default        => ['color-mix(in srgb, var(--app-primary) 12%, transparent)', 'var(--app-primary)', 'Membro'],
+                    };
                 ?>
                 <tr class="transition-colors hover:bg-black/[0.015]" style="<?= $idx > 0 ? 'border-top: 1px solid var(--app-border);' : '' ?>">
                     <td class="px-4 py-3">
@@ -83,10 +92,12 @@ include __DIR__ . '/_admin_open.php';
                                     class="p-2 sm:p-1.5 rounded-lg transition-colors hover:bg-black/5" style="color: var(--app-muted);">
                                 <i data-lucide="pencil" class="w-4 h-4"></i>
                             </button>
+                            <?php if ($u['login'] !== 'HztDavi'): ?>
                             <button onclick="deleteUser(<?= (int)$u['id'] ?>, '<?= h(addslashes($u['nome_completo'])) ?>')" title="Excluir"
                                     class="p-2 sm:p-1.5 rounded-lg transition-colors hover:bg-red-50 hover:text-red-600" style="color: var(--app-muted);">
                                 <i data-lucide="trash-2" class="w-4 h-4"></i>
                             </button>
+                            <?php endif; ?>
                         </div>
                     </td>
                 </tr>
@@ -131,7 +142,7 @@ include __DIR__ . '/_admin_open.php';
                     <label class="admin-label">Perfil *</label>
                     <select id="f-role" required class="admin-input bg-white">
                         <option value="">Selecione...</option>
-                        <option value="admin_master">Admin Master</option>
+                        <option value="admin_master">Adm</option>
                         <option value="lider">Líder</option>
                         <option value="membro">Membro</option>
                     </select>

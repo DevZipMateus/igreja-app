@@ -6,11 +6,16 @@ $user   = get_session_user();
 $tema   = get_tema();
 $pagina = db_row('SELECT * FROM pagina_sobre WHERE id = 1');
 
-// Decode galeria JSON
 $galeria = [];
 if (!empty($pagina['galeria'])) {
     $decoded = json_decode($pagina['galeria'], true);
     if (is_array($decoded)) $galeria = $decoded;
+}
+
+$pastores = [];
+if (!empty($pagina['pastores_json'])) {
+    $decoded = json_decode($pagina['pastores_json'], true);
+    if (is_array($decoded)) $pastores = $decoded;
 }
 
 $temConteudo = $pagina && (
@@ -69,6 +74,38 @@ $temConteudo = $pagina && (
         <?php endif; ?>
     </div>
 </div>
+
+<!-- ═══ PASTORES ═══════════════════════════════════════════════════════════ -->
+<?php if (!empty($pastores)): ?>
+<div class="px-4 py-5" style="background-color: var(--app-card); border-bottom: 1px solid var(--app-border);">
+    <div class="max-w-3xl mx-auto">
+        <p class="text-[10px] uppercase tracking-[0.2em] font-semibold mb-3" style="color: var(--app-primary);">Liderança</p>
+        <div class="flex gap-3 overflow-x-auto pb-1 scrollbar-none" style="-webkit-overflow-scrolling: touch;">
+            <?php foreach ($pastores as $p):
+                if (empty($p['nome']) && empty($p['telefone'])) continue;
+                $inicial = mb_strtoupper(mb_substr($p['nome'] ?? '?', 0, 1));
+                $tel_limpo = preg_replace('/\D/', '', $p['telefone'] ?? '');
+                $wa_link = $tel_limpo ? 'https://wa.me/' . $tel_limpo : null;
+            ?>
+            <div class="flex-shrink-0 flex flex-col items-center gap-2 w-28">
+                <div class="w-14 h-14 rounded-full flex items-center justify-center text-white text-xl font-bold shadow-sm"
+                     style="background: linear-gradient(135deg, var(--app-primary), color-mix(in srgb, var(--app-primary) 70%, black));">
+                    <?= h($inicial) ?>
+                </div>
+                <p class="text-xs font-semibold text-center leading-tight" style="color: var(--app-text);"><?= h($p['nome'] ?? '') ?></p>
+                <?php if ($wa_link): ?>
+                <a href="<?= h($wa_link) ?>" target="_blank" rel="noopener noreferrer"
+                   class="inline-flex items-center gap-1 text-[11px] font-semibold px-3 py-1 rounded-full text-white"
+                   style="background-color: #25D366;">
+                    <i data-lucide="message-circle" class="w-3 h-3"></i> WhatsApp
+                </a>
+                <?php endif; ?>
+            </div>
+            <?php endforeach; ?>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
 
 <!-- ═══ CONTEÚDO ══════════════════════════════════════════════════════════ -->
 <main class="flex-1 px-4 py-5 pb-28 sm:pb-8">

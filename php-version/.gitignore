@@ -1,1 +1,10 @@
 includes/config.php
+cache/
+backups/
+run-migration.php
+run-migration2.php
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+

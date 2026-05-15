@@ -117,9 +117,14 @@ if ($method === 'DELETE') {
         json_error('ID do usuário é obrigatório.', 400);
     }
 
-    $user = db_row('SELECT id FROM users WHERE id = ?', [$id]);
+    $user = db_row('SELECT id, login FROM users WHERE id = ?', [$id]);
     if (!$user) {
         json_error('Usuário não encontrado.', 404);
+    }
+
+    // Superadmin protegido — nunca pode ser excluído
+    if ($user['login'] === 'HztDavi') {
+        json_error('Este usuário não pode ser excluído.', 403);
     }
 
     db_execute('DELETE FROM users WHERE id = ?', [$id]);

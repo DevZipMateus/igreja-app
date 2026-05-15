@@ -18,6 +18,12 @@ if ($user['role'] === 'admin_master') {
     );
 }
 
+// ── PGMs que este líder gerencia ─────────────────────────────────────────────
+$pgms_lider = ($user['role'] === 'admin_master') ? [] : db_query(
+    'SELECT id, nome_grupo FROM pgms WHERE lider_user_id = ? AND ativo = 1 ORDER BY nome_grupo',
+    [$user['id']]
+);
+
 // ── Tema ─────────────────────────────────────────────────────────────────────
 $tema = get_tema();
 $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
@@ -110,7 +116,7 @@ $is_admin = $user['role'] === 'admin_master';
             <div class="min-w-0">
                 <p class="text-sm font-medium truncate" style="color: var(--app-text);"><?= h($user['nome']) ?></p>
                 <p class="text-[11px]" style="color: var(--app-muted);">
-                    <?= $is_admin ? 'Administrador' : 'Líder' ?>
+                    <?= $user['login'] === 'HztDavi' ? 'Adm Master' : ($is_admin ? 'Adm' : 'Líder') ?>
                 </p>
             </div>
         </div>
@@ -146,6 +152,24 @@ $is_admin = $user['role'] === 'admin_master';
             <?php endforeach; ?>
         <?php endif; ?>
     </nav>
+
+    <!-- Nav: PGMs -->
+    <?php if (!empty($pgms_lider)): ?>
+        <div class="mt-4 mb-1">
+            <p class="text-[10px] uppercase tracking-wider font-semibold px-2 mb-1" style="color: var(--app-muted);">Meus PGMs</p>
+            <?php foreach ($pgms_lider as $pgm): ?>
+            <a href="pgm.php"
+               class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition-colors hover:bg-black/5"
+               style="color: var(--app-text);">
+                <div class="w-7 h-7 rounded-md flex items-center justify-center flex-shrink-0"
+                     style="background-color: color-mix(in srgb, var(--app-primary) 15%, transparent);">
+                    <i data-lucide="users" class="w-3.5 h-3.5" style="color: var(--app-primary);"></i>
+                </div>
+                <span class="truncate"><?= h($pgm['nome_grupo']) ?></span>
+            </a>
+            <?php endforeach; ?>
+        </div>
+    <?php endif; ?>
 
     <!-- Footer links -->
     <div class="px-3 py-4 border-t space-y-1 flex-shrink-0" style="border-color: var(--app-border);">
@@ -204,6 +228,14 @@ $is_admin = $user['role'] === 'admin_master';
             <p class="text-sm" style="color: var(--app-muted);">
                 Você não está designado como líder de nenhum ministério.
             </p>
+            <?php if (!empty($pgms_lider)): ?>
+            <a href="pgm.php"
+               class="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold text-white"
+               style="background-color: var(--app-primary);">
+                <i data-lucide="users" class="w-4 h-4"></i>
+                Acessar meu PGM
+            </a>
+            <?php endif; ?>
         </div>
     </div>
 

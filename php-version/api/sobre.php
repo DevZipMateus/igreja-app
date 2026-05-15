@@ -10,9 +10,11 @@ if ($method === 'GET') {
     if (!$sobre) {
         json_ok((object) []); // Return empty object if not configured yet
     }
-    // Decode JSON fields
     if ($sobre['galeria'] !== null) {
         $sobre['galeria'] = json_decode($sobre['galeria'], true);
+    }
+    if (!empty($sobre['pastores_json'])) {
+        $sobre['pastores_json'] = json_decode($sobre['pastores_json'], true);
     }
     json_ok($sobre);
 }
@@ -35,7 +37,7 @@ if ($method === 'PUT') {
     $allowed = [
         'titulo', 'subtitulo', 'historia', 'missao', 'visao', 'valores',
         'endereco', 'telefone', 'email', 'instagram', 'facebook', 'youtube',
-        'imagem_url', 'galeria'
+        'imagem_url', 'galeria', 'pastores_json'
     ];
 
     $updates = [];
@@ -47,6 +49,12 @@ if ($method === 'PUT') {
         if ($field === 'galeria' && $value !== null) {
             if (!is_array($value)) {
                 json_error('O campo "galeria" deve ser um array.', 400);
+            }
+            $value = json_encode($value, JSON_UNESCAPED_UNICODE);
+        }
+        if ($field === 'pastores_json' && $value !== null) {
+            if (!is_array($value)) {
+                json_error('O campo "pastores_json" deve ser um array.', 400);
             }
             $value = json_encode($value, JSON_UNESCAPED_UNICODE);
         }

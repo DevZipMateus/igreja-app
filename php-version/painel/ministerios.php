@@ -109,6 +109,18 @@ include __DIR__ . '/_admin_open.php';
                        style="color: var(--app-muted);">
                 <input type="hidden" id="f-capa-url">
             </div>
+            <!-- Contatos dos líderes -->
+            <div>
+                <label class="admin-label">Contatos dos líderes</label>
+                <p class="text-[11px] mb-2" style="color: var(--app-muted);">Aparece na página do ministério com botão WhatsApp</p>
+                <div id="contatos-list" class="space-y-2 mb-2"></div>
+                <button type="button" onclick="addContato()"
+                        class="text-xs flex items-center gap-1.5 px-3 py-1.5 rounded-lg border transition-colors hover:bg-black/5"
+                        style="color: var(--app-primary); border-color: var(--app-primary);">
+                    <i data-lucide="plus" class="w-3 h-3"></i> Adicionar contato
+                </button>
+            </div>
+
             <div class="flex items-center gap-2">
                 <input id="f-ativo" type="checkbox" class="w-4 h-4 rounded" style="accent-color: var(--app-primary);" checked>
                 <label for="f-ativo" class="text-sm" style="color: var(--app-text);">Ativo (visível no app)</label>
@@ -160,11 +172,53 @@ include __DIR__ . '/_admin_open.php';
         }
     }
 
+    function addContato(nome='', telefone='') {
+        const list = document.getElementById('contatos-list');
+        const row  = document.createElement('div');
+        row.className = 'flex items-center gap-2';
+        row.innerHTML = `
+            <input type="text" placeholder="Nome do líder" value="${escAttr(nome)}"
+                   class="admin-input flex-1" style="font-size:13px;padding:6px 10px;">
+            <input type="text" placeholder="55 11 99999-9999" value="${escAttr(telefone)}"
+                   class="admin-input w-40" style="font-size:13px;padding:6px 10px;"
+                   title="WhatsApp com código do país, ex: 5511999999999">
+            <button type="button" onclick="this.closest('div').remove()"
+                    class="p-1.5 rounded-lg hover:bg-red-50 hover:text-red-600 transition-colors flex-shrink-0"
+                    style="color: var(--app-muted);">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>`;
+        list.appendChild(row);
+        lucide.createIcons();
+    }
+
+    function escAttr(s) { return String(s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;'); }
+
+    function getContatosJson() {
+        const rows = document.querySelectorAll('#contatos-list > div');
+        const result = [];
+        rows.forEach(row => {
+            const inputs = row.querySelectorAll('input');
+            const nome   = inputs[0]?.value.trim() || '';
+            const tel    = inputs[1]?.value.trim().replace(/\D/g,'') || '';
+            if (nome || tel) result.push({ nome, telefone: tel });
+        });
+        return result.length ? JSON.stringify(result) : null;
+    }
+
+    function loadContatos(json) {
+        document.getElementById('contatos-list').innerHTML = '';
+        try {
+            const arr = JSON.parse(json || '[]');
+            arr.forEach(c => addContato(c.nome || '', c.telefone || ''));
+        } catch(_) {}
+    }
+
     function openModal() {
         document.getElementById('min-modal').classList.remove('hidden');
         document.getElementById('modal-title').textContent = 'Novo ministério';
         document.getElementById('form-error').classList.add('hidden');
         document.getElementById('f-ativo').checked = true;
+        document.getElementById('contatos-list').innerHTML = '';
     }
     function closeModal() {
         document.getElementById('min-modal').classList.add('hidden');
@@ -175,6 +229,7 @@ include __DIR__ . '/_admin_open.php';
         document.getElementById('f-capa-file').value = '';
         document.getElementById('capa-preview-wrap').classList.add('hidden');
         document.getElementById('edit-id').value = '';
+        document.getElementById('contatos-list').innerHTML = '';
     }
 
     async function editMinisterio(id) {
@@ -189,6 +244,7 @@ include __DIR__ . '/_admin_open.php';
             document.getElementById('f-slug').value    = m.slug || '';
             document.getElementById('f-desc').value    = m.descricao || '';
             document.getElementById('f-ativo').checked = !!parseInt(m.ativo);
+            loadContatos(m.contatos_json || '[]');
             if (m.imagem_capa) {
                 document.getElementById('f-capa-url').value = m.imagem_capa;
                 document.getElementById('capa-preview').src = m.imagem_capa;
@@ -216,11 +272,12 @@ include __DIR__ . '/_admin_open.php';
         errEl.classList.add('hidden');
         const id = document.getElementById('edit-id').value;
         const payload = {
-            nome:        document.getElementById('f-nome').value.trim(),
-            slug:        document.getElementById('f-slug').value.trim(),
-            descricao:   document.getElementById('f-desc').value.trim(),
-            imagem_capa: document.getElementById('f-capa-url').value || null,
-            ativo:       document.getElementById('f-ativo').checked ? 1 : 0,
+            nome:          document.getElementById('f-nome').value.trim(),
+            slug:          document.getElementById('f-slug').value.trim(),
+            descricao:     document.getElementById('f-desc').value.trim(),
+            imagem_capa:   document.getElementById('f-capa-url').value || null,
+            ativo:         document.getElementById('f-ativo').checked ? 1 : 0,
+            contatos_json: getContatosJson(),
         };
         try {
             const method = id ? 'PUT' : 'POST';

@@ -13,54 +13,89 @@ $dias_map = [
     'Quarta'   => 3, 'Quinta'  => 4, 'Sexta'  => 5, 'Sábado' => 6,
 ];
 
-$now      = new DateTimeImmutable('now', new DateTimeZone('America/Sao_Paulo'));
-$dow_now  = (int) $now->format('w');          // 0=Dom … 6=Sáb
-$time_now = $now->format('H:i');
-
-// Janela: horários que começam entre agora+1h45m e agora+2h15m (±15 min)
-$window_start = $now->modify('+1 hour +45 minutes')->format('H:i');
-$window_end   = $now->modify('+2 hours +15 minutes')->format('H:i');
+$now     = new DateTimeImmutable('now', new DateTimeZone('America/Sao_Paulo'));
+$dow_now = (int) $now->format('w');
 
 $horarios = db_query(
-    'SELECT h.*, m.nome AS ministerio_nome
+    'SELECT h.*, m.nome AS ministerio_nome, m.slug AS ministerio_slug
      FROM horarios_ministerios h
      JOIN ministerios m ON m.id = h.ministerio_id
      WHERE h.ativo = 1',
     []
 );
 
+// Load all distinct antecedencia values currently in use
+$ant_rows = db_query('SELECT DISTINCT schedule_antecedencia FROM user_ministry_notify WHERE notify_schedules = 1', []);
+$antecedencias = [];
+foreach ($ant_rows as $row) {
+    $m = (int) $row['schedule_antecedencia'];
+    if ($m < 1) continue;
+    if ($m >= 1440) {
+        $label = round($m / 1440) . ' dia(s)';
+    } elseif ($m >= 60) {
+        $label = round($m / 60, 1) . 'h';
+    } else {
+        $label = $m . ' min';
+    }
+    $antecedencias[$m] = ['minutes' => $m, 'label' => $label];
+}
+if (empty($antecedencias)) $antecedencias[120] = ['minutes' => 120, 'label' => '2 horas'];
+
 $sent_total = 0;
 
 foreach ($horarios as $h) {
     $dow_h = $dias_map[$h['dia_semana']] ?? -1;
-    if ($dow_h !== $dow_now) continue;
+    // For 1-day antecedencia, check tomorrow's meetings; for others, today's
+    foreach ($antecedencias as $ant_min => $ant_info) {
+        $check_date = $ant_min >= 1440
+            ? $now->modify('+1 day')
+            : $now;
+        if ((int)$check_date->format('w') !== $dow_h) continue;
 
-    $htime = substr($h['horario'], 0, 5); // HH:MM
-    if ($htime < $window_start || $htime > $window_end) continue;
+        $htime        = substr($h['horario'], 0, 5);
+        $window_start = $now->modify("+{$ant_min} minutes -15 minutes")->format('H:i');
+        $window_end   = $now->modify("+{$ant_min} minutes +15 minutes")->format('H:i');
 
-    // Avoid sending duplicate notifications within the same hour
-    $lock_key = 'push_lock_' . $h['id'] . '_' . $now->format('Y-m-d_H');
-    $lock = db_row('SELECT id FROM push_notification_log WHERE lock_key=?', [$lock_key]);
-    if ($lock) continue;
+        if ($ant_min >= 1440) {
+            // For 1 day: compare meeting time with now's time ±15min (meeting tomorrow same-ish time)
+            $tomorrow_window_start = $now->modify('-15 minutes')->format('H:i');
+            $tomorrow_window_end   = $now->modify('+15 minutes')->format('H:i');
+            if ($htime < $tomorrow_window_start || $htime > $tomorrow_window_end) continue;
+        } else {
+            if ($htime < $window_start || $htime > $window_end) continue;
+        }
 
-    $title   = $h['titulo'] . ' — ' . $h['ministerio_nome'];
-    $body    = 'Começa em 2 horas'
-             . ($h['local_evento'] ? ' · ' . $h['local_evento'] : '')
-             . '. Não perca!';
-    $url     = '/ministerio.php?slug=' . urlencode(
-        db_row('SELECT slug FROM ministerios WHERE id=?', [$h['ministerio_id']])['slug'] ?? ''
-    );
+        $lock_key = "push_lock_{$h['id']}_{$ant_min}_" . $now->format('Y-m-d_H');
+        if (db_row('SELECT id FROM push_notification_log WHERE lock_key=?', [$lock_key])) continue;
 
-    $count = push_send_to_ministry((int)$h['ministerio_id'], $title, $body, ['url' => $url], 'schedules');
+        $title = $h['titulo'] . ' — ' . $h['ministerio_nome'];
+        $body  = "Começa em {$ant_info['label']}"
+               . ($h['local_evento'] ? ' · ' . $h['local_evento'] : '')
+               . '. Não perca!';
+        $url   = '/ministerio.php?slug=' . urlencode($h['ministerio_slug'] ?? '');
 
-    // Log to prevent duplicates
-    db_execute(
-        'INSERT INTO push_notification_log (lock_key, ministerio_id, sent_count, created_at) VALUES (?,?,?,NOW())',
-        [$lock_key, $h['ministerio_id'], $count]
-    );
+        // Send only to subscribers with this antecedencia preference
+        $subs = db_query(
+            'SELECT ps.* FROM push_subscriptions ps
+             JOIN user_ministry_notify umn ON umn.user_id = ps.user_id
+             WHERE umn.ministerio_id = ? AND umn.notify_schedules = 1 AND umn.schedule_antecedencia = ?',
+            [(int)$h['ministerio_id'], $ant_min]
+        );
 
-    $sent_total += $count;
-    echo "[{$now->format('H:i')}] {$title}: {$count} notificações enviadas\n";
+        $count = 0;
+        foreach ($subs as $sub) {
+            if (push_send($sub, $title, $body, ['url' => $url])) $count++;
+        }
+
+        if ($count > 0) {
+            db_execute(
+                'INSERT INTO push_notification_log (lock_key, ministerio_id, sent_count, created_at) VALUES (?,?,?,NOW())',
+                [$lock_key, $h['ministerio_id'], $count]
+            );
+            $sent_total += $count;
+            echo "[{$now->format('H:i')}] {$title} ({$ant_info['label']}): {$count} notificações\n";
+        }
+    }
 }
 
 echo "Total: {$sent_total} notificações\n";
