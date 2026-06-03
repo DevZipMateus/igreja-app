@@ -156,22 +156,26 @@ $diasAbrev = [
 <!-- ═══ BOTTOM TAB BAR (mobile) ══════════════════════════════════════════ -->
 <nav class="md:hidden fixed bottom-0 left-0 right-0 z-50 border-t"
      style="background-color: var(--app-card); border-color: var(--app-border); padding-bottom: env(safe-area-inset-bottom, 0px);">
-    <div class="grid grid-cols-4 h-16">
-        <a href="index.php" class="bottom-nav-link flex flex-col items-center justify-center gap-0.5 mx-1 my-1 rounded-xl">
-            <i data-lucide="home" class="w-5 h-5"></i>
-            <span class="text-[10px] font-medium leading-none">Home</span>
+    <div class="grid grid-cols-5 h-16">
+        <a href="index.php" class="bottom-nav-link flex flex-col items-center justify-center gap-0.5 mx-0.5 my-1 rounded-xl">
+            <i data-lucide="home" class="w-4 h-4"></i>
+            <span class="text-[9px] font-medium leading-none">Home</span>
         </a>
-        <a href="eventos.php" class="bottom-nav-link flex flex-col items-center justify-center gap-0.5 mx-1 my-1 rounded-xl">
-            <i data-lucide="calendar" class="w-5 h-5"></i>
-            <span class="text-[10px] font-medium leading-none">Eventos</span>
+        <a href="eventos.php" class="bottom-nav-link flex flex-col items-center justify-center gap-0.5 mx-0.5 my-1 rounded-xl">
+            <i data-lucide="calendar" class="w-4 h-4"></i>
+            <span class="text-[9px] font-medium leading-none">Eventos</span>
         </a>
-        <a href="pgms.php" class="bottom-nav-link active flex flex-col items-center justify-center gap-0.5 mx-1 my-1 rounded-xl">
-            <i data-lucide="users" class="w-5 h-5"></i>
-            <span class="text-[10px] font-medium leading-none">PGMs</span>
+        <a href="calendario-geral.php" class="bottom-nav-link flex flex-col items-center justify-center gap-0.5 mx-0.5 my-1 rounded-xl">
+            <i data-lucide="calendar-days" class="w-4 h-4"></i>
+            <span class="text-[9px] font-medium leading-none">Calendário</span>
         </a>
-        <a href="sobre.php" class="bottom-nav-link flex flex-col items-center justify-center gap-0.5 mx-1 my-1 rounded-xl">
-            <i data-lucide="info" class="w-5 h-5"></i>
-            <span class="text-[10px] font-medium leading-none">Sobre</span>
+        <a href="pgms.php" class="bottom-nav-link active flex flex-col items-center justify-center gap-0.5 mx-0.5 my-1 rounded-xl">
+            <i data-lucide="users" class="w-4 h-4"></i>
+            <span class="text-[9px] font-medium leading-none">PGMs</span>
+        </a>
+        <a href="sobre.php" class="bottom-nav-link flex flex-col items-center justify-center gap-0.5 mx-0.5 my-1 rounded-xl">
+            <i data-lucide="info" class="w-4 h-4"></i>
+            <span class="text-[9px] font-medium leading-none">Sobre</span>
         </a>
     </div>
 </nav>

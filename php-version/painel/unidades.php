@@ -81,6 +81,10 @@ include __DIR__ . '/_admin_open.php';
                                 <i data-lucide="<?= $u['ativa'] ? 'eye-off' : 'eye' ?>" class="w-3.5 h-3.5"></i>
                                 <?= $u['ativa'] ? 'Desativar' : 'Ativar' ?>
                             </button>
+                            <button onclick="deleteUnidade(<?= (int)$u['id'] ?>, '<?= h(addslashes($u['nome'])) ?>')"
+                                    class="btn-danger !py-1 !px-2.5 text-xs">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Excluir
+                            </button>
                             <?php endif; ?>
                         </div>
                     </td>
@@ -165,8 +169,25 @@ include __DIR__ . '/_admin_open.php';
     </div>
 </div>
 
+<!-- Modal confirmar exclusão -->
+<div id="delete-modal" class="hidden fixed inset-0 z-[70] bg-black/50 flex items-center justify-center p-4">
+    <div class="rounded-2xl shadow-2xl w-full max-w-sm p-6 text-center" style="background-color: var(--app-card);">
+        <div class="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center mx-auto mb-3">
+            <i data-lucide="trash-2" class="w-6 h-6 text-red-600"></i>
+        </div>
+        <h3 class="font-display text-xl font-medium mb-1" style="color: var(--app-text);">Excluir unidade</h3>
+        <p class="text-sm mb-1" style="color: var(--app-muted);">Tem certeza que deseja excluir <strong id="delete-unit-name" style="color: var(--app-text);"></strong>?</p>
+        <p class="text-xs mb-5" style="color: var(--app-muted);">Todo o conteúdo desta unidade (membros, ministérios, banners) será reatribuído à Sede Principal.</p>
+        <div class="flex gap-3">
+            <button onclick="closeDeleteModal()" class="btn-ghost flex-1 justify-center">Cancelar</button>
+            <button onclick="confirmDelete()" class="btn-primary flex-1 justify-center" style="background-color:#DC2626;">Excluir</button>
+        </div>
+    </div>
+</div>
+
 <script>
 const CSRF = '<?= h($csrf) ?>';
+let deleteUnitId = null;
 let editingId = null;
 
 function openModal(id = null) {
@@ -259,6 +280,33 @@ async function toggleUnidade(id, ativar) {
         setTimeout(() => location.reload(), 600);
     } catch (e) {
         showToast(e.message, 'error');
+    }
+}
+
+function deleteUnidade(id, nome) {
+    deleteUnitId = id;
+    document.getElementById('delete-unit-name').textContent = nome;
+    document.getElementById('delete-modal').classList.remove('hidden');
+}
+function closeDeleteModal() {
+    document.getElementById('delete-modal').classList.add('hidden');
+    deleteUnitId = null;
+}
+async function confirmDelete() {
+    if (!deleteUnitId) return;
+    try {
+        const r = await fetch(`../api/unidades.php?id=${deleteUnitId}`, {
+            method: 'DELETE',
+            headers: { 'X-CSRF-TOKEN': CSRF },
+        });
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.error || 'Erro ao excluir.');
+        showToast('Unidade excluída!');
+        closeDeleteModal();
+        setTimeout(() => location.reload(), 600);
+    } catch (e) {
+        showToast(e.message, 'error');
+        closeDeleteModal();
     }
 }
 

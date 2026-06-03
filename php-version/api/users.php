@@ -11,7 +11,7 @@ $id     = isset($_GET['id']) ? (int) $_GET['id'] : null;
 // GET — list all or single user
 // ---------------------------------------------------------------------------
 if ($method === 'GET') {
-    $fields = 'id, nome_completo, login, role, telefone, primeiro_acesso, foto_url, created_at, senha_visivel';
+    $fields = 'id, nome_completo, login, role, telefone, primeiro_acesso, foto_url, created_at, senha_visivel, unidade_id';
 
     if ($id !== null) {
         $row = db_row("SELECT $fields FROM users WHERE id = ?", [$id]);
@@ -38,6 +38,7 @@ if ($method === 'POST') {
     $telefone      = trim($body['telefone']      ?? '');
     $role          = trim($body['role']          ?? '');
     $senha         = $body['senha'] ?? 'Igreja2026';
+    $unidade_id    = isset($body['unidade_id']) ? (int)$body['unidade_id'] : 1;
 
     if ($nome_completo === '') {
         json_error('O nome completo é obrigatório.', 400);
@@ -60,8 +61,8 @@ if ($method === 'POST') {
     $senha_visivel = encrypt_password($senha);
 
     $new_id = db_insert(
-        'INSERT INTO users (nome_completo, login, telefone, role, senha_hash, senha_visivel, primeiro_acesso) VALUES (?, ?, ?, ?, ?, ?, 1)',
-        [$nome_completo, $login, $telefone ?: null, $role, $senha_hash, $senha_visivel]
+        'INSERT INTO users (nome_completo, login, telefone, role, senha_hash, senha_visivel, primeiro_acesso, unidade_id) VALUES (?, ?, ?, ?, ?, ?, 1, ?)',
+        [$nome_completo, $login, $telefone ?: null, $role, $senha_hash, $senha_visivel, $unidade_id]
     );
 
     json_ok(['success' => true, 'id' => $new_id], 201);
@@ -77,7 +78,7 @@ if ($method === 'PUT') {
 
     $body = get_json_body();
 
-    $allowed = ['nome_completo', 'login', 'telefone', 'role', 'foto_url', 'unidade_id'];
+    $allowed = ['nome_completo', 'login', 'telefone', 'role', 'foto_url', 'unidade_id', 'data_aniversario'];
     $sets    = [];
     $params  = [];
 

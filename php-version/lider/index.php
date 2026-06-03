@@ -570,6 +570,20 @@ $is_admin = $user['role'] === 'admin_master';
                     </select>
                 </div>
                 <div>
+                    <label for="horario-semana" class="block text-xs font-semibold uppercase tracking-wide mb-1" style="color: var(--app-muted);">
+                        Ocorrência no mês
+                    </label>
+                    <select id="horario-semana"
+                            class="w-full px-3 py-2 rounded-lg border text-sm focus:outline-none focus:ring-2"
+                            style="border-color: var(--app-border); background-color: var(--app-bg); color: var(--app-text); --tw-ring-color: var(--app-primary);">
+                        <option value="">Toda semana (todas as ocorrências)</option>
+                        <option value="1">1ª do mês — ex: 1º domingo</option>
+                        <option value="2">2ª do mês — ex: 2º domingo</option>
+                        <option value="3">3ª do mês — ex: 3º domingo</option>
+                        <option value="4">4ª do mês — ex: 4º domingo</option>
+                    </select>
+                </div>
+                <div>
                     <label for="horario-hora" class="block text-xs font-semibold uppercase tracking-wide mb-1" style="color: var(--app-muted);">
                         Horário <span class="text-red-500">*</span>
                     </label>
@@ -1165,7 +1179,7 @@ function buildHorarioRow(h) {
                 ${ativoBadge}
             </div>
             <p class="text-xs mt-0.5" style="color: var(--app-muted);">
-                ${esc(h.dia_semana)} às ${esc(h.horario ? h.horario.slice(0,5) : '—')}
+                ${h.semana_do_mes ? ['','1º ','2º ','3º ','4º '][h.semana_do_mes] : ''}${esc(h.dia_semana)} às ${esc(h.horario ? h.horario.slice(0,5) : '—')}
                 ${h.local_evento ? ' · ' + esc(h.local_evento) : ''}
             </p>
             ${h.observacao ? `<p class="text-xs mt-0.5 italic" style="color: var(--app-muted);">${esc(h.observacao)}</p>` : ''}
@@ -1192,12 +1206,13 @@ function buildHorarioRow(h) {
 // ─────────────────────────────────────────────────────────────────────────────
 async function openHorarioModal(id) {
     // Reset
-    document.getElementById('horario-id').value     = '';
-    document.getElementById('horario-titulo').value = '';
-    document.getElementById('horario-dia').value    = '';
-    document.getElementById('horario-hora').value   = '';
-    document.getElementById('horario-local').value  = '';
-    document.getElementById('horario-obs').value    = '';
+    document.getElementById('horario-id').value      = '';
+    document.getElementById('horario-titulo').value  = '';
+    document.getElementById('horario-dia').value     = '';
+    document.getElementById('horario-semana').value  = '';
+    document.getElementById('horario-hora').value    = '';
+    document.getElementById('horario-local').value   = '';
+    document.getElementById('horario-obs').value     = '';
     document.getElementById('horario-ativo').checked = true;
 
     const overlay = document.getElementById('horario-modal-overlay');
@@ -1210,12 +1225,13 @@ async function openHorarioModal(id) {
         try {
             const res = await fetch(`../api/horarios.php?id=${id}`);
             const h   = await res.json();
-            document.getElementById('horario-id').value     = h.id;
-            document.getElementById('horario-titulo').value = h.titulo || '';
-            document.getElementById('horario-dia').value    = h.dia_semana || '';
-            document.getElementById('horario-hora').value   = h.horario ? h.horario.slice(0,5) : '';
-            document.getElementById('horario-local').value  = h.local_evento || '';
-            document.getElementById('horario-obs').value    = h.observacao || '';
+            document.getElementById('horario-id').value      = h.id;
+            document.getElementById('horario-titulo').value  = h.titulo || '';
+            document.getElementById('horario-dia').value     = h.dia_semana || '';
+            document.getElementById('horario-semana').value  = h.semana_do_mes || '';
+            document.getElementById('horario-hora').value    = h.horario ? h.horario.slice(0,5) : '';
+            document.getElementById('horario-local').value   = h.local_evento || '';
+            document.getElementById('horario-obs').value     = h.observacao || '';
             document.getElementById('horario-ativo').checked = h.ativo == 1;
         } catch (e) {
             showToast('Erro ao carregar horário.', 'error');
@@ -1260,14 +1276,16 @@ async function submitHorario(e) {
     btn.disabled = true;
     label.textContent = 'Salvando...';
 
+    const semanaVal = document.getElementById('horario-semana').value;
     const payload = {
-        ministerio_id: selectedMinisterioId,
-        titulo       : titulo,
-        dia_semana   : dia,
-        horario      : hora,
-        local_evento : document.getElementById('horario-local').value.trim() || null,
-        observacao   : document.getElementById('horario-obs').value.trim()   || null,
-        ativo        : document.getElementById('horario-ativo').checked,
+        ministerio_id : selectedMinisterioId,
+        titulo        : titulo,
+        dia_semana    : dia,
+        semana_do_mes : semanaVal ? parseInt(semanaVal) : null,
+        horario       : hora,
+        local_evento  : document.getElementById('horario-local').value.trim() || null,
+        observacao    : document.getElementById('horario-obs').value.trim()   || null,
+        ativo         : document.getElementById('horario-ativo').checked,
     };
 
     const url    = id ? `../api/horarios.php?id=${id}` : '../api/horarios.php';

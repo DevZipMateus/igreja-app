@@ -1,15 +1,16 @@
-name: Deploy to Hostinger
+name: Deploy para Hostinger
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout código
+      - name: Baixar código
         uses: actions/checkout@v4
 
       - name: Deploy via FTP
@@ -18,10 +19,12 @@ jobs:
           server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
-          local-dir: ./
-          server-dir: /public_html/
+          server-dir: /domains/ibcamobi.com.br/public_html/
+          state-name: .ftp-deploy-sync-state-v6.json
           exclude: |
             **/.git*
             **/.git*/**
             **/node_modules/**
-            includes/config.php
+            .github/**
+            README.md
+            BLUEPRINT_MODULOS.md

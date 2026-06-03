@@ -186,6 +186,10 @@ $csrf         = csrf_token();
                     <p id="info-lider" class="text-sm font-medium" style="color: var(--app-text);">—</p>
                 </div>
                 <div>
+                    <p class="text-[10px] uppercase tracking-wider font-semibold mb-0.5" style="color: var(--app-muted);">Telefone do Líder</p>
+                    <p id="info-telefone" class="text-sm font-medium" style="color: var(--app-text);">—</p>
+                </div>
+                <div>
                     <p class="text-[10px] uppercase tracking-wider font-semibold mb-0.5" style="color: var(--app-muted);">Dia</p>
                     <p id="info-dia" class="text-sm font-medium" style="color: var(--app-text);">—</p>
                 </div>
@@ -236,14 +240,25 @@ $csrf         = csrf_token();
                        style="border-color: var(--app-border); background-color: var(--app-bg); color: var(--app-text); --tw-ring-color: var(--app-primary);">
             </div>
 
-            <div>
-                <label class="block text-xs font-semibold uppercase tracking-wide mb-1" style="color: var(--app-muted);">
-                    Nome do Líder (exibição)
-                </label>
-                <input type="text" id="edit-lider" maxlength="150"
-                       class="w-full px-3 py-2 rounded-lg border text-sm focus:outline-none focus:ring-2"
-                       style="border-color: var(--app-border); background-color: var(--app-bg); color: var(--app-text); --tw-ring-color: var(--app-primary);"
-                       placeholder="Seu nome">
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wide mb-1" style="color: var(--app-muted);">
+                        Nome do Líder (exibição)
+                    </label>
+                    <input type="text" id="edit-lider" maxlength="150"
+                           class="w-full px-3 py-2 rounded-lg border text-sm focus:outline-none focus:ring-2"
+                           style="border-color: var(--app-border); background-color: var(--app-bg); color: var(--app-text); --tw-ring-color: var(--app-primary);"
+                           placeholder="Seu nome">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wide mb-1" style="color: var(--app-muted);">
+                        Telefone do Líder
+                    </label>
+                    <input type="tel" id="edit-telefone" maxlength="20"
+                           class="w-full px-3 py-2 rounded-lg border text-sm focus:outline-none focus:ring-2"
+                           style="border-color: var(--app-border); background-color: var(--app-bg); color: var(--app-text); --tw-ring-color: var(--app-primary);"
+                           placeholder="(11) 99999-9999">
+                </div>
             </div>
 
             <div class="grid grid-cols-2 gap-3">
@@ -354,11 +369,12 @@ function selectPgm(id, nome) {
 function renderCard() {
     if (!currentPgm) return;
     const p = currentPgm;
-    setText('info-nome',    p.nome_grupo || '—');
-    setText('info-lider',   p.lider_pgm  || '—');
-    setText('info-dia',     p.dia_semana || '—');
-    setText('info-horario', p.horario    ? p.horario.substring(0,5) : '—');
-    setText('info-endereco', p.endereco  || '—');
+    setText('info-nome',     p.nome_grupo    || '—');
+    setText('info-lider',    p.lider_pgm     || '—');
+    setText('info-telefone', p.telefone_lider || '—');
+    setText('info-dia',      p.dia_semana    || '—');
+    setText('info-horario',  p.horario       ? p.horario.substring(0,5) : '—');
+    setText('info-endereco', p.endereco      || '—');
     const mapsEl = document.getElementById('info-maps');
     if (p.link_maps) {
         mapsEl.innerHTML = `<a href="${esc(p.link_maps)}" target="_blank" rel="noopener"
@@ -377,13 +393,14 @@ function setText(id, val) {
 function openEditModal() {
     if (!currentPgm) return;
     const p = currentPgm;
-    document.getElementById('edit-pgm-id').value  = p.id;
-    document.getElementById('edit-nome').value     = p.nome_grupo   || '';
-    document.getElementById('edit-lider').value    = p.lider_pgm    || '';
-    document.getElementById('edit-dia').value      = p.dia_semana   || '';
-    document.getElementById('edit-horario').value  = p.horario      ? p.horario.substring(0,5) : '';
-    document.getElementById('edit-endereco').value = p.endereco     || '';
-    document.getElementById('edit-maps').value     = p.link_maps    || '';
+    document.getElementById('edit-pgm-id').value   = p.id;
+    document.getElementById('edit-nome').value      = p.nome_grupo      || '';
+    document.getElementById('edit-lider').value     = p.lider_pgm       || '';
+    document.getElementById('edit-telefone').value  = p.telefone_lider  || '';
+    document.getElementById('edit-dia').value       = p.dia_semana      || '';
+    document.getElementById('edit-horario').value   = p.horario         ? p.horario.substring(0,5) : '';
+    document.getElementById('edit-endereco').value  = p.endereco        || '';
+    document.getElementById('edit-maps').value      = p.link_maps       || '';
 
     const overlay = document.getElementById('edit-modal-overlay');
     overlay.classList.remove('hidden');
@@ -409,12 +426,13 @@ async function submitEdit(e) {
     lbl.textContent = 'Salvando...';
 
     const payload = {
-        nome_grupo: document.getElementById('edit-nome').value.trim(),
-        lider_pgm:  document.getElementById('edit-lider').value.trim(),
-        dia_semana: document.getElementById('edit-dia').value,
-        horario:    document.getElementById('edit-horario').value,
-        endereco:   document.getElementById('edit-endereco').value.trim(),
-        link_maps:  document.getElementById('edit-maps').value.trim() || null,
+        nome_grupo:     document.getElementById('edit-nome').value.trim(),
+        lider_pgm:      document.getElementById('edit-lider').value.trim(),
+        telefone_lider: document.getElementById('edit-telefone').value.trim() || null,
+        dia_semana:     document.getElementById('edit-dia').value,
+        horario:        document.getElementById('edit-horario').value,
+        endereco:       document.getElementById('edit-endereco').value.trim(),
+        link_maps:      document.getElementById('edit-maps').value.trim() || null,
     };
 
     try {

@@ -10,6 +10,23 @@ if ($user) {
 }
 
 $tema = get_tema();
+
+// WhatsApp para o botão do login
+// Prioridade: pagina_sobre.whatsapp → unidades.whatsapp → pagina_sobre.telefone
+$_wpp_link = null;
+try {
+    $_uid_login  = get_current_unidade_id();
+    $_unit_data  = db_row('SELECT nome, whatsapp FROM unidades WHERE id = ? AND ativa = 1', [$_uid_login]);
+    $_sobre_row  = db_row('SELECT whatsapp, telefone FROM pagina_sobre WHERE unidade_id = ?', [$_uid_login]);
+    $_wpp_raw    = preg_replace('/\D/', '', $_sobre_row['whatsapp'] ?? '');
+    if (empty($_wpp_raw)) $_wpp_raw = preg_replace('/\D/', '', $_unit_data['whatsapp'] ?? '');
+    if (empty($_wpp_raw)) $_wpp_raw = preg_replace('/\D/', '', $_sobre_row['telefone'] ?? '');
+    if (!empty($_wpp_raw)) {
+        $_wpp_nome = $_unit_data['nome'] ?? ($tema['nome_igreja'] ?? 'da igreja');
+        $_wpp_text = urlencode("Olá, gostaria de solicitar um login de membro do app {$_wpp_nome}.");
+        $_wpp_link = "https://wa.me/{$_wpp_raw}?text={$_wpp_text}";
+    }
+} catch (\Throwable $_e) {}
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -71,6 +88,7 @@ $tema = get_tema();
         .btn-primary:hover { opacity: 0.92; }
         .btn-primary:active { transform: scale(0.98); }
     </style>
+
 </head>
 <body class="min-h-screen flex items-center justify-center p-4 sm:p-6 login-bg">
 
@@ -169,8 +187,9 @@ $tema = get_tema();
         </div>
 
         <!-- WhatsApp -->
+        <?php if ($_wpp_link): ?>
         <a
-            href="https://wa.me/555597046505?text=Ol%C3%A1%2C%20gostaria%20de%20solicitar%20um%20login%20de%20membro%20do%20app%20da%20igreja."
+            href="<?= h($_wpp_link) ?>"
             target="_blank"
             rel="noopener"
             class="mt-4 flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-600 active:bg-emerald-700 text-white font-semibold rounded-xl py-3 px-4 shadow-lg transition-colors"
@@ -178,6 +197,7 @@ $tema = get_tema();
             <i data-lucide="message-circle" class="w-5 h-5"></i>
             <span class="text-sm">Não tem login? Solicite no WhatsApp</span>
         </a>
+        <?php endif; ?>
 
         <div class="text-center mt-5">
             <a href="index.php" class="text-white/75 hover:text-white text-sm transition-colors inline-flex items-center gap-1.5">

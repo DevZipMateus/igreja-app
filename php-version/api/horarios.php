@@ -67,15 +67,17 @@ if ($method === 'POST') {
         json_error('Formato de "horario" inválido. Use HH:MM.', 400);
     }
 
-    $local_evento = $body['local_evento'] ?? null;
-    $observacao   = $body['observacao']   ?? null;
-    $ativo        = isset($body['ativo']) ? (int)(bool) $body['ativo'] : 1;
+    $local_evento  = $body['local_evento']  ?? null;
+    $observacao    = $body['observacao']    ?? null;
+    $ativo         = isset($body['ativo']) ? (int)(bool) $body['ativo'] : 1;
+    $semana_do_mes = isset($body['semana_do_mes']) && $body['semana_do_mes'] !== '' && $body['semana_do_mes'] !== null
+        ? (int) $body['semana_do_mes'] : null;
 
     $new_id = db_insert(
         'INSERT INTO horarios_ministerios
-            (ministerio_id, titulo, dia_semana, horario, local_evento, observacao, ativo, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, NOW())',
-        [$min_id, $titulo, $dia_semana, $horario, $local_evento, $observacao, $ativo]
+            (ministerio_id, titulo, dia_semana, horario, local_evento, observacao, ativo, semana_do_mes, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())',
+        [$min_id, $titulo, $dia_semana, $horario, $local_evento, $observacao, $ativo, $semana_do_mes]
     );
 
     json_ok(['success' => true, 'id' => $new_id], 201);
@@ -105,7 +107,7 @@ if ($method === 'PUT') {
         json_error('Nenhum dado enviado para atualização.', 400);
     }
 
-    $allowed = ['ministerio_id', 'titulo', 'dia_semana', 'horario', 'local_evento', 'observacao', 'ativo'];
+    $allowed = ['ministerio_id', 'titulo', 'dia_semana', 'horario', 'local_evento', 'observacao', 'ativo', 'semana_do_mes'];
     $sets    = [];
     $params  = [];
 

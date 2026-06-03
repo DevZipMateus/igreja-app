@@ -63,6 +63,7 @@ if ($method === 'POST') {
         json_error('Formato de "horario" inválido. Use HH:MM.', 400);
     }
 
+    $telefone_lider = isset($body['telefone_lider']) && $body['telefone_lider'] !== '' ? trim($body['telefone_lider']) : null;
     $link_maps    = $body['link_maps']    ?? null;
     $ativo        = isset($body['ativo']) ? (int)(bool) $body['ativo'] : 1;
     $lider_user_id = isset($body['lider_user_id']) && $body['lider_user_id'] !== '' && $body['lider_user_id'] !== null
@@ -76,11 +77,20 @@ if ($method === 'POST') {
 
     $unidade_id = get_admin_unidade_id($user) ?? 1;
 
-    $new_id = db_insert(
-        'INSERT INTO pgms (nome_grupo, lider_pgm, endereco, link_maps, dia_semana, horario, ativo, lider_user_id, unidade_id, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())',
-        [$nome_grupo, $lider_pgm, $endereco, $link_maps, $dia_semana, $horario, $ativo, $lider_user_id, $unidade_id]
-    );
+    // telefone_lider pode não existir ainda (migration pendente) — tenta com, faz fallback sem
+    try {
+        $new_id = db_insert(
+            'INSERT INTO pgms (nome_grupo, lider_pgm, telefone_lider, endereco, link_maps, dia_semana, horario, ativo, lider_user_id, unidade_id, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())',
+            [$nome_grupo, $lider_pgm, $telefone_lider, $endereco, $link_maps, $dia_semana, $horario, $ativo, $lider_user_id, $unidade_id]
+        );
+    } catch (\Throwable $e) {
+        $new_id = db_insert(
+            'INSERT INTO pgms (nome_grupo, lider_pgm, endereco, link_maps, dia_semana, horario, ativo, lider_user_id, unidade_id, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())',
+            [$nome_grupo, $lider_pgm, $endereco, $link_maps, $dia_semana, $horario, $ativo, $lider_user_id, $unidade_id]
+        );
+    }
 
     // Promove usuário para lider se ainda for membro
     if ($lider_user_id) {
@@ -115,9 +125,9 @@ if ($method === 'PUT') {
 
     // Admin pode alterar todos os campos; lider só os campos do PGM (não lider_user_id, ativo)
     if (is_admin($user['role'])) {
-        $allowed = ['nome_grupo', 'lider_pgm', 'endereco', 'link_maps', 'dia_semana', 'horario', 'ativo', 'lider_user_id'];
+        $allowed = ['nome_grupo', 'lider_pgm', 'telefone_lider', 'endereco', 'link_maps', 'dia_semana', 'horario', 'ativo', 'lider_user_id'];
     } else {
-        $allowed = ['nome_grupo', 'lider_pgm', 'endereco', 'link_maps', 'dia_semana', 'horario'];
+        $allowed = ['nome_grupo', 'lider_pgm', 'telefone_lider', 'endereco', 'link_maps', 'dia_semana', 'horario'];
     }
 
     $sets   = [];

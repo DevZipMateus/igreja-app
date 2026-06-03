@@ -191,6 +191,18 @@ function is_hoje(string $date): bool {
                 </div>
             </div>
         </div>
+            <div class="flex items-center justify-between gap-3">
+                <div>
+                    <p class="text-sm font-medium" style="color: var(--app-text);">Avisos do ministério</p>
+                    <p class="text-xs" style="color: var(--app-muted);">Comunicados enviados pela liderança</p>
+                </div>
+                <div id="toggle-general-track" onclick="toggleNotif('general')"
+                     class="relative w-11 h-6 rounded-full cursor-pointer flex-shrink-0 transition-colors duration-200"
+                     style="background-color: var(--app-border);">
+                    <div id="toggle-general-thumb" class="absolute left-0.5 top-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform duration-200"></div>
+                </div>
+            </div>
+        </div>
         <p id="notif-status" class="text-xs mt-3 min-h-[1rem]" style="color: var(--app-muted);"></p>
     </section>
     <?php endif; ?>
@@ -387,6 +399,36 @@ function is_hoje(string $date): bool {
         </div>
         <?php endif; ?>
     </section>
+
+    <!-- Mural de Oração do Ministério -->
+    <?php if ($user && ($tema['mod_comunidade'] ?? 0)): ?>
+    <section>
+        <div class="flex items-center gap-2 mb-3">
+            <i data-lucide="hand-helping" class="w-5 h-5" style="color: var(--app-primary);"></i>
+            <h2 class="font-bold text-slate-800 text-lg">Mural de Oração</h2>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 mb-3"
+             style="background-color: var(--app-card); border-color: var(--app-border);">
+            <textarea id="oracao-texto" rows="3" maxlength="1000"
+                placeholder="Compartilhe um pedido de oração para este ministério... (máx. 1000 caracteres)"
+                class="w-full rounded-xl px-3 py-2.5 text-sm resize-none"
+                style="background: color-mix(in srgb, var(--app-bg) 50%, var(--app-card) 50%); border: 1px solid var(--app-border); color: var(--app-text);"></textarea>
+            <div class="flex items-center justify-between mt-2">
+                <span id="oracao-char" class="text-xs" style="color: var(--app-muted);">0/500</span>
+                <button onclick="enviarOracaoMin()" id="btn-oracao-enviar"
+                        class="text-sm font-semibold px-4 py-2 rounded-xl flex items-center gap-2"
+                        style="background: var(--app-primary); color: var(--app-primary-text);">
+                    <i data-lucide="send" class="w-4 h-4"></i> Enviar
+                </button>
+            </div>
+        </div>
+
+        <div id="lista-oracao-min" class="space-y-3">
+            <div class="text-center py-8 text-sm text-slate-400">Carregando...</div>
+        </div>
+    </section>
+    <?php endif; ?>
 
 </main>
 
@@ -602,11 +644,136 @@ function is_hoje(string $date): bool {
         if (e.key === 'Escape') { closeAgendaModal(); closeHorarioModal(); }
     });
 
+    // ── Mural de Oração do Ministério ─────────────────────────────────────────
+    <?php if ($user && ($tema['mod_comunidade'] ?? 0)): ?>
+    const MIN_ORACAO_ID    = <?= (int)$ministerio['id'] ?>;
+    const IS_ADMIN_ORACAO  = <?= $user['role'] === 'admin_master' ? 'true' : 'false' ?>;
+    const CSRF_ORACAO      = '<?= h(csrf_token()) ?>';
+
+    function escO(s) {
+        return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+    function fmtDateO(d) {
+        if (!d) return '';
+        const dt = new Date(d.replace(' ', 'T'));
+        return dt.toLocaleDateString('pt-BR', { day:'2-digit', month:'2-digit' });
+    }
+
+    function renderOracao(pedidos) {
+        const el = document.getElementById('lista-oracao-min');
+        if (!pedidos.length) {
+            el.innerHTML = `<div class="text-center py-10 text-sm text-slate-400">Nenhum pedido ainda. Seja o primeiro a compartilhar!</div>`;
+            return;
+        }
+        el.innerHTML = pedidos.map(p => {
+            const ini  = p.autor_nome ? p.autor_nome.charAt(0).toUpperCase() : '?';
+            const foto = p.autor_foto
+                ? `<img src="${escO(p.autor_foto)}" class="w-9 h-9 rounded-full object-cover flex-shrink-0">`
+                : `<div class="w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm flex-shrink-0" style="background:color-mix(in srgb,var(--app-primary) 90%,transparent);color:var(--app-primary-text);">${ini}</div>`;
+            const oStyle = p.eu_orando
+                ? 'background-color:color-mix(in srgb,var(--app-primary) 15%,transparent);color:var(--app-primary);'
+                : 'background-color:#f1f5f9;color:#6b7280;';
+            const delBtn = IS_ADMIN_ORACAO
+                ? `<button onclick="deleteOracaoMin(${p.id})" class="p-1.5 rounded-lg hover:bg-red-50 flex-shrink-0" style="color:#9ca3af;">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+                   </button>`
+                : '';
+            return `
+            <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-4" id="ormin-${p.id}"
+                 style="background-color:var(--app-card);border-color:var(--app-border);">
+                <div class="flex items-start gap-3">
+                    ${foto}
+                    <div class="flex-1 min-w-0">
+                        <p class="text-xs font-semibold mb-1" style="color:var(--app-text);">${escO(p.autor_nome)}</p>
+                        <p class="text-sm leading-relaxed" style="color:var(--app-muted);">${escO(p.texto)}</p>
+                    </div>
+                    ${delBtn}
+                </div>
+                <div class="flex items-center justify-between mt-3 pt-3" style="border-top:1px solid var(--app-border);">
+                    <button onclick="toggleOracaoMin(${p.id}, this)"
+                            class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all"
+                            style="${oStyle}">
+                        🙏 <span class="orando-c">${p.orando_count}</span> orando
+                    </button>
+                    <span class="text-xs" style="color:var(--app-muted);">${fmtDateO(p.created_at)}</span>
+                </div>
+            </div>`;
+        }).join('');
+    }
+
+    async function carregarOracaoMin() {
+        try {
+            const r    = await fetch(`api/pedidos_oracao.php?ministerio_id=${MIN_ORACAO_ID}`);
+            const data = await r.json();
+            renderOracao(Array.isArray(data) ? data : []);
+        } catch {
+            document.getElementById('lista-oracao-min').innerHTML =
+                `<div class="text-center py-8 text-sm text-slate-400">Erro ao carregar pedidos.</div>`;
+        }
+    }
+
+    document.getElementById('oracao-texto')?.addEventListener('input', function() {
+        document.getElementById('oracao-char').textContent = this.value.length + '/1000';
+    });
+
+    async function enviarOracaoMin() {
+        const txt = document.getElementById('oracao-texto').value.trim();
+        if (!txt) return;
+        const btn = document.getElementById('btn-oracao-enviar');
+        btn.disabled = true;
+        try {
+            const r = await fetch('api/pedidos_oracao.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF_ORACAO },
+                body: JSON.stringify({ texto: txt, ministerio_id: MIN_ORACAO_ID }),
+            });
+            const d = await r.json();
+            if (!r.ok) throw new Error(d.error || 'Erro.');
+            document.getElementById('oracao-texto').value = '';
+            document.getElementById('oracao-char').textContent = '0/500';
+            await carregarOracaoMin();
+        } catch (e) {
+            alert(e.message);
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    async function toggleOracaoMin(id, btn) {
+        try {
+            const r    = await fetch(`api/pedidos_oracao.php?id=${id}`, {
+                method: 'PUT',
+                headers: { 'X-CSRF-TOKEN': CSRF_ORACAO },
+            });
+            const data = await r.json();
+            if (!r.ok) throw new Error(data.error);
+            btn.querySelector('.orando-c').textContent = data.count;
+            btn.style.cssText = data.orando
+                ? 'background-color:color-mix(in srgb,var(--app-primary) 15%,transparent);color:var(--app-primary);'
+                : 'background-color:#f1f5f9;color:#6b7280;';
+        } catch (e) { alert(e.message); }
+    }
+
+    async function deleteOracaoMin(id) {
+        if (!confirm('Excluir este pedido?')) return;
+        try {
+            const r = await fetch(`api/pedidos_oracao.php?id=${id}`, {
+                method: 'DELETE',
+                headers: { 'X-CSRF-TOKEN': CSRF_ORACAO },
+            });
+            if (!r.ok) throw new Error('Erro ao excluir.');
+            document.getElementById('ormin-' + id)?.remove();
+        } catch (e) { alert(e.message); }
+    }
+
+    carregarOracaoMin();
+    <?php endif; ?>
+
     // ── Push Notifications ────────────────────────────────────────────────────
     <?php if ($user): ?>
     const VAPID_PUB = '<?= VAPID_PUBLIC_KEY ?>';
     const MIN_ID    = <?= (int)$ministerio['id'] ?>;
-    let notifPrefs  = { notify_events: 0, notify_schedules: 0 };
+    let notifPrefs  = { notify_events: 0, notify_schedules: 0, notify_general: 0 };
 
     function _b64u(b) {
         const pad = '='.repeat((4 - b.length % 4) % 4);
@@ -696,7 +863,7 @@ function is_hoje(string $date): bool {
 
     async function toggleNotif(type) {
         const st  = document.getElementById('notif-status');
-        const key = type === 'events' ? 'notify_events' : 'notify_schedules';
+        const key = type === 'events' ? 'notify_events' : (type === 'schedules' ? 'notify_schedules' : 'notify_general');
         const next = notifPrefs[key] ? 0 : 1;
         try {
             if (next) { st.textContent = 'Ativando…'; await ensureSubscription(); }
@@ -705,9 +872,10 @@ function is_hoje(string $date): bool {
                 body: JSON.stringify({ ministerio_id: MIN_ID, [key]: next }),
             });
             const data = await res.json();
-            notifPrefs = { notify_events: data.notify_events, notify_schedules: data.notify_schedules };
+            notifPrefs = { notify_events: data.notify_events, notify_schedules: data.notify_schedules, notify_general: data.notify_general };
             setToggle('events',    data.notify_events);
             setToggle('schedules', data.notify_schedules);
+            setToggle('general',   data.notify_general);
             st.textContent = next ? 'Notificações ativadas ✓' : 'Notificações desativadas';
         } catch (err) {
             st.textContent = err.message;
@@ -722,6 +890,7 @@ function is_hoje(string $date): bool {
             notifPrefs = d;
             setToggle('events',    d.notify_events);
             setToggle('schedules', d.notify_schedules);
+            setToggle('general',   d.notify_general);
             const sel = document.getElementById('schedules-antecedencia');
             if (sel && d.schedule_antecedencia) {
                 const fixedVals = ['15','30','60','120','1440'];

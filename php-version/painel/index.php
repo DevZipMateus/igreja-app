@@ -5,24 +5,39 @@ require_once __DIR__ . '/../includes/functions.php';
 $user = require_admin();
 $tema = get_tema();
 
-$cnt_users      = db_row('SELECT COUNT(*) AS c FROM users')['c'] ?? 0;
-$cnt_min        = db_row('SELECT COUNT(*) AS c FROM ministerios')['c'] ?? 0;
-$cnt_events     = db_row('SELECT COUNT(*) AS c FROM banners WHERE ativo = 1 AND (data_evento IS NULL OR data_evento >= NOW())')['c'] ?? 0;
-$cnt_pgms       = db_row('SELECT COUNT(*) AS c FROM pgms')['c'] ?? 0;
-$cnt_app_users  = db_row('SELECT COUNT(DISTINCT user_id) AS c FROM push_subscriptions')['c'] ?? 0;
+$_is_master  = is_master_admin($user);
+$_tab_units  = $_is_master ? db_query('SELECT id, nome FROM unidades WHERE ativa = 1 ORDER BY id ASC') : [];
+$_tab_filter = $_is_master ? (int)($_SESSION['admin_unidade_filter'] ?? 0) : 0;
+$_fuid       = $_tab_filter > 0 ? $_tab_filter : null; // null = todas as unidades
+
+if ($_fuid !== null) {
+    $cnt_users   = db_row('SELECT COUNT(*) AS c FROM users WHERE unidade_id = ?', [$_fuid])['c'] ?? 0;
+    $cnt_min     = db_row('SELECT COUNT(*) AS c FROM ministerios WHERE unidade_id = ?', [$_fuid])['c'] ?? 0;
+    $cnt_events  = db_row('SELECT COUNT(*) AS c FROM banners WHERE ativo = 1 AND unidade_id = ? AND (data_evento IS NULL OR data_evento >= NOW())', [$_fuid])['c'] ?? 0;
+    $cnt_pgms    = db_row('SELECT COUNT(*) AS c FROM pgms WHERE unidade_id = ?', [$_fuid])['c'] ?? 0;
+} else {
+    $cnt_users   = db_row('SELECT COUNT(*) AS c FROM users')['c'] ?? 0;
+    $cnt_min     = db_row('SELECT COUNT(*) AS c FROM ministerios')['c'] ?? 0;
+    $cnt_events  = db_row('SELECT COUNT(*) AS c FROM banners WHERE ativo = 1 AND (data_evento IS NULL OR data_evento >= NOW())')['c'] ?? 0;
+    $cnt_pgms    = db_row('SELECT COUNT(*) AS c FROM pgms')['c'] ?? 0;
+}
+$cnt_app_users   = db_row('SELECT COUNT(DISTINCT user_id) AS c FROM push_subscriptions')['c'] ?? 0;
 $cnt_app_devices = db_row('SELECT COUNT(*) AS c FROM push_subscriptions')['c'] ?? 0;
 
 $is_superadmin = $user['login'] === 'HztDavi';
-$recent_users  = $is_superadmin
-    ? db_query('SELECT id, nome_completo, login, role, created_at FROM users ORDER BY created_at DESC LIMIT 5')
-    : db_query("SELECT id, nome_completo, login, role, created_at FROM users WHERE login != 'HztDavi' ORDER BY created_at DESC LIMIT 5");
-$upcoming     = db_query(
-    'SELECT b.titulo, b.data_evento, b.local_evento, m.nome AS ministerio_nome
-       FROM banners b
-       LEFT JOIN (SELECT NULL AS id, NULL AS nome) m ON FALSE
-      WHERE b.ativo = 1
-      ORDER BY b.data_evento ASC LIMIT 5'
-);
+if ($_fuid !== null) {
+    $recent_users = db_query("SELECT id, nome_completo, login, role, created_at FROM users WHERE unidade_id = ? ORDER BY created_at DESC LIMIT 5", [$_fuid]);
+} elseif ($is_superadmin) {
+    $recent_users = db_query('SELECT id, nome_completo, login, role, created_at FROM users ORDER BY created_at DESC LIMIT 5');
+} else {
+    $recent_users = db_query("SELECT id, nome_completo, login, role, created_at FROM users WHERE login != 'HztDavi' ORDER BY created_at DESC LIMIT 5");
+}
+
+if ($_fuid !== null) {
+    $upcoming = db_query('SELECT titulo, data_evento, local_evento FROM banners WHERE ativo = 1 AND unidade_id = ? ORDER BY data_evento ASC LIMIT 5', [$_fuid]);
+} else {
+    $upcoming = db_query('SELECT titulo, data_evento, local_evento FROM banners WHERE ativo = 1 ORDER BY data_evento ASC LIMIT 5');
+}
 
 $page_title   = 'Dashboard — Painel Admin';
 $page_label   = 'Dashboard';
@@ -34,7 +49,7 @@ include __DIR__ . '/_admin_open.php';
 <div class="px-4 sm:px-6 md:px-10 py-6 sm:py-10 max-w-6xl mx-auto">
 
     <!-- Heading -->
-    <div class="mb-7">
+    <div class="mb-6">
         <div class="text-[11px] tracking-[0.25em] uppercase font-semibold" style="color: var(--app-primary);">
             Dashboard
         </div>
@@ -45,6 +60,21 @@ include __DIR__ . '/_admin_open.php';
             Aqui está um resumo da sua aplicação.
         </p>
     </div>
+
+    <?php if ($_is_master && count($_tab_units) > 1): ?>
+    <div class="flex flex-wrap gap-2 mb-6">
+        <a href="?admin_unit=0" class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-sm font-semibold transition-colors"
+           style="<?= $_tab_filter === 0 ? 'background-color:var(--app-primary);color:var(--app-primary-text);' : 'background-color:var(--app-border);color:var(--app-muted);' ?>">
+            <i data-lucide="layers" class="w-3.5 h-3.5"></i> Todas
+        </a>
+        <?php foreach ($_tab_units as $_au): ?>
+        <a href="?admin_unit=<?= (int)$_au['id'] ?>" class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-sm font-semibold transition-colors"
+           style="<?= $_tab_filter === (int)$_au['id'] ? 'background-color:var(--app-primary);color:var(--app-primary-text);' : 'background-color:var(--app-border);color:var(--app-muted);' ?>">
+            <i data-lucide="building-2" class="w-3.5 h-3.5"></i> <?= h($_au['nome']) ?>
+        </a>
+        <?php endforeach; ?>
+    </div>
+    <?php endif; ?>
 
     <!-- Stat cards -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-8">

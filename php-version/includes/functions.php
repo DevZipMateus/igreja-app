@@ -153,15 +153,32 @@ function get_current_unidade_id(): int {
         session_name(SESSION_NAME);
         session_start();
     }
+    // Seleção explícita (seletor de unidade) tem prioridade
+    if (isset($_SESSION['unidade_id'])) {
+        return (int) $_SESSION['unidade_id'];
+    }
+    // Fallback: unidade atribuída ao usuário logado
     $user = $_SESSION['user'] ?? null;
     if ($user && isset($user['unidade_id'])) {
         return (int) $user['unidade_id'];
     }
-    return (int) ($_SESSION['unidade_id'] ?? 1);
+    return 1;
+}
+
+function is_master_admin(array $user): bool {
+    if ($user['login'] === 'HztDavi') return true;
+    if ($user['role'] !== 'admin_master') return false;
+    $row = db_row('SELECT unidade_id FROM users WHERE id = ?', [$user['id']]);
+    return (int)($row['unidade_id'] ?? 1) === 1; // admin da sede vê tudo
 }
 
 function get_admin_unidade_id(array $user): ?int {
-    if ($user['login'] === 'HztDavi') return null; // null = sem filtro
+    if (is_master_admin($user)) {
+        // Master admins (HztDavi + admin da sede) respeitam o filtro de sessão
+        if (session_status() === PHP_SESSION_NONE) { session_name(SESSION_NAME); session_start(); }
+        $filter = (int)($_SESSION['admin_unidade_filter'] ?? 0);
+        return $filter > 0 ? $filter : null; // null = ver todas
+    }
     $row = db_row('SELECT unidade_id FROM users WHERE id = ?', [$user['id']]);
     return (int) ($row['unidade_id'] ?? 1);
 }

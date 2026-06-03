@@ -8,12 +8,14 @@ $tema        = get_tema();
 
 // Troca de unidade via GET
 if (isset($_GET['unidade']) && (int)$_GET['unidade'] > 0) {
-    $uid_req = (int)$_GET['unidade'];
+    $uid_req   = (int)$_GET['unidade'];
     $uid_check = db_row('SELECT id FROM unidades WHERE id = ? AND ativa = 1', [$uid_req]);
     if ($uid_check) {
         if (session_status() === PHP_SESSION_NONE) { session_name(SESSION_NAME); session_start(); }
+        // Sempre atualiza a sessão pública (afeta o app público)
         $_SESSION['unidade_id'] = $uid_req;
-        if ($user) {
+        // Só atualiza o DB para membros/líderes — admins têm unidade fixa definida pelo HztDavi
+        if ($user && $user['role'] !== 'admin_master') {
             db_execute('UPDATE users SET unidade_id = ? WHERE id = ?', [$uid_req, $user['id']]);
             $_SESSION['user']['unidade_id'] = $uid_req;
         }
@@ -32,6 +34,12 @@ $nome_exibido = $tema['nome_igreja'] ?? APP_NAME;
 // Flag: mostrar banner de notificação só na primeira abertura após login
 $show_notif_banner = !empty($_SESSION['show_notif_prompt']);
 unset($_SESSION['show_notif_prompt']);
+
+$user_aniversario = null;
+if ($user && ($tema['mod_comunidade'] ?? 0)) {
+    $aniv_row = db_row('SELECT data_aniversario FROM users WHERE id = ?', [$user['id']]);
+    $user_aniversario = $aniv_row['data_aniversario'] ?? null;
+}
 ?>
 <!-- ibc-v4-refinado -->
 <!DOCTYPE html>
@@ -82,10 +90,9 @@ unset($_SESSION['show_notif_prompt']);
             box-shadow: 0 1px 2px rgba(15,26,20,.04), 0 12px 32px rgba(15,26,20,.08);
         }
         @media (min-width: 480px)  { .carousel-wrap { aspect-ratio: 16/9; } }
-        @media (min-width: 768px)  { .carousel-wrap { aspect-ratio: 16/9; max-height: 420px; } }
-        @media (min-width: 1024px) { .carousel-wrap { aspect-ratio: 16/9; max-height: 500px; } }
-        @media (min-width: 1280px) { .carousel-wrap { aspect-ratio: 16/9; max-height: 540px; } }
-        @media (min-width: 1536px) { .carousel-wrap { max-height: 580px; } }
+        @media (min-width: 768px)  { .carousel-wrap { aspect-ratio: 16/9; max-height: 380px; } }
+        /* On lg+ carousel lives in a 55% column — aspect-ratio controls height naturally */
+        @media (min-width: 1024px) { .carousel-wrap { aspect-ratio: 16/9; max-height: none; } }
 
         /* Accent rule */
         .accent-rule { display:block; width:32px; height:2px; background: var(--app-accent); margin-top: 8px; }
@@ -109,10 +116,194 @@ unset($_SESSION['show_notif_prompt']);
         /* Fade-in on scroll */
         .js .fade-in-up { opacity: 0; transform: translateY(16px); transition: opacity .45s ease, transform .45s ease; }
         .js .fade-in-up.visible { opacity: 1; transform: translateY(0); }
+
+        /* Sidebar */
+        #sidebar-overlay { transition: background-color .28s ease; }
+        #sidebar { transition: transform .28s ease-out; }
+        .sidebar-link { transition: background-color .15s; border-radius: 10px; }
+        .sidebar-link:hover { background-color: color-mix(in srgb, var(--app-primary) 8%, transparent); }
     </style>
     <script>document.documentElement.classList.add('js')</script>
 </head>
 <body class="min-h-screen flex flex-col" style="background-color: var(--app-bg); color: var(--app-text);">
+
+<!-- ═══ SIDEBAR DRAWER ════════════════════════════════════════════════════ -->
+<div id="sidebar-overlay"
+     class="fixed inset-0 z-[60] hidden"
+     style="background-color: rgba(0,0,0,0);"
+     onclick="closeSidebar()">
+    <div id="sidebar"
+         class="absolute left-0 top-0 bottom-0 w-72 flex flex-col shadow-2xl overflow-hidden"
+         style="background-color: var(--app-card); transform: translateX(-100%);"
+         onclick="event.stopPropagation()">
+
+        <!-- Cabeçalho com gradiente primário -->
+        <div class="px-5 pt-6 pb-5 flex-shrink-0"
+             style="background: linear-gradient(160deg, var(--app-primary), color-mix(in srgb, var(--app-primary) 65%, black));">
+            <div class="flex items-center justify-between mb-5">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <?php if (!empty($tema['logo_url'])): ?>
+                    <img src="<?= h($tema['logo_url']) ?>" alt="logo" class="w-8 h-8 rounded-lg object-contain flex-shrink-0" style="background: rgba(255,255,255,0.2); padding: 2px;">
+                    <?php else: ?>
+                    <div class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0" style="background: rgba(255,255,255,0.2);">
+                        <i data-lucide="church" class="w-4 h-4 text-white"></i>
+                    </div>
+                    <?php endif; ?>
+                    <span class="font-display text-white text-base font-medium leading-tight truncate"><?= h($nome_exibido) ?></span>
+                </div>
+                <button onclick="closeSidebar()"
+                        class="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0"
+                        style="background: rgba(255,255,255,0.15); color: white;">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <?php if ($user): ?>
+            <div class="flex items-center gap-3">
+                <?php if (!empty($user['foto_url'])): ?>
+                    <img src="<?= h($user['foto_url']) ?>" alt="<?= h($user['nome']) ?>"
+                         class="w-11 h-11 rounded-full object-cover flex-shrink-0"
+                         style="box-shadow: 0 0 0 2px rgba(255,255,255,0.3);">
+                <?php else: ?>
+                    <div class="w-11 h-11 rounded-full flex items-center justify-center font-bold text-base flex-shrink-0"
+                         style="background: var(--app-accent); color: #1a1a1a; box-shadow: 0 0 0 2px rgba(255,255,255,0.3);">
+                        <?= h(mb_strtoupper(mb_substr($user['nome'], 0, 1))) ?>
+                    </div>
+                <?php endif; ?>
+                <div class="min-w-0">
+                    <p class="text-white font-semibold text-sm leading-tight truncate"><?= h($user['nome']) ?></p>
+                    <p class="text-xs mt-0.5" style="color: rgba(255,255,255,0.6);">
+                        <?= $user['role'] === 'admin_master' ? 'Administrador' : ($user['role'] === 'lider' ? 'Líder' : 'Membro') ?>
+                    </p>
+                </div>
+            </div>
+            <?php else: ?>
+            <a href="login.php" class="flex items-center gap-2 text-sm" style="color: rgba(255,255,255,0.8);">
+                <i data-lucide="log-in" class="w-4 h-4"></i> Entrar na conta
+            </a>
+            <?php endif; ?>
+        </div>
+
+        <!-- Conteúdo scrollável -->
+        <div class="flex-1 overflow-y-auto">
+
+            <!-- Navegação -->
+            <div class="px-3 pt-4 pb-2">
+                <p class="text-[10px] uppercase tracking-widest font-semibold px-3 mb-1" style="color: var(--app-muted);">Navegação</p>
+                <a href="eventos.php" class="sidebar-link flex items-center gap-3 px-3 py-2.5 text-sm font-medium" style="color: var(--app-text);">
+                    <i data-lucide="calendar" class="w-4 h-4 flex-shrink-0" style="color: var(--app-primary);"></i> Eventos
+                </a>
+                <a href="calendario-geral.php" class="sidebar-link flex items-center gap-3 px-3 py-2.5 text-sm font-medium" style="color: var(--app-text);">
+                    <i data-lucide="calendar-days" class="w-4 h-4 flex-shrink-0" style="color: var(--app-primary);"></i> Calendário Geral
+                </a>
+                <a href="pgms.php" class="sidebar-link flex items-center gap-3 px-3 py-2.5 text-sm font-medium" style="color: var(--app-text);">
+                    <i data-lucide="users" class="w-4 h-4 flex-shrink-0" style="color: var(--app-primary);"></i> PGMs
+                </a>
+                <?php if ($tema['mod_comunidade'] ?? 0): ?>
+                <a href="oracao.php" class="sidebar-link flex items-center gap-3 px-3 py-2.5 text-sm font-medium" style="color: var(--app-text);">
+                    <i data-lucide="hand-helping" class="w-4 h-4 flex-shrink-0" style="color: var(--app-primary);"></i> Oração
+                </a>
+                <a href="aniversariantes.php" class="sidebar-link flex items-center gap-3 px-3 py-2.5 text-sm font-medium" style="color: var(--app-text);">
+                    <i data-lucide="cake" class="w-4 h-4 flex-shrink-0" style="color: var(--app-primary);"></i> Aniversários
+                </a>
+                <?php endif; ?>
+                <a href="sobre.php" class="sidebar-link flex items-center gap-3 px-3 py-2.5 text-sm font-medium" style="color: var(--app-text);">
+                    <i data-lucide="info" class="w-4 h-4 flex-shrink-0" style="color: var(--app-primary);"></i> Sobre
+                </a>
+            </div>
+
+            <!-- Conteúdo -->
+            <?php if ($tema['mod_conteudo'] ?? 0): ?>
+            <div class="px-3 pt-3 pb-2 border-t" style="border-color: var(--app-border);">
+                <p class="text-[10px] uppercase tracking-widest font-semibold px-3 mb-1" style="color: var(--app-muted);">Conteúdo</p>
+                <a href="devocionais.php" class="sidebar-link flex items-center gap-3 px-3 py-2.5 text-sm font-medium" style="color: var(--app-text);">
+                    <i data-lucide="book-open" class="w-4 h-4 flex-shrink-0" style="color: var(--app-primary);"></i> Devocionais
+                </a>
+                <a href="ao-vivo.php" class="sidebar-link flex items-center gap-3 px-3 py-2.5 text-sm font-medium" style="color: var(--app-text);">
+                    <i data-lucide="radio" class="w-4 h-4 flex-shrink-0" style="color: var(--app-primary);"></i> Transmissão ao Vivo
+                </a>
+                <a href="sermoes.php" class="sidebar-link flex items-center gap-3 px-3 py-2.5 text-sm font-medium" style="color: var(--app-text);">
+                    <i data-lucide="video" class="w-4 h-4 flex-shrink-0" style="color: var(--app-primary);"></i> Sermões
+                </a>
+                <a href="playlist.php" class="sidebar-link flex items-center gap-3 px-3 py-2.5 text-sm font-medium" style="color: var(--app-text);">
+                    <i data-lucide="music-2" class="w-4 h-4 flex-shrink-0" style="color: var(--app-primary);"></i> Playlist
+                </a>
+            </div>
+            <?php endif; ?>
+
+            <!-- Minha Conta -->
+            <?php if ($user): ?>
+            <div class="px-3 pt-3 pb-2 border-t" style="border-color: var(--app-border);">
+                <p class="text-[10px] uppercase tracking-widest font-semibold px-3 mb-1" style="color: var(--app-muted);">Minha Conta</p>
+                <?php if ($user['role'] === 'admin_master'): ?>
+                <a href="painel/index.php" class="sidebar-link flex items-center gap-3 px-3 py-2.5 text-sm font-medium" style="color: var(--app-text);">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4 flex-shrink-0" style="color: var(--app-primary);"></i> Painel Admin
+                </a>
+                <?php endif; ?>
+                <?php if (in_array($user['role'], ['lider', 'admin_master'])): ?>
+                <a href="lider/index.php" class="sidebar-link flex items-center gap-3 px-3 py-2.5 text-sm font-medium" style="color: var(--app-text);">
+                    <i data-lucide="shield-check" class="w-4 h-4 flex-shrink-0" style="color: var(--app-primary);"></i> Área Líder
+                </a>
+                <?php endif; ?>
+                <a href="minha-foto.php" class="sidebar-link flex items-center gap-3 px-3 py-2.5 text-sm font-medium" style="color: var(--app-text);">
+                    <i data-lucide="camera" class="w-4 h-4 flex-shrink-0" style="color: var(--app-primary);"></i> Minha Foto
+                </a>
+                <a href="trocar-senha.php" class="sidebar-link flex items-center gap-3 px-3 py-2.5 text-sm font-medium" style="color: var(--app-text);">
+                    <i data-lucide="key-round" class="w-4 h-4 flex-shrink-0" style="color: var(--app-primary);"></i> Minha Conta
+                </a>
+                <button id="btn-install-app" onclick="triggerInstall()"
+                        style="display:none; color: var(--app-text);"
+                        class="sidebar-link w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-left">
+                    <i data-lucide="download" class="w-4 h-4 flex-shrink-0" style="color: var(--app-primary);"></i> Baixar App
+                </button>
+                <?php if ($tema['mod_comunidade'] ?? 0): ?>
+                <div class="px-3 pt-2 pb-1">
+                    <p class="text-xs font-semibold mb-2" style="color: var(--app-muted);">Meu Aniversário</p>
+                    <div class="flex items-center gap-2">
+                        <input type="date" id="aniv-input"
+                               value="<?= h($user_aniversario ?? '') ?>"
+                               class="text-xs rounded-lg border px-2 py-1.5 flex-1 min-w-0"
+                               style="background:var(--app-card);border-color:var(--app-border);color:var(--app-text);">
+                        <button onclick="saveAniversario()"
+                                class="text-xs font-semibold px-3 py-1.5 rounded-lg flex-shrink-0"
+                                style="background:var(--app-primary);color:var(--app-primary-text);">Salvar</button>
+                    </div>
+                    <p id="aniv-msg" class="text-[10px] mt-1 min-h-[1rem]" style="color:var(--app-muted);"></p>
+                </div>
+                <?php endif; ?>
+                <?php if (count($_unidades) > 1): ?>
+                <div class="px-3 pt-2 pb-1">
+                    <p class="text-xs font-semibold mb-1.5" style="color: var(--app-muted);">Unidade</p>
+                    <div class="flex flex-col gap-0.5">
+                        <?php foreach ($_unidades as $_u): ?>
+                        <a href="index.php?unidade=<?= (int)$_u['id'] ?>"
+                           class="text-xs px-2 py-1.5 rounded-lg"
+                           style="<?= $_u['id'] == $_uid ? 'background-color:color-mix(in srgb,var(--app-primary) 12%,transparent);color:var(--app-primary);font-weight:600;' : 'color:var(--app-text);' ?>">
+                            <?= $_u['id'] == $_uid ? '✓ ' : '' ?><?= h($_u['nome']) ?>
+                        </a>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+                <?php endif; ?>
+            </div>
+            <?php endif; ?>
+
+        </div>
+
+        <!-- Rodapé -->
+        <div class="px-3 py-3 border-t flex-shrink-0" style="border-color: var(--app-border);">
+            <?php if ($user): ?>
+            <a href="logout.php" class="sidebar-link flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-red-600">
+                <i data-lucide="log-out" class="w-4 h-4 flex-shrink-0"></i> Sair
+            </a>
+            <?php else: ?>
+            <a href="login.php" class="sidebar-link flex items-center gap-3 px-3 py-2.5 text-sm font-medium" style="color: var(--app-text);">
+                <i data-lucide="log-in" class="w-4 h-4 flex-shrink-0" style="color: var(--app-primary);"></i> Entrar
+            </a>
+            <?php endif; ?>
+        </div>
+    </div>
+</div>
 
 <!-- ═══ HEADER ════════════════════════════════════════════════════════════ -->
 <header class="sticky top-0 z-40 border-b" style="background-color: var(--app-header); border-color: color-mix(in srgb, var(--app-header) 80%, black);">
@@ -147,81 +338,40 @@ unset($_SESSION['show_notif_prompt']);
                 <a href="eventos.php" class="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors hover:bg-white/15" style="color: var(--app-header-text);">
                     <i data-lucide="calendar" class="w-4 h-4"></i> Eventos
                 </a>
+                <a href="calendario-geral.php" class="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors hover:bg-white/15" style="color: var(--app-header-text);">
+                    <i data-lucide="calendar-days" class="w-4 h-4"></i> Calendário
+                </a>
                 <a href="pgms.php" class="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors hover:bg-white/15" style="color: var(--app-header-text);">
                     <i data-lucide="users" class="w-4 h-4"></i> PGMs
                 </a>
                 <a href="sobre.php" class="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors hover:bg-white/15" style="color: var(--app-header-text);">
                     <i data-lucide="info" class="w-4 h-4"></i> Sobre
                 </a>
+                <?php if ($tema['mod_comunidade'] ?? 0): ?>
+                <a href="oracao.php" class="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors hover:bg-white/15" style="color: var(--app-header-text);">
+                    <i data-lucide="hand-helping" class="w-4 h-4"></i> Oração
+                </a>
+                <a href="aniversariantes.php" class="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors hover:bg-white/15" style="color: var(--app-header-text);">
+                    <i data-lucide="cake" class="w-4 h-4"></i> Aniversários
+                </a>
+                <?php endif; ?>
             </nav>
 
             <!-- Usuário ou botão login -->
             <?php if ($user): ?>
-                <div class="relative" id="user-menu-wrapper">
-                    <button
-                        id="user-menu-btn"
-                        class="flex items-center gap-2 bg-white/15 hover:bg-white/25 active:scale-95 px-2 py-1.5 rounded-full text-sm font-medium transition-all"
-                        style="color: var(--app-header-text);"
-                        aria-haspopup="true"
-                        aria-expanded="false"
-                    >
-                        <?php if (!empty($user['foto_url'])): ?>
-                            <img src="<?= h($user['foto_url']) ?>" alt="<?= h($user['nome']) ?>" class="w-8 h-8 rounded-full object-cover ring-2 ring-white/40">
-                        <?php else: ?>
-                            <div class="w-8 h-8 rounded-full overflow-hidden flex items-center justify-center text-xs font-bold ring-2 ring-white/40" style="background-color: var(--app-accent); color: #1a1a1a;">
-                                <?= h(mb_strtoupper(mb_substr($user['nome'], 0, 1))) ?>
-                            </div>
-                        <?php endif; ?>
-                        <i data-lucide="chevron-down" class="w-4 h-4"></i>
-                    </button>
-
-                    <!-- Dropdown -->
-                    <div id="user-dropdown" class="hidden absolute right-0 mt-2 w-60 rounded-2xl shadow-xl z-50 overflow-hidden border" style="background-color: var(--app-card); border-color: var(--app-border);" role="menu">
-                        <div class="px-4 py-3 border-b" style="border-color: var(--app-border);">
-                            <p class="text-[10px] uppercase tracking-wider leading-tight" style="color: var(--app-muted);">Logado como</p>
-                            <p class="font-display text-base font-medium truncate mt-0.5" style="color: var(--app-text);"><?= h($user['nome']) ?></p>
+                <button onclick="openSidebar()"
+                        class="flex items-center gap-1.5 bg-white/15 hover:bg-white/25 active:scale-95 px-2 py-1.5 rounded-full transition-all"
+                        style="color: var(--app-header-text);">
+                    <?php if (!empty($user['foto_url'])): ?>
+                        <img src="<?= h($user['foto_url']) ?>" alt="" class="w-8 h-8 rounded-full object-cover ring-2 ring-white/40">
+                    <?php else: ?>
+                        <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold ring-2 ring-white/40"
+                             style="background-color: var(--app-accent); color: #1a1a1a;">
+                            <?= h(mb_strtoupper(mb_substr($user['nome'], 0, 1))) ?>
                         </div>
-                        <?php if ($user['role'] === 'admin_master'): ?>
-                        <a href="painel/index.php" class="flex items-center gap-3 px-4 py-3 text-sm hover:opacity-80" style="color: var(--app-text);" role="menuitem">
-                            <i data-lucide="layout-dashboard" class="w-4 h-4" style="color: var(--app-muted);"></i> Painel Admin
-                        </a>
-                        <?php endif; ?>
-                        <?php if (in_array($user['role'], ['lider', 'admin_master'])): ?>
-                        <a href="lider/index.php" class="flex items-center gap-3 px-4 py-3 text-sm hover:opacity-80" style="color: var(--app-text);" role="menuitem">
-                            <i data-lucide="users" class="w-4 h-4" style="color: var(--app-muted);"></i> Área Líder
-                        </a>
-                        <?php endif; ?>
-                        <a href="minha-foto.php" class="flex items-center gap-3 px-4 py-3 text-sm hover:opacity-80" style="color: var(--app-text);" role="menuitem">
-                            <i data-lucide="camera" class="w-4 h-4" style="color: var(--app-muted);"></i> Minha Foto
-                        </a>
-                        <a href="trocar-senha.php" class="flex items-center gap-3 px-4 py-3 text-sm hover:opacity-80" style="color: var(--app-text);" role="menuitem">
-                            <i data-lucide="key-round" class="w-4 h-4" style="color: var(--app-muted);"></i> Minha Conta
-                        </a>
-                        <button id="btn-install-app" onclick="triggerInstall()"
-                                style="display:none; color: var(--app-text);"
-                                class="flex items-center gap-3 px-4 py-3 text-sm hover:opacity-80 w-full text-left"
-                                role="menuitem">
-                            <i data-lucide="download" class="w-4 h-4" style="color: var(--app-muted);"></i> Baixar App
-                        </button>
-                        <?php if (count($_unidades) > 1): ?>
-                        <div class="px-4 py-3 border-t" style="border-color: var(--app-border);">
-                            <p class="text-[10px] uppercase tracking-wider mb-2" style="color: var(--app-muted);">Unidade</p>
-                            <div class="flex flex-col gap-1">
-                            <?php foreach ($_unidades as $_u): ?>
-                                <a href="index.php?unidade=<?= (int)$_u['id'] ?>"
-                                   class="text-xs px-2 py-1.5 rounded-lg <?= $_u['id'] == $_uid ? 'font-bold' : '' ?>"
-                                   style="<?= $_u['id'] == $_uid ? 'background-color: color-mix(in srgb, var(--app-primary) 12%, transparent); color: var(--app-primary);' : 'color: var(--app-text);' ?>">
-                                    <?= $_u['id'] == $_uid ? '✓ ' : '' ?><?= h($_u['nome']) ?>
-                                </a>
-                            <?php endforeach; ?>
-                            </div>
-                        </div>
-                        <?php endif; ?>
-                        <a href="logout.php" class="flex items-center gap-3 px-4 py-3 text-sm text-red-600 hover:bg-red-50 border-t" style="border-color: var(--app-border);" role="menuitem">
-                            <i data-lucide="log-out" class="w-4 h-4"></i> Sair
-                        </a>
-                    </div>
-                </div>
+                    <?php endif; ?>
+                    <i data-lucide="menu" class="w-4 h-4"></i>
+                </button>
             <?php else: ?>
                 <div class="flex items-center gap-2">
                     <?php if (count($_unidades) > 1): ?>
@@ -258,10 +408,16 @@ unset($_SESSION['show_notif_prompt']);
     </div>
 </header>
 
-<!-- ═══ BANNER CAROUSEL ══════════════════════════════════════════════════ -->
+<!-- ═══ DESKTOP: duas colunas — banner esquerda · ministérios direita ══════ -->
+<div class="lg:flex lg:gap-6 lg:px-6 lg:pt-5 lg:max-w-screen-2xl lg:mx-auto lg:h-[calc(100vh-64px)] lg:overflow-hidden">
+
+<!-- ── COLUNA ESQUERDA: carrossel ─────────────────────────────────── -->
+<div class="lg:w-[52%] lg:flex-shrink-0 lg:overflow-hidden">
+
+<!-- ═══ BANNER CAROUSEL ════════════════════════════════════════════ -->
 <?php if (!empty($banners)): ?>
-<section class="px-4 sm:px-6 pt-4 sm:pt-6" id="carousel-section">
-    <div class="max-w-screen-2xl mx-auto">
+<section class="px-4 sm:px-6 pt-4 sm:pt-6 lg:px-0 lg:pt-0" id="carousel-section">
+    <div class="max-w-screen-2xl mx-auto lg:max-w-none">
     <div class="carousel-wrap">
         <?php foreach ($banners as $i => $banner): ?>
         <div
@@ -330,8 +486,8 @@ unset($_SESSION['show_notif_prompt']);
 </div>
 
 <?php else: ?>
-<section class="px-4 sm:px-6 pt-4 sm:pt-6">
-    <div class="max-w-screen-2xl mx-auto rounded-2xl p-8 text-center" style="background: linear-gradient(135deg, var(--app-primary), color-mix(in srgb, var(--app-primary) 65%, black)); color: var(--app-primary-text);">
+<section class="px-4 sm:px-6 pt-4 sm:pt-6 lg:px-0 lg:pt-0">
+    <div class="max-w-screen-2xl mx-auto lg:max-w-none rounded-2xl p-8 text-center" style="background: linear-gradient(135deg, var(--app-primary), color-mix(in srgb, var(--app-primary) 65%, black)); color: var(--app-primary-text);">
         <i data-lucide="calendar" class="w-12 h-12 mx-auto mb-3 opacity-80" style="color: var(--app-accent);"></i>
         <p class="font-display text-xl font-medium">Nenhum evento em destaque</p>
         <p class="opacity-75 text-sm mt-1">Em breve, novidades por aqui.</p>
@@ -339,23 +495,28 @@ unset($_SESSION['show_notif_prompt']);
 </section>
 <?php endif; ?>
 
-<!-- ═══ SECTION TITLE ═════════════════════════════════════════════════════ -->
-<section class="px-4 sm:px-6 pt-6 sm:pt-10">
-    <div class="max-w-screen-2xl mx-auto fade-in-up">
+</div><!-- fim coluna esquerda -->
+
+<!-- ── COLUNA DIREITA: ministérios (rolável) ──────────────────────── -->
+<div class="lg:flex-1 lg:overflow-y-auto">
+
+<!-- ═══ SECTION TITLE ════════════════════════════════════════════════ -->
+<section class="px-4 sm:px-6 pt-6 sm:pt-10 lg:pt-1">
+    <div class="max-w-screen-2xl mx-auto lg:max-w-none fade-in-up">
         <div class="text-[10px] sm:text-[11px] tracking-[0.25em] uppercase font-semibold" style="color: var(--app-muted);">
             Conheça
         </div>
-        <h2 class="font-display text-[26px] sm:text-3xl lg:text-4xl font-medium mt-1" style="color: var(--app-text);">
+        <h2 class="font-display text-[26px] sm:text-3xl lg:text-[28px] font-medium mt-1" style="color: var(--app-text);">
             Nossos ministérios
         </h2>
         <span class="accent-rule"></span>
     </div>
 </section>
 
-<!-- ═══ GRID DE MINISTÉRIOS ══════════════════════════════════════════════ -->
-<main class="flex-1 px-4 sm:px-6 pt-4 pb-28 sm:pb-16">
-    <div class="max-w-screen-2xl mx-auto">
-    <div class="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
+<!-- ═══ GRID DE MINISTÉRIOS ══════════════════════════════════════════ -->
+<main class="flex-1 px-4 sm:px-6 pt-4 pb-28 sm:pb-16 lg:pb-6">
+    <div class="max-w-screen-2xl mx-auto lg:max-w-none">
+    <div class="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
 
         <?php
         $hasSectionBg = !empty($tema['section_bg_color']) && $tema['section_bg_color'] !== 'none' && $tema['section_bg_color'] !== 'transparent';
@@ -400,48 +561,52 @@ unset($_SESSION['show_notif_prompt']);
     </div>
 </main>
 
+</div><!-- fim coluna direita -->
+</div><!-- fim wrapper duas colunas -->
+
 
 <!-- ═══ BOTTOM TAB BAR (mobile) ══════════════════════════════════════════ -->
+<?php $_com = (bool)($tema['mod_comunidade'] ?? 0); ?>
 <nav class="md:hidden fixed bottom-0 left-0 right-0 z-50 border-t"
      style="background-color: var(--app-card); border-color: var(--app-border); padding-bottom: env(safe-area-inset-bottom, 0px);">
-    <div class="grid grid-cols-4 h-16">
-        <a href="index.php" class="bottom-nav-link active flex flex-col items-center justify-center gap-0.5 mx-1 my-1 rounded-xl">
-            <i data-lucide="home" class="w-5 h-5"></i>
-            <span class="text-[10px] font-medium leading-none">Home</span>
+    <div class="grid <?= $_com ? 'grid-cols-6' : 'grid-cols-5' ?> h-16">
+        <a href="index.php" class="bottom-nav-link active flex flex-col items-center justify-center gap-0.5 mx-0.5 my-1 rounded-xl">
+            <i data-lucide="home" class="w-4 h-4"></i>
+            <span class="text-[9px] font-medium leading-none">Home</span>
         </a>
-        <a href="eventos.php" class="bottom-nav-link flex flex-col items-center justify-center gap-0.5 mx-1 my-1 rounded-xl">
-            <i data-lucide="calendar" class="w-5 h-5"></i>
-            <span class="text-[10px] font-medium leading-none">Eventos</span>
+        <a href="eventos.php" class="bottom-nav-link flex flex-col items-center justify-center gap-0.5 mx-0.5 my-1 rounded-xl">
+            <i data-lucide="calendar" class="w-4 h-4"></i>
+            <span class="text-[9px] font-medium leading-none">Eventos</span>
         </a>
-        <a href="pgms.php" class="bottom-nav-link flex flex-col items-center justify-center gap-0.5 mx-1 my-1 rounded-xl">
-            <i data-lucide="users" class="w-5 h-5"></i>
-            <span class="text-[10px] font-medium leading-none">PGMs</span>
+        <a href="calendario-geral.php" class="bottom-nav-link flex flex-col items-center justify-center gap-0.5 mx-0.5 my-1 rounded-xl">
+            <i data-lucide="calendar-days" class="w-4 h-4"></i>
+            <span class="text-[9px] font-medium leading-none">Calendário</span>
         </a>
-        <a href="sobre.php" class="bottom-nav-link flex flex-col items-center justify-center gap-0.5 mx-1 my-1 rounded-xl">
-            <i data-lucide="info" class="w-5 h-5"></i>
-            <span class="text-[10px] font-medium leading-none">Sobre</span>
+        <a href="pgms.php" class="bottom-nav-link flex flex-col items-center justify-center gap-0.5 mx-0.5 my-1 rounded-xl">
+            <i data-lucide="users" class="w-4 h-4"></i>
+            <span class="text-[9px] font-medium leading-none">PGMs</span>
         </a>
+        <?php if ($_com): ?>
+        <a href="oracao.php" class="bottom-nav-link flex flex-col items-center justify-center gap-0.5 mx-0.5 my-1 rounded-xl">
+            <i data-lucide="hand-helping" class="w-4 h-4"></i>
+            <span class="text-[9px] font-medium leading-none">Oração</span>
+        </a>
+        <a href="aniversariantes.php" class="bottom-nav-link flex flex-col items-center justify-center gap-0.5 mx-0.5 my-1 rounded-xl">
+            <i data-lucide="cake" class="w-4 h-4"></i>
+            <span class="text-[9px] font-medium leading-none">Aniversário</span>
+        </a>
+        <?php else: ?>
+        <a href="sobre.php" class="bottom-nav-link flex flex-col items-center justify-center gap-0.5 mx-0.5 my-1 rounded-xl">
+            <i data-lucide="info" class="w-4 h-4"></i>
+            <span class="text-[9px] font-medium leading-none">Sobre</span>
+        </a>
+        <?php endif; ?>
     </div>
 </nav>
 
 <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
 <script>
     lucide.createIcons();
-
-    // ── Dropdown menu ──────────────────────────────────────────────────────
-    const menuBtn  = document.getElementById('user-menu-btn');
-    const dropdown = document.getElementById('user-dropdown');
-    if (menuBtn && dropdown) {
-        menuBtn.addEventListener('click', () => {
-            const open = dropdown.classList.toggle('hidden');
-            menuBtn.setAttribute('aria-expanded', !open);
-        });
-        document.addEventListener('click', (e) => {
-            if (!document.getElementById('user-menu-wrapper')?.contains(e.target)) {
-                dropdown.classList.add('hidden');
-            }
-        });
-    }
 
     // ── Banner carousel ────────────────────────────────────────────────────
     const slides = document.querySelectorAll('[data-slide]');
@@ -533,6 +698,27 @@ unset($_SESSION['show_notif_prompt']);
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') closeLightbox();
     });
+
+    // ── Sidebar ────────────────────────────────────────────────────────────
+    function openSidebar() {
+        const ov = document.getElementById('sidebar-overlay');
+        const sb = document.getElementById('sidebar');
+        ov.classList.remove('hidden');
+        ov.offsetHeight; // força reflow para a transição funcionar
+        ov.style.backgroundColor = 'rgba(0,0,0,0.5)';
+        sb.style.transform = 'translateX(0)';
+        document.body.style.overflow = 'hidden';
+        lucide.createIcons();
+    }
+    function closeSidebar() {
+        const ov = document.getElementById('sidebar-overlay');
+        const sb = document.getElementById('sidebar');
+        ov.style.backgroundColor = 'rgba(0,0,0,0)';
+        sb.style.transform = 'translateX(-100%)';
+        setTimeout(() => ov.classList.add('hidden'), 290);
+        document.body.style.overflow = '';
+    }
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSidebar(); });
 
     // Fade-in on scroll
     document.documentElement.classList.add('js');
@@ -681,14 +867,8 @@ unset($_SESSION['show_notif_prompt']);
 })();
 
 function triggerInstall() {
-    // Fecha o dropdown
-    const dd = document.getElementById('user-dropdown');
-    if (dd) dd.classList.add('hidden');
-    const mb = document.getElementById('user-menu-btn');
-    if (mb) mb.setAttribute('aria-expanded', 'false');
-
+    closeSidebar();
     if (window._deferredInstall) {
-        // Android Chrome — abre o prompt nativo
         window._deferredInstall.prompt();
         window._deferredInstall.userChoice.then(choice => {
             if (choice.outcome === 'accepted') {
@@ -698,9 +878,10 @@ function triggerInstall() {
             window._deferredInstall = null;
         });
     } else {
-        // iOS Safari — mostra instruções
-        const b = document.getElementById('ios-install-banner');
-        if (b) b.style.display = 'block';
+        setTimeout(() => {
+            const b = document.getElementById('ios-install-banner');
+            if (b) b.style.display = 'block';
+        }, 300);
     }
 }
 
@@ -709,6 +890,28 @@ function dismissIosBanner() {
     const b = document.getElementById('ios-install-banner');
     if (b) b.style.display = 'none';
 }
+
+<?php if ($user && ($tema['mod_comunidade'] ?? 0)): ?>
+async function saveAniversario() {
+    const val = document.getElementById('aniv-input').value;
+    const msg = document.getElementById('aniv-msg');
+    try {
+        const r = await fetch('api/aniversario.php', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ data_aniversario: val || null }),
+        });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error || 'Erro');
+        msg.textContent = 'Salvo! ✓';
+        msg.style.color = 'var(--app-primary)';
+    } catch(e) {
+        msg.textContent = e.message;
+        msg.style.color = '#DC2626';
+    }
+    setTimeout(() => { msg.textContent = ''; }, 3000);
+}
+<?php endif; ?>
 
 <?php if ($user): ?>
 // ── Notificações globais ──────────────────────────────────────────────────────

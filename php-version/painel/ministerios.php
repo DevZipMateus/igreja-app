@@ -5,7 +5,11 @@ require_once __DIR__ . '/../includes/functions.php';
 $user = require_admin();
 $tema = get_tema();
 
-$_uid = get_admin_unidade_id($user);
+$_is_master   = is_master_admin($user);
+$_uid         = get_admin_unidade_id($user);
+$_tab_units   = $_is_master ? db_query('SELECT id, nome FROM unidades WHERE ativa = 1 ORDER BY id ASC') : [];
+$_tab_filter  = $_is_master ? (int)($_SESSION['admin_unidade_filter'] ?? 0) : 0;
+
 $ministerios = $_uid === null
     ? db_query('SELECT id, nome, slug, descricao, imagem_capa, ativo, created_at FROM ministerios ORDER BY nome ASC')
     : db_query('SELECT id, nome, slug, descricao, imagem_capa, ativo, created_at FROM ministerios WHERE unidade_id = ? ORDER BY nome ASC', [$_uid]);
@@ -20,7 +24,7 @@ include __DIR__ . '/_admin_open.php';
 
 <div class="px-4 sm:px-6 md:px-10 py-6 sm:py-8 max-w-6xl mx-auto">
 
-    <div class="flex flex-wrap items-end justify-between gap-3 mb-7">
+    <div class="flex flex-wrap items-end justify-between gap-3 mb-5">
         <div>
             <div class="text-[11px] tracking-[0.25em] uppercase font-semibold" style="color: var(--app-primary);">Cadastros</div>
             <h1 class="font-display text-3xl font-medium mt-1" style="color: var(--app-text);">Ministérios</h1>
@@ -30,6 +34,21 @@ include __DIR__ . '/_admin_open.php';
             <i data-lucide="plus" class="w-4 h-4"></i> Novo ministério
         </button>
     </div>
+
+    <?php if ($_is_master && count($_tab_units) > 1): ?>
+    <div class="flex flex-wrap gap-2 mb-6">
+        <a href="?admin_unit=0" class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-sm font-semibold transition-colors"
+           style="<?= $_tab_filter === 0 ? 'background-color:var(--app-primary);color:var(--app-primary-text);' : 'background-color:var(--app-border);color:var(--app-muted);' ?>">
+            <i data-lucide="layers" class="w-3.5 h-3.5"></i> Todas
+        </a>
+        <?php foreach ($_tab_units as $_au): ?>
+        <a href="?admin_unit=<?= (int)$_au['id'] ?>" class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-sm font-semibold transition-colors"
+           style="<?= $_tab_filter === (int)$_au['id'] ? 'background-color:var(--app-primary);color:var(--app-primary-text);' : 'background-color:var(--app-border);color:var(--app-muted);' ?>">
+            <i data-lucide="building-2" class="w-3.5 h-3.5"></i> <?= h($_au['nome']) ?>
+        </a>
+        <?php endforeach; ?>
+    </div>
+    <?php endif; ?>
 
     <div id="toast" class="hidden fixed bottom-5 right-5 z-[100] px-4 py-3 rounded-lg shadow-lg text-white text-sm font-medium max-w-xs"></div>
 

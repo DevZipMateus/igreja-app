@@ -37,7 +37,7 @@ if ($method === 'PUT') {
 
     $allowed = [
         'titulo', 'subtitulo', 'historia', 'missao', 'visao', 'valores',
-        'endereco', 'telefone', 'email', 'instagram', 'facebook', 'youtube',
+        'endereco', 'whatsapp', 'telefone', 'email', 'instagram', 'facebook', 'youtube',
         'imagem_url', 'galeria', 'pastores_json'
     ];
 

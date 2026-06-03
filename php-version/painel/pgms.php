@@ -124,6 +124,10 @@ include __DIR__ . '/_admin_open.php';
                     <label class="admin-label">Nome do Líder (exibição)</label>
                     <input id="f-lider" type="text" class="admin-input" placeholder="Ex: João Silva">
                 </div>
+                <div>
+                    <label class="admin-label">Telefone do Líder</label>
+                    <input id="f-telefone" type="tel" maxlength="20" class="admin-input" placeholder="(11) 99999-9999">
+                </div>
                 <div class="sm:col-span-2">
                     <label class="admin-label">Usuário Líder (acesso ao app)</label>
                     <select id="f-lider-user" class="admin-input bg-white">
@@ -225,14 +229,15 @@ include __DIR__ . '/_admin_open.php';
             const r = await fetch(`../api/pgms.php?id=${id}`, {headers:{'X-CSRF-TOKEN':CSRF}});
             const p = await r.json();
             document.getElementById('edit-id').value      = id;
-            document.getElementById('f-nome').value       = p.nome_grupo   || '';
-            document.getElementById('f-lider').value      = p.lider_pgm    || '';
-            document.getElementById('f-endereco').value   = p.endereco     || '';
-            document.getElementById('f-maps').value       = p.link_maps    || '';
-            document.getElementById('f-dia').value        = p.dia_semana   || '';
-            document.getElementById('f-horario').value    = p.horario      ? p.horario.substring(0,5) : '';
+            document.getElementById('f-nome').value       = p.nome_grupo      || '';
+            document.getElementById('f-lider').value      = p.lider_pgm       || '';
+            document.getElementById('f-telefone').value   = p.telefone_lider  || '';
+            document.getElementById('f-endereco').value   = p.endereco        || '';
+            document.getElementById('f-maps').value       = p.link_maps       || '';
+            document.getElementById('f-dia').value        = p.dia_semana      || '';
+            document.getElementById('f-horario').value    = p.horario         ? p.horario.substring(0,5) : '';
             document.getElementById('f-ativo').checked    = !!parseInt(p.ativo);
-            document.getElementById('f-lider-user').value = p.lider_user_id ? p.lider_user_id : '';
+            document.getElementById('f-lider-user').value = p.lider_user_id   ? p.lider_user_id : '';
         } catch(e) { showToast('Erro ao carregar dados.','error'); }
     }
 
@@ -244,14 +249,15 @@ include __DIR__ . '/_admin_open.php';
         const id = document.getElementById('edit-id').value;
         const liderUserId = document.getElementById('f-lider-user').value;
         const payload = {
-            nome_grupo:    document.getElementById('f-nome').value.trim(),
-            lider_pgm:     document.getElementById('f-lider').value.trim(),
-            endereco:      document.getElementById('f-endereco').value.trim(),
-            link_maps:     document.getElementById('f-maps').value.trim(),
-            dia_semana:    document.getElementById('f-dia').value,
-            horario:       document.getElementById('f-horario').value,
-            ativo:         document.getElementById('f-ativo').checked ? 1 : 0,
-            lider_user_id: liderUserId ? parseInt(liderUserId) : null,
+            nome_grupo:     document.getElementById('f-nome').value.trim(),
+            lider_pgm:      document.getElementById('f-lider').value.trim(),
+            telefone_lider: document.getElementById('f-telefone').value.trim() || null,
+            endereco:       document.getElementById('f-endereco').value.trim(),
+            link_maps:      document.getElementById('f-maps').value.trim(),
+            dia_semana:     document.getElementById('f-dia').value,
+            horario:        document.getElementById('f-horario').value,
+            ativo:          document.getElementById('f-ativo').checked ? 1 : 0,
+            lider_user_id:  liderUserId ? parseInt(liderUserId) : null,
         };
         try {
             const method = id ? 'PUT' : 'POST';

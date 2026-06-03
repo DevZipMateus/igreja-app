@@ -25,7 +25,23 @@ $page_title = $page_title ?? 'Painel Admin';
 $page_label = $page_label ?? 'Painel';
 $current_page = $current_page ?? basename($_SERVER['PHP_SELF']);
 
-$_is_superadmin = isset($user['login']) && $user['login'] === 'HztDavi';
+$_is_superadmin   = isset($user['login']) && $user['login'] === 'HztDavi';
+$_is_master_admin = is_master_admin($user); // HztDavi OU admin da sede (unidade 1)
+
+// Filtro de unidade para master admins — troca via GET ?admin_unit=X
+if ($_is_master_admin && isset($_GET['admin_unit'])) {
+    start_session();
+    $af = (int)$_GET['admin_unit'];
+    if ($af > 0) {
+        $_SESSION['admin_unidade_filter'] = $af;
+    } else {
+        unset($_SESSION['admin_unidade_filter']);
+    }
+    header('Location: ' . basename($_SERVER['PHP_SELF']));
+    exit;
+}
+$_admin_unidades       = $_is_master_admin ? db_query('SELECT id, nome FROM unidades WHERE ativa = 1 ORDER BY id ASC') : [];
+$_admin_unit_filter_id = $_is_master_admin ? (int)($_SESSION['admin_unidade_filter'] ?? 0) : 0;
 
 // Navegação da sidebar — mesmo array em todos os arquivos do painel
 $ADMIN_NAV = [
@@ -39,8 +55,10 @@ $ADMIN_NAV = [
     ['notificacoes.php','bell',             'Notificações'],
     ['backup.php',      'shield',           'Backup e Segurança'],
 ];
+$ADMIN_NAV[] = ['comunidade.php', 'users-round', 'Comunidade'];
+$ADMIN_NAV[] = ['conteudo.php',  'library',     'Conteúdo'];
 if ($_is_superadmin) {
-    $ADMIN_NAV[] = ['unidades.php', 'building-2', 'Unidades'];
+    $ADMIN_NAV[] = ['unidades.php', 'building-2', 'Unidades']; // só HztDavi cria/gerencia unidades
 }
 ?>
 <!DOCTYPE html>
@@ -139,6 +157,22 @@ if ($_is_superadmin) {
             <?php endforeach; ?>
         </nav>
 
+        <?php if ($_is_master_admin && count($_admin_unidades) > 1): ?>
+        <div class="px-3 py-3 border-t" style="border-color: var(--sidebar-border);">
+            <p class="text-[10px] uppercase tracking-widest font-semibold px-2 mb-1.5" style="color: var(--sidebar-text-dim);">Gerenciando</p>
+            <a href="?admin_unit=0"
+               class="nav-link flex items-center gap-2 px-3 py-2 rounded-lg text-xs <?= $_admin_unit_filter_id === 0 ? 'active' : '' ?>">
+                <i data-lucide="layers" class="w-3.5 h-3.5 flex-shrink-0"></i> Todas as unidades
+            </a>
+            <?php foreach ($_admin_unidades as $_au): ?>
+            <a href="?admin_unit=<?= (int)$_au['id'] ?>"
+               class="nav-link flex items-center gap-2 px-3 py-2 rounded-lg text-xs <?= $_admin_unit_filter_id === (int)$_au['id'] ? 'active' : '' ?>">
+                <i data-lucide="building-2" class="w-3.5 h-3.5 flex-shrink-0"></i>
+                <?= h($_au['nome']) ?>
+            </a>
+            <?php endforeach; ?>
+        </div>
+        <?php endif; ?>
         <div class="px-3 py-4 border-t space-y-1" style="border-color: var(--sidebar-border);">
             <a href="../index.php" class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm">
                 <i data-lucide="arrow-left" class="w-4 h-4"></i> Ir para Home
@@ -197,6 +231,19 @@ if ($_is_superadmin) {
                 </a>
                 <?php endforeach; ?>
             </nav>
+            <?php if ($_is_master_admin && count($_admin_unidades) > 1): ?>
+            <div class="px-3 py-3 border-t" style="border-color: var(--sidebar-border);">
+                <p class="text-[10px] uppercase tracking-widest font-semibold px-2 mb-1.5" style="color: var(--sidebar-text-dim);">Gerenciando</p>
+                <a href="?admin_unit=0" class="nav-link flex items-center gap-2 px-3 py-2 rounded-lg text-xs <?= $_admin_unit_filter_id === 0 ? 'active' : '' ?>">
+                    <i data-lucide="layers" class="w-3.5 h-3.5 flex-shrink-0"></i> Todas as unidades
+                </a>
+                <?php foreach ($_admin_unidades as $_au): ?>
+                <a href="?admin_unit=<?= (int)$_au['id'] ?>" class="nav-link flex items-center gap-2 px-3 py-2 rounded-lg text-xs <?= $_admin_unit_filter_id === (int)$_au['id'] ? 'active' : '' ?>">
+                    <i data-lucide="building-2" class="w-3.5 h-3.5 flex-shrink-0"></i> <?= h($_au['nome']) ?>
+                </a>
+                <?php endforeach; ?>
+            </div>
+            <?php endif; ?>
             <div class="px-3 py-4 border-t space-y-1" style="border-color: var(--sidebar-border);">
                 <a href="../index.php" class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm">
                     <i data-lucide="arrow-left" class="w-4 h-4"></i> Ir para Home

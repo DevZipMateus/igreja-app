@@ -119,6 +119,10 @@ include __DIR__ . '/_admin_open.php';
                     <input id="f-endereco" type="text" value="<?= h($sobre['endereco'] ?? '') ?>" class="admin-input">
                 </div>
                 <div>
+                    <label class="admin-label">WhatsApp da Igreja <span class="text-[10px] font-normal ml-1" style="color:var(--app-primary);">← aparece no botão do login</span></label>
+                    <input id="f-whatsapp" type="text" value="<?= h($sobre['whatsapp'] ?? '') ?>" placeholder="Ex: 5527999999999 (só números)" class="admin-input">
+                </div>
+                <div>
                     <label class="admin-label">Telefone</label>
                     <input id="f-telefone" type="text" value="<?= h($sobre['telefone'] ?? '') ?>" class="admin-input">
                 </div>
@@ -281,6 +285,7 @@ include __DIR__ . '/_admin_open.php';
             visao:      document.getElementById('f-visao').value,
             valores:    document.getElementById('f-valores').value,
             endereco:   document.getElementById('f-endereco').value,
+            whatsapp:   document.getElementById('f-whatsapp').value.replace(/\D/g, '') || null,
             telefone:   document.getElementById('f-telefone').value,
             email:      document.getElementById('f-email').value,
             instagram:  document.getElementById('f-instagram').value,

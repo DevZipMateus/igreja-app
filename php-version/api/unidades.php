@@ -58,16 +58,20 @@ if ($method === 'PUT') {
     json_ok(['success' => true]);
 }
 
-// ── DELETE — desativar unidade (nunca excluir id=1) ───────────────────────────
+// ── DELETE — excluir unidade (nunca id=1) ────────────────────────────────────
 if ($method === 'DELETE') {
     require_superadmin();
     if (!$id) json_error('ID obrigatório.', 400);
-    if ($id === 1) json_error('A unidade principal não pode ser removida.', 403);
+    if ($id === 1) json_error('A unidade principal não pode ser excluída.', 403);
 
     $existing = db_row('SELECT id FROM unidades WHERE id = ?', [$id]);
     if (!$existing) json_error('Unidade não encontrada.', 404);
 
-    db_execute('UPDATE unidades SET ativa = 0 WHERE id = ?', [$id]);
+    // Reatribui conteúdo órfão para a sede (unidade 1)
+    foreach (['users', 'ministerios', 'banners', 'pgms', 'pagina_sobre'] as $t) {
+        db_execute("UPDATE `{$t}` SET unidade_id = 1 WHERE unidade_id = ?", [$id]);
+    }
+    db_execute('DELETE FROM unidades WHERE id = ?', [$id]);
     json_ok(['success' => true]);
 }
 

@@ -21,7 +21,7 @@ if (!$title || !$message) json_error('Título e mensagem são obrigatórios.', 4
 if ($ministerio_id) {
     $min = db_row('SELECT nome FROM ministerios WHERE id=?', [$ministerio_id]);
     if (!$min) json_error('Ministério não encontrado.', 404);
-    $count = push_send_to_ministry($ministerio_id, $title, $message, ['url' => $url], 'events');
+    $count = push_send_to_ministry($ministerio_id, $title, $message, ['url' => $url], 'general');
 } else {
     // Envia para todos os subscribers
     $subs  = db_query('SELECT * FROM push_subscriptions');

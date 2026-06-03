@@ -43,7 +43,7 @@ $img = imagecreatetruecolor($size, $size);
 imagealphablending($img, true);
 imagesavealpha($img, true);
 
-$bg = imagecolorallocate($img, $r, $g, $b);
+$bg = imagecolorallocate($img, 255, 255, 255);
 imagefill($img, 0, 0, $bg);
 
 $padding  = $maskable ? (int)($size * 0.20) : (int)($size * 0.10);
@@ -58,7 +58,12 @@ if ($logo && preg_match('/^data:image\/(jpeg|jpg|png|webp|gif);base64,/i', $logo
         if ($src) {
             $sw = imagesx($src);
             $sh = imagesy($src);
-            imagecopyresampled($img, $src, $padding, $padding, 0, 0, $logo_dim, $logo_dim, $sw, $sh);
+            $ratio = min($logo_dim / $sw, $logo_dim / $sh);
+            $dw = (int)round($sw * $ratio);
+            $dh = (int)round($sh * $ratio);
+            $dx = $padding + (int)(($logo_dim - $dw) / 2);
+            $dy = $padding + (int)(($logo_dim - $dh) / 2);
+            imagecopyresampled($img, $src, $dx, $dy, 0, 0, $dw, $dh, $sw, $sh);
             imagedestroy($src);
             $drawn = true;
         }

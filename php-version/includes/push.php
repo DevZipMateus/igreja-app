@@ -147,7 +147,7 @@ function push_send(array $sub, string $title, string $body, array $opts = []): b
  * $type = 'events' | 'schedules' | 'all'
  */
 function push_send_to_ministry(int $ministerio_id, string $title, string $body, array $opts = [], string $type = 'all'): int {
-    $col  = $type === 'schedules' ? 'notify_schedules' : ($type === 'events' ? 'notify_events' : null);
+    $col  = $type === 'schedules' ? 'notify_schedules' : ($type === 'events' ? 'notify_events' : ($type === 'general' ? 'notify_general' : null));
     $sql  = 'SELECT ps.* FROM push_subscriptions ps
              JOIN user_ministry_notify umn ON umn.user_id = ps.user_id
              WHERE umn.ministerio_id = ?';

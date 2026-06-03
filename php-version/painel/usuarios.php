@@ -5,18 +5,24 @@ require_once __DIR__ . '/../includes/functions.php';
 $user = require_admin();
 $tema = get_tema();
 
-$is_superadmin = $user['login'] === 'HztDavi';
+$is_superadmin  = $user['login'] === 'HztDavi';
+$_is_master     = is_master_admin($user);
 
 $_uid = get_admin_unidade_id($user);
-// Adm normal: só vê usuários da sua unidade e não vê o HztDavi
-if ($is_superadmin) {
-    $users = db_query('SELECT id, nome_completo, login, role, telefone, foto_url, created_at FROM users ORDER BY nome_completo ASC');
+// Master admins vêem todos (respeitando filtro de sessão); admins de filial vêem só a sua unidade
+if ($_uid === null) {
+    $users = db_query("SELECT id, nome_completo, login, role, telefone, foto_url, created_at, unidade_id FROM users WHERE login != 'HztDavi' ORDER BY nome_completo ASC");
 } else {
-    $users = db_query("SELECT id, nome_completo, login, role, telefone, foto_url, created_at FROM users WHERE login != 'HztDavi' AND unidade_id = ? ORDER BY nome_completo ASC", [$_uid]);
+    $users = db_query("SELECT id, nome_completo, login, role, telefone, foto_url, created_at, unidade_id FROM users WHERE login != 'HztDavi' AND unidade_id = ? ORDER BY nome_completo ASC", [$_uid]);
 }
-$ministerios = $_uid === null
-    ? db_query('SELECT id, nome FROM ministerios ORDER BY nome ASC')
-    : db_query('SELECT id, nome FROM ministerios WHERE unidade_id = ? ORDER BY nome ASC', [$_uid]);
+if ($is_superadmin) {
+    $users = db_query('SELECT id, nome_completo, login, role, telefone, foto_url, created_at, unidade_id FROM users ORDER BY nome_completo ASC');
+}
+$_unidades_all = $_is_master ? db_query('SELECT id, nome FROM unidades WHERE ativa = 1 ORDER BY id ASC') : [];
+// Master admins recebem todos os ministérios; JS filtra pelo unidade_id do membro
+$ministerios = $_is_master
+    ? db_query('SELECT id, nome, unidade_id FROM ministerios ORDER BY nome ASC')
+    : db_query('SELECT id, nome, unidade_id FROM ministerios WHERE unidade_id = ? ORDER BY nome ASC', [($_uid ?? 1)]);
 
 $csrf         = csrf_token();
 $page_title   = 'Usuários — Painel Admin';
@@ -150,6 +156,16 @@ include __DIR__ . '/_admin_open.php';
                         <option value="membro">Membro</option>
                     </select>
                 </div>
+                <?php if ($_is_master && count($_unidades_all) > 1): ?>
+                <div>
+                    <label class="admin-label">Unidade</label>
+                    <select id="f-unidade" class="admin-input bg-white">
+                        <?php foreach ($_unidades_all as $_u): ?>
+                        <option value="<?= (int)$_u['id'] ?>"><?= h($_u['nome']) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <?php endif; ?>
                 <div id="senha-field">
                     <label class="admin-label">Senha inicial</label>
                     <input id="f-senha" type="text" placeholder="Igreja2026 (padrão)" class="admin-input">
@@ -189,9 +205,9 @@ include __DIR__ . '/_admin_open.php';
                 <div class="flex gap-2">
                     <select id="min-add-select" class="admin-input bg-white flex-1">
                         <option value="">Adicionar ministério...</option>
-                        <?php foreach ($ministerios as $m): ?>
+                        <?php if (!$_is_master): foreach ($ministerios as $m): ?>
                         <option value="<?= (int)$m['id'] ?>"><?= h($m['nome']) ?></option>
-                        <?php endforeach; ?>
+                        <?php endforeach; endif; ?>
                     </select>
                     <button type="button" onclick="addMinisterio()" class="btn-primary !px-3">
                         <i data-lucide="plus" class="w-4 h-4"></i>
@@ -231,7 +247,29 @@ include __DIR__ . '/_admin_open.php';
     let deleteId = null;
     let editId   = null;
     let userMinisterios = [];
-    const allMinisterios = <?= json_encode(array_map(fn($m) => ['id'=>(int)$m['id'],'nome'=>$m['nome']], $ministerios), JSON_UNESCAPED_UNICODE) ?>;
+    const IS_MASTER = <?= $_is_master ? 'true' : 'false' ?>;
+    const allMinisterios = <?= json_encode(array_map(fn($m) => ['id'=>(int)$m['id'],'nome'=>$m['nome'],'unidade_id'=>(int)($m['unidade_id']??0)], $ministerios), JSON_UNESCAPED_UNICODE) ?>;
+
+    function filterMinisteriosByUnit(unidadeId) {
+        if (!IS_MASTER) return;
+        const sel = document.getElementById('min-add-select');
+        sel.innerHTML = '<option value="">Adicionar ministério...</option>';
+        const uid = parseInt(unidadeId) || 0;
+        const filtered = uid ? allMinisterios.filter(m => m.unidade_id === uid) : allMinisterios;
+        filtered.forEach(m => {
+            const opt = document.createElement('option');
+            opt.value = m.id;
+            opt.textContent = m.nome;
+            sel.appendChild(opt);
+        });
+    }
+
+    const _unidadeSelect = document.getElementById('f-unidade');
+    if (_unidadeSelect) {
+        _unidadeSelect.addEventListener('change', function() {
+            filterMinisteriosByUnit(this.value);
+        });
+    }
 
     function showToast(msg, type='success') {
         const t = document.getElementById('toast');
@@ -246,6 +284,10 @@ include __DIR__ . '/_admin_open.php';
         document.getElementById('modal-title').textContent = isEdit ? 'Editar usuário' : 'Novo usuário';
         document.getElementById('senha-field').style.display = isEdit ? 'none' : '';
         document.getElementById('form-error').classList.add('hidden');
+        if (!isEdit) {
+            const unidadeEl = document.getElementById('f-unidade');
+            filterMinisteriosByUnit(unidadeEl ? unidadeEl.value : 0);
+        }
     }
     function closeModal() {
         document.getElementById('user-modal').classList.add('hidden');
@@ -284,6 +326,11 @@ include __DIR__ . '/_admin_open.php';
             document.getElementById('f-login').value    = u.login         || '';
             document.getElementById('f-telefone').value = u.telefone      || '';
             document.getElementById('f-role').value     = u.role          || '';
+            const unidadeEl = document.getElementById('f-unidade');
+            if (unidadeEl && u.unidade_id) {
+                unidadeEl.value = u.unidade_id;
+            }
+            filterMinisteriosByUnit(unidadeEl ? unidadeEl.value : (u.unidade_id || 0));
             if (u.foto_url) {
                 document.getElementById('foto-preview').src = u.foto_url;
                 document.getElementById('foto-preview-wrap').classList.remove('hidden');
@@ -357,6 +404,8 @@ include __DIR__ . '/_admin_open.php';
         const sec = document.getElementById('ministerios-section');
         if ((this.value === 'lider' || this.value === 'admin_master') && editId) {
             sec.classList.remove('hidden');
+            const unidadeEl = document.getElementById('f-unidade');
+            filterMinisteriosByUnit(unidadeEl ? unidadeEl.value : 0);
         } else {
             sec.classList.add('hidden');
         }
@@ -388,6 +437,8 @@ include __DIR__ . '/_admin_open.php';
             role:          document.getElementById('f-role').value,
             foto_url:      document.getElementById('f-foto-url').value || null,
         };
+        const unidadeEl = document.getElementById('f-unidade');
+        if (unidadeEl) payload.unidade_id = parseInt(unidadeEl.value);
         if (!id) {
             const senha = document.getElementById('f-senha').value.trim();
             if (senha) payload.senha = senha;

@@ -24,6 +24,7 @@ function get_session_user(): ?array {
 function login_user(array $user): void {
     start_session();
     session_regenerate_id(true);
+    $uid = (int) ($user['unidade_id'] ?? 1);
     $_SESSION['user'] = [
         'id'              => (int) $user['id'],
         'nome'            => $user['nome_completo'],
@@ -31,8 +32,10 @@ function login_user(array $user): void {
         'role'            => $user['role'],
         'primeiro_acesso' => (bool) $user['primeiro_acesso'],
         'foto_url'        => $user['foto_url'] ?? null,
-        'unidade_id'      => (int) ($user['unidade_id'] ?? 1),
+        'unidade_id'      => $uid,
     ];
+    // Inicializa seleção pública com a unidade do usuário
+    $_SESSION['unidade_id'] = $uid;
 }
 
 function logout_user(): void {
